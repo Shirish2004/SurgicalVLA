@@ -177,6 +177,28 @@ for a, name in ARMS.items():
         put(f"{name}Hi", pct(d[2]) if d else None, "{:+.1f}")
         put(f"{name}P", fmt_p(mcnemar(e, arm_eps["full"])) if d else None, "{}")
 
+# ----------------------------------------------------------------------------- power and orientation math
+if comp and "moe_random" in comp["effects_vs_full"]:
+    e = comp["effects_vs_full"]["moe_random"]
+    disc = (e["a_only_success"] + e["b_only_success"]) / e["n_pairs"]
+    put("DiscordRate", 100 * disc)
+    for n, name in ((1500, "MdeThree"), (1000, "MdeTwo")):
+        put(name, 100 * (1.96 + 0.84) * math.sqrt(disc / n))
+pilot = R / "orientation/estimator_pilot.json"
+if pilot.exists():
+    o = json.loads(pilot.read_text())
+    put("OriFrames", o["frames"], "{:d}")
+    put("OriAligned", 100 * o["aligned_fraction"])
+    put("OriBowlConf", o["target_conf_mean"], "{:.2f}")
+    put("OriBowlConfHi", o["target_conf_p90"], "{:.2f}")
+    put("OriBowlEtwo", o["target_e2_mean"], "{:.2f}")
+    put("OriGripConf", o["gripper_conf_mean"], "{:.2f}")
+    put("OriTilt", math.degrees(math.asin(math.sqrt(o["target_e2_mean"]))), "{:.0f}")
+    put("OriDiscW", o["target_e2_mean"] ** 2, "{:.2f}")
+    put("OriSecPerFrame", o["seconds_per_frame_shared_gpu"], "{:.2f}")
+for r in (4, 8):
+    put(f"BarW{'Four' if r == 4 else 'Eight'}", (1 - 1 / r**2) ** 2, "{:.2f}")
+
 # ----------------------------------------------------------------------------- cost (smoke)
 smoke = R / "smoke/v2_modules.json"
 if smoke.exists():

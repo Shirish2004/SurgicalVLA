@@ -6,7 +6,9 @@ Writes three figures to docs/fig/ (each as .svg, .html and the .json spec):
 
 * surgicalvla_arch: Fig. 1, the architecture as it runs at inference;
 * surgicalvla_expert_layer: Fig. 2, one layer of the MoE action expert;
-* surgicalvla_training: Fig. 3, the training method (label-free pseudo-labels, SFT, RL).
+* surgicalvla_training: Fig. 3, the training method (label-free pseudo-labels, SFT, RL);
+* surgicalvla_v2: Fig. 4, the v2 additions (prefix planner for anticipation, hindsight sub-goals and
+  indicators fed back to the action expert; orientation context as a token and FiLM).
 
 The skill's renderer draws the blocks, edges and interactive layer. Afterwards this script adds
 what the renderer does not draw: tinted stage panels under everything, thicker arrows on the
@@ -457,6 +459,81 @@ def fig_training() -> None:
     )
 
 
+# =====================================================================================
+# Fig. 4: v2 additions
+# =====================================================================================
+def fig_v2() -> None:
+    f = Figure("surgicalvla_v2", 1640, 800)
+    f.panel(20, 60, 330, 470, "inputs (past-only)", "input")
+    f.panel(370, 60, 690, 470, "prefix planner (trained)", "train")
+    f.panel(1080, 60, 540, 470, "action expert (trained)", "train")
+    f.panel(20, 552, 1600, 170, "training targets from raw demonstrations (no labels)", "label", dashed=True)
+
+    f.node(id="pre", type="block", kind="frozen", x=40, y=100, w=290, h=70,
+           label=["VLM prefix outputs", "frozen SmolVLM2 · ≈ 233 × 960"], info="Images, instruction, object tokens, state and latent queries after the frozen decoder.")
+    f.node(id="mem", type="tensor", x=40, y=214, w=290, h=26, label="", dim="state summary m_{t−1} ∈ ℝ^{7}",
+           shape="progress, phase posterior, sub-goal done, valid: the planner's own output one chunk earlier")
+    f.node(id="orient", type="block", kind="side", x=40, y=280, w=290, h=96,
+           label=["orientation context o_t", "rot6d(R_eef) from proprio", "+ c · headless object axis (mask + depth PCA)"],
+           info="Symmetric objects (round masks) get confidence c ≈ 0, so their axis carries no weight.")
+    f.node(id="objax", type="block", kind="frozen", x=40, y=410, w=290, h=60,
+           label=["SAM 3 mask + Depth Anything", "per candidate, frame t only"])
+
+    f.node(id="planner", type="block", kind="train", x=400, y=100, w=240, h=220, stack=True, badge="× 2",
+           label=["planner decoder", "width 512 · 8 heads", "queries: 4 anticipation,", "1 sub-goal, 1 indicator", "8.4 M params · 1.0 GFLOP"],
+           info="Cross-attends to the prefix outputs, the state summary and (token mode) the orientation context.")
+    f.node(id="hant", type="block", kind="train", x=700, y=96, w=330, h=64,
+           label=["anticipation, k = 5, 10, 25, 50", "Δp_eef, R6D_eef, P(gripper event), future latent"])
+    f.node(id="hsub", type="block", kind="train", x=700, y=184, w=330, h=64,
+           label=["sub-goal = next hindsight keyframe", "Δp, R6D, time-to-go, phase, reached"])
+    f.node(id="hind", type="block", kind="train", x=700, y=272, w=330, h=64,
+           label=["indicators", "progress, phase, time-to-go, completion"])
+    f.node(id="stall", type="block", kind="side", x=700, y=380, w=330, h=60, dashed=True,
+           label=["stall = progress flat for 2 chunks", "logged; RL shaping signal"])
+    f.node(id="fb", type="tensor", x=1110, y=110, w=200, h=26, label="", dim="feedback tokens 5 × 720",
+           shape="projected predictions + horizon embedding (stop-gradient optional)")
+    f.node(id="otok", type="tensor", x=1110, y=170, w=200, h=26, kind="side", label="", dim="orientation token 1 × 720")
+    f.node(id="suffix", type="block", kind="plain", x=1110, y=226, w=300, h=56,
+           label=["suffix: [context | 50 noisy actions]", "actions attend to the context"])
+    f.node(id="expert", type="block", kind="train", x=1110, y=312, w=260, h=110, stack=True, badge="× 16",
+           label=["action expert layer", "input norm: h(1 + γ_ℓ) + β_ℓ", "γ, β = MLP(o_t), zero-init · 5.9 M"])
+    f.node(id="v", type="tensor", x=1430, y=350, w=150, h=34, label="v_θ", dim="", shape="[50, 32] flow velocity")
+
+    f.node(id="demo", type="block", kind="target", x=40, y=600, w=520, h=92,
+           label=["proprio + actions of the demo episode", "future eef pose / rotation at t + k · gripper events within k",
+                  "progress t / T · keyframes = gripper events + speed minima"])
+    f.node(id="loss", type="block", kind="loss", x=640, y=600, w=520, h=92,
+           label=["smooth-L1 (Δp), geodesic (R6D), BCE (events, reached),", "CE (phase), MSE (progress, time), cosine (latent)",
+                  "confidence-weighted; ramped in after a flow-only warm-up"])
+    f.text("note", 1200, 620, ["Inference uses predictions only.", "The memory m_t is the planner's own", "output from the previous chunk."], size=12, muted=False)
+
+    f.edge("pre.r", "planner.l-60", main=True)
+    f.edge("mem.r", "planner.l+10")
+    f.edge("orient.r", "planner.l+70", style="dashed")
+    f.edge("objax.t", "orient.b", style="dashed")
+    f.edge("planner.r-80", "hant.l", main=True)
+    f.edge("planner.r", "hsub.l", main=True)
+    f.edge("planner.r+80", "hind.l")
+    f.edge("hind.b", "stall.t", style="dashed")
+    f.edge("hant.r", "fb.l", main=True)
+    f.edge("hsub.r", "fb.l+8", main=True)
+    f.edge("orient.r+30", "otok.l", via=[["355", "orient.cy+30"], ["355", "505"], ["1090", "505"], ["1090", "otok.cy"]], style="dashed")
+    f.edge("fb.b", "suffix.t-30", main=True)
+    f.edge("otok.b", "suffix.t+60", style="dashed")
+    f.edge("suffix.b", "expert.t", main=True)
+    f.edge("expert.r", "v.l", main=True)
+    f.edge("demo.r", "loss.l", style="dashed")
+    f.edge("loss.t-200", "planner.b", via=[["700", "545"], ["520", "545"]], style="dashed", label="targets")
+
+    f.render(
+        title="Fig. 4. v2: a trained planner over the frozen prefix predicts futures, the next hindsight sub-goal and progress; "
+              "its predictions and the orientation context condition the action expert",
+        legend=["frozen", "train", ["side", "orientation / diagnostics"], ["target", "demo-derived target"], "loss", "tensor"],
+        caption="All switches are off in the SFT defaults; each is one arm in configs/ablations/arms.yaml. Parameter counts and "
+                "FLOPs measured on the real model (results/smoke/v2_modules.json).",
+    )
+
+
 if __name__ == "__main__":
-    for make in (fig_architecture, fig_expert_layer, fig_training):
+    for make in (fig_architecture, fig_expert_layer, fig_training, fig_v2):
         make()

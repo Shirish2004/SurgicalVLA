@@ -1,0 +1,384 @@
+{
+ "name": "surgicalvla_v2",
+ "width": 1640,
+ "height": 800,
+ "nodes": [
+  {
+   "id": "pre",
+   "type": "block",
+   "kind": "frozen",
+   "x": 40,
+   "y": 100,
+   "w": 290,
+   "h": 70,
+   "label": [
+    "VLM prefix outputs",
+    "frozen SmolVLM2 · ≈ 233 × 960"
+   ],
+   "info": "Images, instruction, object tokens, state and latent queries after the frozen decoder."
+  },
+  {
+   "id": "mem",
+   "type": "tensor",
+   "x": 40,
+   "y": 214,
+   "w": 290,
+   "h": 26,
+   "label": "",
+   "dim": "state summary m_{t−1} ∈ ℝ^{7}",
+   "shape": "progress, phase posterior, sub-goal done, valid: the planner's own output one chunk earlier"
+  },
+  {
+   "id": "orient",
+   "type": "block",
+   "kind": "side",
+   "x": 40,
+   "y": 280,
+   "w": 290,
+   "h": 96,
+   "label": [
+    "orientation context o_t",
+    "rot6d(R_eef) from proprio",
+    "+ c · headless object axis (mask + depth PCA)"
+   ],
+   "info": "Symmetric objects (round masks) get confidence c ≈ 0, so their axis carries no weight."
+  },
+  {
+   "id": "objax",
+   "type": "block",
+   "kind": "frozen",
+   "x": 40,
+   "y": 410,
+   "w": 290,
+   "h": 60,
+   "label": [
+    "SAM 3 mask + Depth Anything",
+    "per candidate, frame t only"
+   ]
+  },
+  {
+   "id": "planner",
+   "type": "block",
+   "kind": "train",
+   "x": 400,
+   "y": 100,
+   "w": 240,
+   "h": 220,
+   "stack": true,
+   "badge": "× 2",
+   "label": [
+    "planner decoder",
+    "width 512 · 8 heads",
+    "queries: 4 anticipation,",
+    "1 sub-goal, 1 indicator",
+    "8.4 M params · 1.0 GFLOP"
+   ],
+   "info": "Cross-attends to the prefix outputs, the state summary and (token mode) the orientation context."
+  },
+  {
+   "id": "hant",
+   "type": "block",
+   "kind": "train",
+   "x": 700,
+   "y": 96,
+   "w": 330,
+   "h": 64,
+   "label": [
+    "anticipation, k = 5, 10, 25, 50",
+    "Δp_eef, R6D_eef, P(gripper event), future latent"
+   ]
+  },
+  {
+   "id": "hsub",
+   "type": "block",
+   "kind": "train",
+   "x": 700,
+   "y": 184,
+   "w": 330,
+   "h": 64,
+   "label": [
+    "sub-goal = next hindsight keyframe",
+    "Δp, R6D, time-to-go, phase, reached"
+   ]
+  },
+  {
+   "id": "hind",
+   "type": "block",
+   "kind": "train",
+   "x": 700,
+   "y": 272,
+   "w": 330,
+   "h": 64,
+   "label": [
+    "indicators",
+    "progress, phase, time-to-go, completion"
+   ]
+  },
+  {
+   "id": "stall",
+   "type": "block",
+   "kind": "side",
+   "x": 700,
+   "y": 380,
+   "w": 330,
+   "h": 60,
+   "dashed": true,
+   "label": [
+    "stall = progress flat for 2 chunks",
+    "logged; RL shaping signal"
+   ]
+  },
+  {
+   "id": "fb",
+   "type": "tensor",
+   "x": 1110,
+   "y": 110,
+   "w": 200,
+   "h": 26,
+   "label": "",
+   "dim": "feedback tokens 5 × 720",
+   "shape": "projected predictions + horizon embedding (stop-gradient optional)"
+  },
+  {
+   "id": "otok",
+   "type": "tensor",
+   "x": 1110,
+   "y": 170,
+   "w": 200,
+   "h": 26,
+   "kind": "side",
+   "label": "",
+   "dim": "orientation token 1 × 720"
+  },
+  {
+   "id": "suffix",
+   "type": "block",
+   "kind": "plain",
+   "x": 1110,
+   "y": 226,
+   "w": 300,
+   "h": 56,
+   "label": [
+    "suffix: [context | 50 noisy actions]",
+    "actions attend to the context"
+   ]
+  },
+  {
+   "id": "expert",
+   "type": "block",
+   "kind": "train",
+   "x": 1110,
+   "y": 312,
+   "w": 260,
+   "h": 110,
+   "stack": true,
+   "badge": "× 16",
+   "label": [
+    "action expert layer",
+    "input norm: h(1 + γ_ℓ) + β_ℓ",
+    "γ, β = MLP(o_t), zero-init · 5.9 M"
+   ]
+  },
+  {
+   "id": "v",
+   "type": "tensor",
+   "x": 1430,
+   "y": 350,
+   "w": 150,
+   "h": 34,
+   "label": "v_θ",
+   "dim": "",
+   "shape": "[50, 32] flow velocity"
+  },
+  {
+   "id": "demo",
+   "type": "block",
+   "kind": "target",
+   "x": 40,
+   "y": 600,
+   "w": 520,
+   "h": 92,
+   "label": [
+    "proprio + actions of the demo episode",
+    "future eef pose / rotation at t + k · gripper events within k",
+    "progress t / T · keyframes = gripper events + speed minima"
+   ]
+  },
+  {
+   "id": "loss",
+   "type": "block",
+   "kind": "loss",
+   "x": 640,
+   "y": 600,
+   "w": 520,
+   "h": 92,
+   "label": [
+    "smooth-L1 (Δp), geodesic (R6D), BCE (events, reached),",
+    "CE (phase), MSE (progress, time), cosine (latent)",
+    "confidence-weighted; ramped in after a flow-only warm-up"
+   ]
+  },
+  {
+   "id": "note",
+   "type": "text",
+   "x": 1200,
+   "y": 620,
+   "label": [
+    "Inference uses predictions only.",
+    "The memory m_t is the planner's own",
+    "output from the previous chunk."
+   ],
+   "size": 12,
+   "anchor": "start",
+   "muted": false,
+   "mono": false,
+   "bold": false
+  }
+ ],
+ "edges": [
+  {
+   "from": "pre.r",
+   "to": "planner.l-60",
+   "tags": [
+    "main"
+   ]
+  },
+  {
+   "from": "mem.r",
+   "to": "planner.l+10"
+  },
+  {
+   "from": "orient.r",
+   "to": "planner.l+70",
+   "style": "dashed"
+  },
+  {
+   "from": "objax.t",
+   "to": "orient.b",
+   "style": "dashed"
+  },
+  {
+   "from": "planner.r-80",
+   "to": "hant.l",
+   "tags": [
+    "main"
+   ]
+  },
+  {
+   "from": "planner.r",
+   "to": "hsub.l",
+   "tags": [
+    "main"
+   ]
+  },
+  {
+   "from": "planner.r+80",
+   "to": "hind.l"
+  },
+  {
+   "from": "hind.b",
+   "to": "stall.t",
+   "style": "dashed"
+  },
+  {
+   "from": "hant.r",
+   "to": "fb.l",
+   "tags": [
+    "main"
+   ]
+  },
+  {
+   "from": "hsub.r",
+   "to": "fb.l+8",
+   "tags": [
+    "main"
+   ]
+  },
+  {
+   "from": "orient.r+30",
+   "to": "otok.l",
+   "via": [
+    [
+     "355",
+     "orient.cy+30"
+    ],
+    [
+     "355",
+     "505"
+    ],
+    [
+     "1090",
+     "505"
+    ],
+    [
+     "1090",
+     "otok.cy"
+    ]
+   ],
+   "style": "dashed"
+  },
+  {
+   "from": "fb.b",
+   "to": "suffix.t-30",
+   "tags": [
+    "main"
+   ]
+  },
+  {
+   "from": "otok.b",
+   "to": "suffix.t+60",
+   "style": "dashed"
+  },
+  {
+   "from": "suffix.b",
+   "to": "expert.t",
+   "tags": [
+    "main"
+   ]
+  },
+  {
+   "from": "expert.r",
+   "to": "v.l",
+   "tags": [
+    "main"
+   ]
+  },
+  {
+   "from": "demo.r",
+   "to": "loss.l",
+   "style": "dashed"
+  },
+  {
+   "from": "loss.t-200",
+   "to": "planner.b",
+   "via": [
+    [
+     "700",
+     "545"
+    ],
+    [
+     "520",
+     "545"
+    ]
+   ],
+   "style": "dashed",
+   "label": "targets"
+  }
+ ],
+ "title": "Fig. 4. v2: a trained planner over the frozen prefix predicts futures, the next hindsight sub-goal and progress; its predictions and the orientation context condition the action expert",
+ "legend": [
+  "frozen",
+  "train",
+  [
+   "side",
+   "orientation / diagnostics"
+  ],
+  [
+   "target",
+   "demo-derived target"
+  ],
+  "loss",
+  "tensor"
+ ],
+ "caption": "All switches are off in the SFT defaults; each is one arm in configs/ablations/arms.yaml. Parameter counts and FLOPs measured on the real model (results/smoke/v2_modules.json)."
+}

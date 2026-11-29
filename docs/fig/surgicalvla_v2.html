@@ -1,0 +1,242 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fig. 4. v2: a trained planner over the frozen prefix predicts futures, the next hindsight sub-goal and progress; its predictions and the orientation context condition the action expert</title>
+<style>
+:root{--bg:#fafafa;--card:#fff;--ink:#222;--sub:#666;--line:#ddd;--acc:#d17a22}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--bg:#111;--card:#1b1b1b;--ink:#e8e8e8;--sub:#aaa;--line:#333;--acc:#f0a050}}
+:root[data-theme="dark"]{--bg:#111;--card:#1b1b1b;--ink:#e8e8e8;--sub:#aaa;--line:#333;--acc:#f0a050}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 Helvetica,Arial,sans-serif}
+main{max-width:1280px;margin:0 auto;padding:16px}
+h1{font-size:18px;margin:4px 0 10px}
+.bar{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:10px}
+button{font:inherit;font-size:12px;padding:4px 10px;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:6px;cursor:pointer}
+button.on{border-color:var(--acc);color:var(--acc)}
+.fig{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px;overflow:auto}
+.fig svg{display:block;max-width:100%;height:auto}
+.node.ia{cursor:pointer}
+.node.ia:hover > rect,.node.ia:hover > circle{filter:brightness(0.93);stroke-width:2.2}
+.dim{opacity:.18;transition:opacity .15s}
+.hl > rect,.hl > circle{stroke-width:2.6 !important}
+path.edge.hl{stroke-width:2.6 !important;stroke:var(--acc) !important}
+#tip{position:fixed;pointer-events:none;max-width:340px;background:var(--card);color:var(--ink);border:1px solid var(--line);
+ border-radius:8px;padding:8px 10px;font-size:12.5px;box-shadow:0 4px 18px rgba(0,0,0,.15);display:none;z-index:9}
+#tip b{display:block;margin-bottom:2px}#tip code{font-family:Menlo,Consolas,monospace;font-size:12px;color:var(--acc)}
+#tip .k{color:var(--sub);font-size:11px}
+#step{min-height:22px;color:var(--sub);margin:8px 2px 0}
+.cap{color:var(--sub);font-size:13px;margin:8px 2px}
+</style></head><body><main>
+<h1>Fig. 4. v2: a trained planner over the frozen prefix predicts futures, the next hindsight sub-goal and progress; its predictions and the orientation context condition the action expert</h1>
+<div class="bar" id="bar"></div>
+<div class="fig" id="fig"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1640 800" width="1640" height="800" font-family="Helvetica, Arial, sans-serif">
+<defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#222222"/></marker></defs>
+<rect width="1640" height="800" fill="#ffffff"/>
+<g id="panels">
+<rect x="20" y="60" width="330" height="470" rx="12" fill="#f6f6f6" stroke="#8c8c8c" stroke-width="1.6"/>
+<text x="34" y="81" font-family="Helvetica, Arial, sans-serif" font-size="14" font-weight="bold" fill="#8c8c8c">inputs (past-only)</text>
+<rect x="370" y="60" width="690" height="470" rx="12" fill="#fff6ec" stroke="#d17a22" stroke-width="1.6"/>
+<text x="384" y="81" font-family="Helvetica, Arial, sans-serif" font-size="14" font-weight="bold" fill="#d17a22">prefix planner (trained)</text>
+<rect x="1080" y="60" width="540" height="470" rx="12" fill="#fff6ec" stroke="#d17a22" stroke-width="1.6"/>
+<text x="1094" y="81" font-family="Helvetica, Arial, sans-serif" font-size="14" font-weight="bold" fill="#d17a22">action expert (trained)</text>
+<rect x="20" y="552" width="1600" height="170" rx="12" fill="#f1f8ee" stroke="#4b8b4b" stroke-width="1.6" stroke-dasharray="6 4"/>
+<text x="34" y="573" font-family="Helvetica, Arial, sans-serif" font-size="13" font-weight="bold" fill="#4b8b4b">training targets from raw demonstrations (no labels)</text>
+</g>
+<text x="820.0" y="28.0" font-size="16" text-anchor="middle" fill="#222222" font-weight="bold">Fig. 4. v2: a trained planner over the frozen prefix predicts futures, the next hindsight sub-goal and progress; its predictions and the orientation context condition the action expert</text>
+<path id="e0" class="edge tag-main" d="M330.0,135.0 L365.0,135.0 L365.0,150.0 L400.0,150.0" fill="none" stroke="#222222" stroke-width="2.3" marker-end="url(#ar)"/>
+<path id="e1" class="edge " d="M330.0,227.0 L365.0,227.0 L365.0,220.0 L400.0,220.0" fill="none" stroke="#222222" stroke-width="1.4" marker-end="url(#ar)"/>
+<path id="e2" class="edge " d="M330.0,328.0 L365.0,328.0 L365.0,280.0 L400.0,280.0" fill="none" stroke="#555555" stroke-width="1.4" stroke-dasharray="5 4" marker-end="url(#ar)"/>
+<path id="e3" class="edge " d="M185.0,410.0 L185.0,376.0" fill="none" stroke="#555555" stroke-width="1.4" stroke-dasharray="5 4" marker-end="url(#ar)"/>
+<path id="e4" class="edge tag-main" d="M640.0,130.0 L670.0,130.0 L670.0,128.0 L700.0,128.0" fill="none" stroke="#222222" stroke-width="2.3" marker-end="url(#ar)"/>
+<path id="e5" class="edge tag-main" d="M640.0,210.0 L670.0,210.0 L670.0,216.0 L700.0,216.0" fill="none" stroke="#222222" stroke-width="2.3" marker-end="url(#ar)"/>
+<path id="e6" class="edge " d="M640.0,290.0 L670.0,290.0 L670.0,304.0 L700.0,304.0" fill="none" stroke="#222222" stroke-width="1.4" marker-end="url(#ar)"/>
+<path id="e7" class="edge " d="M865.0,336.0 L865.0,380.0" fill="none" stroke="#555555" stroke-width="1.4" stroke-dasharray="5 4" marker-end="url(#ar)"/>
+<path id="e8" class="edge tag-main" d="M1030.0,128.0 L1070.0,128.0 L1070.0,123.0 L1110.0,123.0" fill="none" stroke="#222222" stroke-width="2.3" marker-end="url(#ar)"/>
+<path id="e9" class="edge tag-main" d="M1030.0,216.0 L1070.0,216.0 L1070.0,131.0 L1110.0,131.0" fill="none" stroke="#222222" stroke-width="2.3" marker-end="url(#ar)"/>
+<path id="e10" class="edge " d="M330.0,358.0 L355.0,358.0 L355.0,505.0 L1090.0,505.0 L1090.0,183.0 L1110.0,183.0" fill="none" stroke="#555555" stroke-width="1.4" stroke-dasharray="5 4" marker-end="url(#ar)"/>
+<path id="e11" class="edge tag-main" d="M1210.0,136.0 L1210.0,181.0 L1230.0,181.0 L1230.0,226.0" fill="none" stroke="#222222" stroke-width="2.3" marker-end="url(#ar)"/>
+<path id="e12" class="edge " d="M1210.0,196.0 L1210.0,211.0 L1320.0,211.0 L1320.0,226.0" fill="none" stroke="#555555" stroke-width="1.4" stroke-dasharray="5 4" marker-end="url(#ar)"/>
+<path id="e13" class="edge tag-main" d="M1260.0,282.0 L1260.0,297.0 L1240.0,297.0 L1240.0,312.0" fill="none" stroke="#222222" stroke-width="2.3" marker-end="url(#ar)"/>
+<path id="e14" class="edge tag-main" d="M1370.0,367.0 L1430.0,367.0" fill="none" stroke="#222222" stroke-width="2.3" marker-end="url(#ar)"/>
+<path id="e15" class="edge " d="M560.0,646.0 L640.0,646.0" fill="none" stroke="#555555" stroke-width="1.4" stroke-dasharray="5 4" marker-end="url(#ar)"/>
+<path id="e16" class="edge " d="M700.0,600.0 L700.0,545.0 L520.0,545.0 L520.0,320.0" fill="none" stroke="#555555" stroke-width="1.4" stroke-dasharray="5 4" marker-end="url(#ar)"/>
+<text x="526.0" y="436.5" font-size="11" text-anchor="start" fill="#555555">targets</text>
+<g id="pre" class="node  ia" data-kind="frozen">
+<title>VLM prefix outputs · Images, instruction, object tokens, state and latent queries after the frozen decoder.</title>
+<rect x="40.0" y="100.0" width="290.0" height="70.0" rx="7" fill="#dcebf7" stroke="#3f74a8" stroke-width="1.4"/>
+<text x="185.0" y="131.1" font-size="13" text-anchor="middle" fill="#222222" font-weight="bold">VLM prefix outputs</text>
+<text x="185.0" y="147.5" font-size="11.5" text-anchor="middle" fill="#555555">frozen SmolVLM2 · ≈ 233 × 960</text>
+</g>
+<g id="mem" class="node  ia" data-kind="tensor">
+<title>mem · progress, phase posterior, sub-goal done, valid: the planner&#x27;s own output one chunk earlier</title>
+<rect x="40.0" y="214.0" width="290.0" height="26.0" fill="#eeeeee" stroke="#777777" stroke-width="1.1"/>
+<text x="185.0" y="207.0" font-size="13" text-anchor="middle" fill="#222222" font-family="Menlo, Consolas, monospace"></text>
+<text x="185.0" y="254.0" font-size="11" text-anchor="middle" fill="#555555">state summary m<tspan baseline-shift="sub" font-size="70%">t−1</tspan> ∈ ℝ<tspan baseline-shift="super" font-size="70%">7</tspan></text>
+</g>
+<g id="orient" class="node  ia" data-kind="side">
+<title>orientation context o_t · Symmetric objects (round masks) get confidence c ≈ 0, so their axis carries no weight.</title>
+<rect x="40.0" y="280.0" width="290.0" height="96.0" rx="7" fill="#e6d9f2" stroke="#7a52a0" stroke-width="1.4"/>
+<text x="185.0" y="315.6" font-size="13" text-anchor="middle" fill="#222222" font-weight="bold">orientation context o<tspan baseline-shift="sub" font-size="70%">t</tspan></text>
+<text x="185.0" y="332.0" font-size="11.5" text-anchor="middle" fill="#555555">rot6d(R_eef) from proprio</text>
+<text x="185.0" y="349.0" font-size="11.5" text-anchor="middle" fill="#555555">+ c · headless object axis (mask + depth PCA)</text>
+</g>
+<g id="objax" class="node  ia" data-kind="frozen">
+<title>SAM 3 mask + Depth Anything</title>
+<rect x="40.0" y="410.0" width="290.0" height="60.0" rx="7" fill="#dcebf7" stroke="#3f74a8" stroke-width="1.4"/>
+<text x="185.0" y="436.1" font-size="13" text-anchor="middle" fill="#222222" font-weight="bold">SAM 3 mask + Depth Anything</text>
+<text x="185.0" y="452.5" font-size="11.5" text-anchor="middle" fill="#555555">per candidate, frame t only</text>
+</g>
+<g id="planner" class="node  ia" data-kind="train">
+<title>planner decoder · Cross-attends to the prefix outputs, the state summary and (token mode) the orientation context.</title>
+<rect x="404.0" y="96.0" width="240.0" height="220.0" rx="7" fill="#fde3c8" stroke="#d17a22" stroke-width="1" opacity="0.39999999999999997"/>
+<rect x="408.0" y="92.0" width="240.0" height="220.0" rx="7" fill="#fde3c8" stroke="#d17a22" stroke-width="1" opacity="0.19999999999999996"/>
+<rect x="400.0" y="100.0" width="240.0" height="220.0" rx="7" fill="#fde3c8" stroke="#d17a22" stroke-width="1.4"/>
+<text x="520.0" y="180.6" font-size="13" text-anchor="middle" fill="#222222" font-weight="bold">planner decoder</text>
+<text x="520.0" y="197.0" font-size="11.5" text-anchor="middle" fill="#555555">width 512 · 8 heads</text>
+<text x="520.0" y="214.0" font-size="11.5" text-anchor="middle" fill="#555555">queries: 4 anticipation,</text>
+<text x="520.0" y="231.0" font-size="11.5" text-anchor="middle" fill="#555555">1 sub-goal, 1 indicator</text>
+<text x="520.0" y="248.0" font-size="11.5" text-anchor="middle" fill="#555555">8.4 M params · 1.0 GFLOP</text>
+<text x="634.0" y="114.0" font-size="10" text-anchor="end" fill="#d17a22" font-weight="bold">× 2</text>
+</g>
+<g id="hant" class="node  ia" data-kind="train">
+<title>anticipation, k = 5, 10, 25, 50</title>
+<rect x="700.0" y="96.0" width="330.0" height="64.0" rx="7" fill="#fde3c8" stroke="#d17a22" stroke-width="1.4"/>
+<text x="865.0" y="124.0" font-size="13" text-anchor="middle" fill="#222222" font-weight="bold">anticipation, k = 5, 10, 25, 50</text>
+<text x="865.0" y="140.5" font-size="11.5" text-anchor="middle" fill="#555555">Δp_eef, R6D_eef, P(gripper event), future latent</text>
+</g>
+<g id="hsub" class="node  ia" data-kind="train">
+<title>sub-goal = next hindsight keyframe</title>
+<rect x="700.0" y="184.0" width="330.0" height="64.0" rx="7" fill="#fde3c8" stroke="#d17a22" stroke-width="1.4"/>
+<text x="865.0" y="212.1" font-size="13" text-anchor="middle" fill="#222222" font-weight="bold">sub-goal = next hindsight keyframe</text>
+<text x="865.0" y="228.5" font-size="11.5" text-anchor="middle" fill="#555555">Δp, R6D, time-to-go, phase, reached</text>
+</g>
+<g id="hind" class="node  ia" data-kind="train">
+<title>indicators</title>
+<rect x="700.0" y="272.0" width="330.0" height="64.0" rx="7" fill="#fde3c8" stroke="#d17a22" stroke-width="1.4"/>
+<text x="865.0" y="300.1" font-size="13" text-anchor="middle" fill="#222222" font-weight="bold">indicators</text>
+<text x="865.0" y="316.5" font-size="11.5" text-anchor="middle" fill="#555555">progress, phase, time-to-go, completion</text>
+</g>
+<g id="stall" class="node  ia" data-kind="side">
+<title>stall = progress flat for 2 chunks</title>
+<rect x="700.0" y="380.0" width="330.0" height="60.0" rx="7" fill="#e6d9f2" stroke="#7a52a0" stroke-width="1.4" stroke-dasharray="5 4"/>
+<text x="865.0" y="406.1" font-size="13" text-anchor="middle" fill="#222222" font-weight="bold">stall = progress flat for 2 chunks</text>
+<text x="865.0" y="422.5" font-size="11.5" text-anchor="middle" fill="#555555">logged; RL shaping signal</text>
+</g>
+<g id="fb" class="node  ia" data-kind="tensor">
+<title>fb · projected predictions + horizon embedding (stop-gradient optional)</title>
+<rect x="1110.0" y="110.0" width="200.0" height="26.0" fill="#eeeeee" stroke="#777777" stroke-width="1.1"/>
+<text x="1210.0" y="103.0" font-size="13" text-anchor="middle" fill="#222222" font-family="Menlo, Consolas, monospace"></text>
+<text x="1210.0" y="150.0" font-size="11" text-anchor="middle" fill="#555555">feedback tokens 5 × 720</text>
+</g>
+<g id="otok" class="node  ia" data-kind="side">
+<title>otok</title>
+<rect x="1110.0" y="170.0" width="200.0" height="26.0" fill="#e6d9f2" stroke="#7a52a0" stroke-width="1.1"/>
+<text x="1210.0" y="163.0" font-size="13" text-anchor="middle" fill="#222222" font-family="Menlo, Consolas, monospace"></text>
+<text x="1210.0" y="210.0" font-size="11" text-anchor="middle" fill="#555555">orientation token 1 × 720</text>
+</g>
+<g id="suffix" class="node  ia" data-kind="plain">
+<title>suffix: [context | 50 noisy actions]</title>
+<rect x="1110.0" y="226.0" width="300.0" height="56.0" rx="7" fill="#ffffff" stroke="#444444" stroke-width="1.4"/>
+<text x="1260.0" y="250.1" font-size="13" text-anchor="middle" fill="#222222" font-weight="bold">suffix: [context | 50 noisy actions]</text>
+<text x="1260.0" y="266.5" font-size="11.5" text-anchor="middle" fill="#555555">actions attend to the context</text>
+</g>
+<g id="expert" class="node  ia" data-kind="train">
+<title>action expert layer</title>
+<rect x="1114.0" y="308.0" width="260.0" height="110.0" rx="7" fill="#fde3c8" stroke="#d17a22" stroke-width="1" opacity="0.39999999999999997"/>
+<rect x="1118.0" y="304.0" width="260.0" height="110.0" rx="7" fill="#fde3c8" stroke="#d17a22" stroke-width="1" opacity="0.19999999999999996"/>
+<rect x="1110.0" y="312.0" width="260.0" height="110.0" rx="7" fill="#fde3c8" stroke="#d17a22" stroke-width="1.4"/>
+<text x="1240.0" y="354.6" font-size="13" text-anchor="middle" fill="#222222" font-weight="bold">action expert layer</text>
+<text x="1240.0" y="371.0" font-size="11.5" text-anchor="middle" fill="#555555">input norm: h(1 + γ_ℓ) + β_ℓ</text>
+<text x="1240.0" y="388.0" font-size="11.5" text-anchor="middle" fill="#555555">γ, β = MLP(o<tspan baseline-shift="sub" font-size="70%">t</tspan>), zero-init · 5.9 M</text>
+<text x="1364.0" y="326.0" font-size="10" text-anchor="end" fill="#d17a22" font-weight="bold">× 16</text>
+</g>
+<g id="v" class="node  ia" data-kind="tensor">
+<title>v_θ · [50, 32] flow velocity</title>
+<rect x="1430.0" y="350.0" width="150.0" height="34.0" fill="#eeeeee" stroke="#777777" stroke-width="1.1"/>
+<text x="1505.0" y="343.0" font-size="13" text-anchor="middle" fill="#222222" font-family="Menlo, Consolas, monospace">v_θ</text>
+</g>
+<g id="demo" class="node  ia" data-kind="target">
+<title>proprio + actions of the demo episode</title>
+<rect x="40.0" y="600.0" width="520.0" height="92.0" rx="7" fill="#d3ebd3" stroke="#4b8b4b" stroke-width="1.4"/>
+<text x="300.0" y="633.5" font-size="13" text-anchor="middle" fill="#222222" font-weight="bold">proprio + actions of the demo episode</text>
+<text x="300.0" y="650.0" font-size="11.5" text-anchor="middle" fill="#555555">future eef pose / rotation at t + k · gripper events within k</text>
+<text x="300.0" y="667.0" font-size="11.5" text-anchor="middle" fill="#555555">progress t / T · keyframes = gripper events + speed minima</text>
+</g>
+<g id="loss" class="node  ia" data-kind="loss">
+<title>smooth-L1 (Δp), geodesic (R6D), BCE (events, reached),</title>
+<rect x="640.0" y="600.0" width="520.0" height="92.0" rx="7" fill="#f7d4d4" stroke="#b33a3a" stroke-width="1.4"/>
+<text x="900.0" y="633.5" font-size="13" text-anchor="middle" fill="#222222" font-weight="bold">smooth-L1 (Δp), geodesic (R6D), BCE (events, reached),</text>
+<text x="900.0" y="650.0" font-size="11.5" text-anchor="middle" fill="#555555">CE (phase), MSE (progress, time), cosine (latent)</text>
+<text x="900.0" y="667.0" font-size="11.5" text-anchor="middle" fill="#555555">confidence-weighted; ramped in after a flow-only warm-up</text>
+</g>
+<g id="note" class="node " data-kind="plain">
+<text x="1200.0" y="620.0" font-size="12" text-anchor="start" fill="#222222">Inference uses predictions only.</text>
+<text x="1200.0" y="637.0" font-size="12" text-anchor="start" fill="#222222">The memory m<tspan baseline-shift="sub" font-size="70%">t</tspan> is the planner's own</text>
+<text x="1200.0" y="654.0" font-size="12" text-anchor="start" fill="#222222">output from the previous chunk.</text>
+</g>
+<rect x="20" y="776" width="14" height="12" fill="#dcebf7" stroke="#3f74a8"/>
+<text x="40.0" y="786.0" font-size="11" text-anchor="start" fill="#555555">frozen</text>
+<rect x="93.0" y="776" width="14" height="12" fill="#fde3c8" stroke="#d17a22"/>
+<text x="113.0" y="786.0" font-size="11" text-anchor="start" fill="#555555">trainable</text>
+<rect x="185.5" y="776" width="14" height="12" fill="#e6d9f2" stroke="#7a52a0"/>
+<text x="205.5" y="786.0" font-size="11" text-anchor="start" fill="#555555">orientation / diagnostics</text>
+<rect x="382.0" y="776" width="14" height="12" fill="#d3ebd3" stroke="#4b8b4b"/>
+<text x="402.0" y="786.0" font-size="11" text-anchor="start" fill="#555555">demo-derived target</text>
+<rect x="539.5" y="776" width="14" height="12" fill="#f7d4d4" stroke="#b33a3a"/>
+<text x="559.5" y="786.0" font-size="11" text-anchor="start" fill="#555555">loss</text>
+<rect x="599.5" y="776" width="14" height="12" fill="#eeeeee" stroke="#777777"/>
+<text x="619.5" y="786.0" font-size="11" text-anchor="start" fill="#555555">tensor</text>
+<text x="820.0" y="764.0" font-size="12" text-anchor="middle" fill="#555555" font-style="italic">All switches are off in the SFT defaults; each is one arm in configs/ablations/arms.yaml. Parameter counts and FLOPs measured on the real model (results/smoke/v2_modules.json).</text>
+<g id="extras" pointer-events="none">
+
+
+</g>
+</svg>
+</div>
+<div id="step"></div>
+<p class="cap">Hover a block for shapes and details · click to trace its data flow · click empty space to reset.</p>
+</main><div id="tip"></div>
+<script>
+const META={"pre": {"title": "VLM prefix outputs", "shape": "", "info": "Images, instruction, object tokens, state and latent queries after the frozen decoder.", "params": "", "kind": "frozen"}, "mem": {"title": "mem", "shape": "progress, phase posterior, sub-goal done, valid: the planner's own output one chunk earlier", "info": "", "params": "", "kind": "tensor"}, "orient": {"title": "orientation context o_t", "shape": "", "info": "Symmetric objects (round masks) get confidence c ≈ 0, so their axis carries no weight.", "params": "", "kind": "side"}, "objax": {"title": "SAM 3 mask + Depth Anything", "shape": "", "info": "", "params": "", "kind": "frozen"}, "planner": {"title": "planner decoder", "shape": "", "info": "Cross-attends to the prefix outputs, the state summary and (token mode) the orientation context.", "params": "", "kind": "train"}, "hant": {"title": "anticipation, k = 5, 10, 25, 50", "shape": "", "info": "", "params": "", "kind": "train"}, "hsub": {"title": "sub-goal = next hindsight keyframe", "shape": "", "info": "", "params": "", "kind": "train"}, "hind": {"title": "indicators", "shape": "", "info": "", "params": "", "kind": "train"}, "stall": {"title": "stall = progress flat for 2 chunks", "shape": "", "info": "", "params": "", "kind": "side"}, "fb": {"title": "fb", "shape": "projected predictions + horizon embedding (stop-gradient optional)", "info": "", "params": "", "kind": "tensor"}, "otok": {"title": "otok", "shape": "", "info": "", "params": "", "kind": "side"}, "suffix": {"title": "suffix: [context | 50 noisy actions]", "shape": "", "info": "", "params": "", "kind": "plain"}, "expert": {"title": "action expert layer", "shape": "", "info": "", "params": "", "kind": "train"}, "v": {"title": "v_θ", "shape": "[50, 32] flow velocity", "info": "", "params": "", "kind": "tensor"}, "demo": {"title": "proprio + actions of the demo episode", "shape": "", "info": "", "params": "", "kind": "target"}, "loss": {"title": "smooth-L1 (Δp), geodesic (R6D), BCE (events, reached),", "shape": "", "info": "", "params": "", "kind": "loss"}}, EDGES=[{"id": "e0", "from": "pre", "to": "planner"}, {"id": "e1", "from": "mem", "to": "planner"}, {"id": "e2", "from": "orient", "to": "planner"}, {"id": "e3", "from": "objax", "to": "orient"}, {"id": "e4", "from": "planner", "to": "hant"}, {"id": "e5", "from": "planner", "to": "hsub"}, {"id": "e6", "from": "planner", "to": "hind"}, {"id": "e7", "from": "hind", "to": "stall"}, {"id": "e8", "from": "hant", "to": "fb"}, {"id": "e9", "from": "hsub", "to": "fb"}, {"id": "e10", "from": "orient", "to": "otok"}, {"id": "e11", "from": "fb", "to": "suffix"}, {"id": "e12", "from": "otok", "to": "suffix"}, {"id": "e13", "from": "suffix", "to": "expert"}, {"id": "e14", "from": "expert", "to": "v"}, {"id": "e15", "from": "demo", "to": "loss"}, {"id": "e16", "from": "loss", "to": "planner"}], TAGS=[], STEPS=[];
+const svg=document.querySelector('#fig svg'), tip=document.getElementById('tip'), bar=document.getElementById('bar');
+const $=id=>svg.getElementById?svg.getElementById(id):document.getElementById(id);
+svg.querySelectorAll('title').forEach(t=>t.remove());
+function esc(s){return String(s).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]))}
+function fmt(s){return esc(s).replace(/`([^`]+)`/g,'<code>$1</code>').replace(/_\{([^}]+)\}/g,'<sub>$1</sub>').replace(/\^\{([^}]+)\}/g,'<sup>$1</sup>')}
+svg.querySelectorAll('.node.ia').forEach(g=>{
+  const m=META[g.id]; if(!m) return;
+  g.addEventListener('mousemove',ev=>{
+    tip.innerHTML='<b>'+fmt(m.title)+'</b>'+(m.shape?'<div><code>'+fmt(m.shape)+'</code></div>':'')+
+      (m.info?'<div>'+fmt(m.info)+'</div>':'')+(m.params?'<div class="k">params: '+fmt(m.params)+'</div>':'')+
+      '<div class="k">'+m.kind+'</div>';
+    tip.style.display='block';
+    const x=Math.min(ev.clientX+14,innerWidth-360), y=Math.min(ev.clientY+14,innerHeight-tip.offsetHeight-10);
+    tip.style.left=x+'px'; tip.style.top=y+'px';});
+  g.addEventListener('mouseleave',()=>tip.style.display='none');
+  g.addEventListener('click',ev=>{ev.stopPropagation();trace(g.id)});
+});
+function reset(){svg.querySelectorAll('.dim,.hl').forEach(e=>e.classList.remove('dim','hl'));document.getElementById('step').textContent=''}
+function highlight(nodes,edges){
+  svg.querySelectorAll('.node,.edge').forEach(e=>e.classList.add('dim'));
+  nodes.forEach(n=>{const e=$(n); if(e){e.classList.remove('dim');e.classList.add('hl')}});
+  edges.forEach(n=>{const e=$(n); if(e){e.classList.remove('dim');e.classList.add('hl')}});}
+function trace(id){
+  const nodes=new Set([id]),edges=new Set();
+  for(const dir of ['from','to']){const other=dir==='from'?'to':'from';let front=[id];
+    while(front.length){const nx=[];for(const n of front)for(const e of EDGES)if(e[dir]===n&&!edges.has(e.id)){edges.add(e.id);
+      if(!nodes.has(e[other])){nodes.add(e[other]);nx.push(e[other])}}front=nx}}
+  highlight(nodes,edges);}
+document.getElementById('fig').addEventListener('click',reset);
+function btn(label,fn){const b=document.createElement('button');b.textContent=label;b.onclick=()=>fn(b);bar.appendChild(b);return b}
+TAGS.forEach(t=>btn(t.label||t.tag,b=>{const on=!b.classList.contains('on');bar.querySelectorAll('button.tag').forEach(x=>x.classList.remove('on'));
+  reset(); if(on){b.classList.add('on');const ns=[...svg.querySelectorAll('.node.tag-'+t.tag)].map(e=>e.id),
+  es=[...svg.querySelectorAll('.edge.tag-'+t.tag)].map(e=>e.id);highlight(ns,es);document.getElementById('step').textContent=t.info||''}}).classList.add('tag'));
+if(STEPS.length){let k=-1;const show=()=>{reset();if(k<0)return;const s=STEPS[k];highlight(s.nodes||[],
+  EDGES.filter(e=>(s.nodes||[]).includes(e.from)&&(s.nodes||[]).includes(e.to)).map(e=>e.id).concat(s.edges||[]));
+  document.getElementById('step').innerHTML='<b>'+(k+1)+'/'+STEPS.length+'</b> '+fmt(s.text||'')};
+  btn('◀ step',()=>{k=Math.max(-1,k-1);show()});btn('step ▶',()=>{k=Math.min(STEPS.length-1,k+1);show()});}
+btn('SVG ⤓',()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([svg.outerHTML],{type:'image/svg+xml'}));
+  a.download='surgicalvla_v2.svg';a.click()});
+btn('PNG ⤓',()=>{const vb=svg.viewBox.baseVal,c=document.createElement('canvas');c.width=vb.width*2;c.height=vb.height*2;
+  const img=new Image();img.onload=()=>{c.getContext('2d').drawImage(img,0,0,c.width,c.height);c.toBlob(b=>{const a=document.createElement('a');
+  a.href=URL.createObjectURL(b);a.download='surgicalvla_v2.png';a.click()})};
+  img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg.outerHTML)});
+</script></body></html>

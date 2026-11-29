@@ -14,9 +14,13 @@ other pairing (``aux.orient_expect``).
 from __future__ import annotations
 
 import argparse
+import sys
 import time
+from pathlib import Path
 
 import numpy as np
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from surgicalvla.perception.orientation import MIN_AREA, ORIENT_DIM
 from surgicalvla.pseudolabels.cache import FeatureCache, config_hash, episode_list, hub_weights, take_shard

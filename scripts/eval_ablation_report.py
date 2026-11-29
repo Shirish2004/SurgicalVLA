@@ -94,7 +94,7 @@ def load_condition(cond_dir: Path) -> list[dict]:
             for ix, s in enumerate(e["metrics"]["successes"]):
                 rec = {"seed": int(seed_dir.name.removeprefix("seed")), "task_id": tid, "task": task, "episode_ix": ix,
                        "success": bool(s), "length": length_of.get((tid, ix))}
-                rec.update(instr.get((task, ix), {}))
+                rec.update(instr.get((task.strip(), ix), {}))
                 eps.append(rec)
     return eps
 
@@ -109,10 +109,11 @@ def instrument_episodes(seed_dir: Path) -> dict[tuple[str, int], dict]:
         r = json.loads(line)
         if r.get("type") != "rollout":
             continue
-        base = seen[r["task"]]
+        task = r["task"].strip()
+        base = seen[task]
         for e in r["episodes"]:
-            out[(r["task"], base + e["row"])] = {k: e.get(k) for k in ("detect_rate", "mean_targets", "mean_top_score", "gripper_rate")}
-        seen[r["task"]] += r["batch"]
+            out[(task, base + e["row"])] = {k: e.get(k) for k in ("detect_rate", "mean_targets", "mean_top_score", "gripper_rate")}
+        seen[task] += r["batch"]
     return out
 
 

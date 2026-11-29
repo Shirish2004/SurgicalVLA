@@ -24,6 +24,7 @@ from torch import Tensor, nn
 from surgicalvla.modules.configuration_smolvla_moe import SmolVLAMoEConfig
 from surgicalvla.modules.aux_heads import AuxVisionHeads
 from surgicalvla.modules.latent_cot import EMATargetEncoder, LatentReasoner
+from surgicalvla.modules.planner import ExpertFiLM, FuturePlanner, OrientationContext, StallMonitor
 from surgicalvla.modules.moe_layers import (
     PhaseConditionedMoEFFN,
     ReinFlowNoiseHead,
@@ -53,6 +54,7 @@ class PrefixState:
     cot_mask: Tensor | None
     cot_phase_positions: Tensor | None
     latent_out: Tensor | None = None
+    plan: dict | None = None
 
 
 class PoseAuxHead(nn.Module):
@@ -171,6 +173,7 @@ class SmolVLAMoEModel(nn.Module):
         self._cot_stop_ids = self._tokenize(config.cot_stop)
         self._phase_token_ids = self._tokenize_phases()
         self._moe_layers = self._upcycle_expert_ffns()
+        self._build_v2()
         self._cot_cache: tuple[Tensor, Tensor, Tensor | None] | None = None
         # Number of optimisation steps that carried CoT supervision. Inference only
         # decodes CoT once this is > 0: a model fit without CoT tokens in its prefix must
@@ -245,6 +248,60 @@ class SmolVLAMoEModel(nn.Module):
             layer.mlp = moe
             out.append(moe)
         return out
+
+    def _build_v2(self) -> None:
+        c = self.config
+        self.orient_ctx = (OrientationContext(c.proprio_rot_slice, c.proprio_rot_format, c.num_objects, c.orient_dim,
+                                              c.orient_object_axis, c.max_state_dim) if c.uses_orientation else None)
+        odim = self.orient_ctx.dim if self.orient_ctx is not None else 0
+        tokens = self.orient_ctx is not None and c.orient_conditioning in ("tokens", "both")
+        self.orient_token = nn.Linear(odim, self.expert_hidden_size) if tokens else None
+        self.film = None
+        if self.orient_ctx is not None and c.orient_conditioning in ("film", "both"):
+            norms = [getattr(layer, "input_layernorm", None) or layer.norm for layer in self.vlm_with_expert.lm_expert.layers]
+            self.film = ExpertFiLM(odim, self.expert_hidden_size, norms)
+        self.planner = None
+        if c.uses_planner:
+            self.planner = FuturePlanner(
+                self.vlm_hidden_size, self.expert_hidden_size, list(c.anticipation_horizons), c.num_phases,
+                mem_dim=c.num_phases + 3, orient_dim=odim if tokens else 0, width=c.planner_width,
+                layers=c.planner_layers, heads=c.planner_heads, subgoal=c.subgoal,
+                feedback_anticipation=c.anticipation and c.anticipation_feedback,
+                feedback_subgoal=c.subgoal and c.subgoal_feedback)
+        self._suffix_ctx: Tensor | None = None
+        self._plan_memory: Tensor | None = None
+        self.stall = StallMonitor()
+        self.last_indicators: dict[str, Tensor] = {}
+        for layer in self._moe_layers:
+            layer.break_symmetry(c.moe_symmetry_break, c.moe_symmetry_noise)
+
+    def _plan(self, prefix_out: Tensor, prefix_pad: Tensor, state: Tensor, objects: ObjectFeatures,
+              memory: Tensor | None) -> dict | None:
+        c = self.config
+        o = self.orient_ctx(state, objects.orient, objects.orient_valid) if self.orient_ctx is not None else None
+        if self.film is not None:
+            self.film.set_context(o)
+        ctx, pred = [], None
+        if self.planner is not None:
+            if memory is None or memory.shape[0] != state.shape[0]:
+                memory = state.new_zeros(state.shape[0], c.num_phases + 3)
+            pred = self.planner(prefix_out, prefix_pad, memory, o if self.orient_token is not None else None)
+            fb = self.planner.feedback(pred, c.anticipation_stopgrad, c.planner_ablation)
+            if fb is not None:
+                ctx.append(fb)
+        if self.orient_token is not None:
+            ctx.append(self.orient_token(o.to(self.orient_token.weight.dtype))[:, None])
+        self._suffix_ctx = torch.cat(ctx, dim=1) if ctx else None
+        return pred
+
+    @torch.no_grad()
+    def _after_chunk(self, pred: dict | None) -> None:
+        if self.planner is None or pred is None:
+            return
+        self._plan_memory = self.planner.memory_from(pred).detach()
+        ind = self.planner.indicators(pred)
+        ind["stall"] = self.stall.update(ind["progress"])
+        self.last_indicators = {k: v.detach().float().cpu() for k, v in ind.items()}
 
     # ---------------------------------------------------------------- prefix / CoT
     def _embed_text(self, tokens: Tensor) -> Tensor:
@@ -353,6 +410,11 @@ class SmolVLAMoEModel(nn.Module):
         ).to(dtype=action_emb.dtype)
         action_time = torch.cat([action_emb, time_emb[:, None, :].expand_as(action_emb)], dim=-1)
         action_time = self.action_time_mlp_out(F.silu(self.action_time_mlp_in(action_time)))
+        ctx = self._suffix_ctx
+        if ctx is not None:
+            if ctx.shape[0] != action_time.shape[0]:
+                raise ValueError(f"suffix context batch {ctx.shape[0]} != action batch {action_time.shape[0]}")
+            action_time = torch.cat([ctx.to(action_time.dtype), action_time], dim=1)
         bsize, seq_len = action_time.shape[:2]
         pad = torch.ones(bsize, seq_len, dtype=torch.bool, device=action_time.device)
         att = torch.ones(bsize, seq_len, dtype=torch.bool, device=action_time.device)
@@ -474,6 +536,10 @@ class SmolVLAMoEModel(nn.Module):
     def reset_cot(self) -> None:
         self._cot_cache = None
         self._cot_step = 0
+        self._plan_memory = None
+        self._suffix_ctx = None
+        self.stall.reset()
+        self.last_indicators = {}
 
     def prepare_prefix(
         self,
@@ -488,6 +554,7 @@ class SmolVLAMoEModel(nn.Module):
         cot_phase_positions: Tensor | None = None,
         refresh_cot: bool = False,
         use_cache: bool | None = None,
+        plan_memory: Tensor | None = None,
     ) -> PrefixState:
         if self._cot_cache is not None and self._cot_cache[0].shape[0] != state.shape[0]:
             self._cot_cache = None  # cached for another batch: never reuse it
@@ -527,6 +594,7 @@ class SmolVLAMoEModel(nn.Module):
         )
         prefix_out = outputs[0]
         e_phase = self._phase_from_hidden(prefix_out, cot_slice, cot_phase_positions, pad, cot_mask)
+        plan = self._plan(prefix_out, pad, state, objects, plan_memory)
         return PrefixState(
             embs=embs,
             pad_masks=pad,
@@ -540,6 +608,7 @@ class SmolVLAMoEModel(nn.Module):
             cot_mask=cot_mask,
             cot_phase_positions=cot_phase_positions,
             latent_out=None if latent_slice is None else prefix_out[:, latent_slice[0] : latent_slice[1]],
+            plan=plan,
         )
 
     # ---------------------------------------------------------------- MoE context
@@ -583,6 +652,7 @@ class SmolVLAMoEModel(nn.Module):
         loss_weights: Tensor | None = None,
         aux: dict[str, Tensor] | None = None,
         future_latent: Tensor | None = None,
+        demo: dict[str, Tensor] | None = None,
     ) -> dict[str, Tensor]:
         if noise is None:
             noise = torch.randn_like(actions)
@@ -605,6 +675,7 @@ class SmolVLAMoEModel(nn.Module):
             cot_mask=cot_mask,
             cot_phase_positions=cot_phase_positions,
             use_cache=True,
+            plan_memory=None if not demo else demo.get("demo.memory"),
         )
         self._set_moe_context(prefix.e_phase, prefix.obj_context)
 
@@ -631,13 +702,28 @@ class SmolVLAMoEModel(nn.Module):
             losses = losses.masked_fill(action_is_pad[..., None], 0.0)
         if action_dim is not None:
             losses = losses[..., :action_dim]
-        per_sample = losses.mean(dim=(1, 2))
+        rot_dims = [d for d in self.config.rotation_action_dims if d < losses.shape[-1]]
+        if rot_dims and self.config.fm_rot_weight != 1.0:
+            w = torch.ones(losses.shape[-1], device=losses.device, dtype=losses.dtype)
+            w[rot_dims] = self.config.fm_rot_weight
+            per_sample = (losses * w).mean(dim=1).sum(-1) / w.sum()
+        else:
+            per_sample = losses.mean(dim=(1, 2))
         if loss_weights is None:
             fm_loss = per_sample.mean()
         else:
             w = loss_weights.to(per_sample.device, per_sample.dtype).reshape(-1)
             fm_loss = (per_sample * w).sum() / w.abs().sum().clamp_min(1e-6)
         out: dict[str, Tensor] = {"fm_loss": fm_loss, "fm_loss_per_sample": per_sample}
+        with torch.no_grad():
+            per_dim = losses.mean(dim=(0, 1))
+            for i, v in enumerate(per_dim):
+                out[f"fm_dim/{i}"] = v
+            if rot_dims:
+                trans = [d for d in range(losses.shape[-1]) if d not in rot_dims and d not in self.config.gripper_dims]
+                out["fm_rot"] = per_dim[rot_dims].mean()
+                if trans:
+                    out["fm_trans"] = per_dim[trans].mean()
 
         if cot_ids is not None and prefix.cot_slice is not None and self.config.cot_loss_weight > 0:
             start, end = prefix.cot_slice
@@ -659,6 +745,10 @@ class SmolVLAMoEModel(nn.Module):
 
         balance = [m.aux_loss for m in self._moe_layers if m.aux_loss is not None]
         out["moe_aux_loss"] = torch.stack(balance).sum() if balance else fm_loss.new_zeros(())
+        if self.config.moe_diversity_weight > 0:
+            div = [m.diversity_loss for m in self._moe_layers if m.diversity_loss is not None]
+            if div:
+                out["moe_diversity_loss"] = torch.stack(div).mean()
 
         pooled = (prefix.out * prefix.pad_masks[..., None]).sum(1) / prefix.pad_masks.sum(1, keepdim=True).clamp_min(1)
         if subtask_phase_id is not None:
@@ -680,6 +770,11 @@ class SmolVLAMoEModel(nn.Module):
             out.update(self.aux_heads.losses(src.to(next(self.aux_heads.parameters()).dtype), aux))
         if self.latent is not None and future_latent is not None and prefix.latent_out is not None:
             out["latent_cot_loss"] = LatentReasoner.loss(self.latent.predict(prefix.latent_out), future_latent)
+        if self.planner is not None and prefix.plan is not None and demo:
+            c = self.config
+            out.update(self.planner.losses(
+                prefix.plan, demo, anticipation=c.anticipation, orientation=self.orient_ctx is not None,
+                subgoal=c.subgoal, indicators=c.indicators, future_latent=future_latent, latent_horizon=c.latent_cot_horizon))
         # train_steps counts optimiser steps (SmolVLAMoEPolicy.on_optimizer_step), not forward
         # passes: gradient accumulation and diagnostic forwards must not advance the curriculum.
 
@@ -691,13 +786,30 @@ class SmolVLAMoEModel(nn.Module):
         return out
 
     def loss_weights(self) -> dict[str, float]:
-        """Weight of every loss term in the total."""
+        """Weight of every loss term in the total; auxiliary terms follow the warm-up/ramp curriculum."""
         c = self.config
-        return {"fm_loss": 1.0, "cot_loss": c.cot_loss_weight, "moe_aux_loss": c.moe_aux_loss_weight,
-                "phase_loss": c.phase_loss_weight, "pose_aux_loss": c.pose_aux_loss_weight,
-                "aux_feat_loss": c.aux_feat_weight, "aux_motion_loss": c.aux_motion_weight,
-                "aux_track_loss": c.aux_track_weight, "aux_rel_loss": c.aux_rel_weight,
-                "latent_cot_loss": c.latent_cot_weight}
+        w = {"cot_loss": c.cot_loss_weight, "phase_loss": c.phase_loss_weight, "pose_aux_loss": c.pose_aux_loss_weight,
+             "aux_feat_loss": c.aux_feat_weight, "aux_motion_loss": c.aux_motion_weight,
+             "aux_track_loss": c.aux_track_weight, "aux_rel_loss": c.aux_rel_weight,
+             "latent_cot_loss": c.latent_cot_weight, "orient_future_rot_loss": c.orient_rot_weight}
+        for name in ("antic_pos_loss", "antic_grip_loss", "antic_latent_loss"):
+            w[name] = c.anticipation_weight
+        for name in ("subgoal_pos_loss", "subgoal_rot_loss", "subgoal_time_loss", "subgoal_phase_loss", "subgoal_complete_loss"):
+            w[name] = c.subgoal_weight
+        for name in ("ind_progress_loss", "ind_time_loss", "ind_complete_loss", "ind_phase_loss"):
+            w[name] = c.indicator_weight
+        ramp = self.aux_ramp()
+        w = {k: v * ramp for k, v in w.items()}
+        return {"fm_loss": 1.0, "moe_aux_loss": c.moe_aux_loss_weight, "moe_diversity_loss": c.moe_diversity_weight, **w}
+
+    def aux_ramp(self) -> float:
+        c = self.config
+        step = int(self.train_steps)
+        if step < c.aux_warmup_steps:
+            return 0.0
+        if c.aux_ramp_steps <= 0:
+            return 1.0
+        return min(1.0, (step - c.aux_warmup_steps) / c.aux_ramp_steps)
 
     # ---------------------------------------------------------------- denoise
     def denoise_step(
@@ -782,8 +894,10 @@ class SmolVLAMoEModel(nn.Module):
             cot_phase_positions=cot_phase_positions,
             refresh_cot=refresh_cot,
             use_cache=True,
+            plan_memory=self._plan_memory,
         )
         self._set_moe_context(prefix.e_phase, prefix.obj_context)
+        self._after_chunk(prefix.plan)
         if noise is None:
             noise = torch.randn(
                 state.shape[0], self.config.chunk_size, self.config.max_action_dim, device=state.device
@@ -934,6 +1048,8 @@ class SmolVLAMoEModel(nn.Module):
         if lm_head is not None and lm_head.weight.shape == self.cot_lm_head.weight.shape:
             with torch.no_grad():
                 self.cot_lm_head.weight.copy_(lm_head.weight)
+        for layer in self._moe_layers:
+            layer.break_symmetry(self.config.moe_symmetry_break, self.config.moe_symmetry_noise)
         return {"missing": list(missing), "unexpected": list(unexpected), "mlp_tensors": 3 * copied}
 
     def expert_usage(self) -> dict[int, Tensor]:
@@ -952,7 +1068,10 @@ def ablate_object_inputs(batch: dict, mode: str) -> dict:
         return {"obj_valid_mask": torch.zeros_like(valid)}
     perm = torch.stack([torch.randperm(valid.shape[1], device=valid.device) for _ in range(valid.shape[0])])
     take = lambda x: torch.gather(x, 1, perm.view(*perm.shape, *([1] * (x.dim() - 2))).expand_as(x))  # noqa: E731
-    return {"obj_sam_feat": take(batch["obj_sam_feat"]), "obj_pose_vec": take(batch["obj_pose_vec"]), "obj_valid_mask": take(valid)}
+    out = {"obj_sam_feat": take(batch["obj_sam_feat"]), "obj_pose_vec": take(batch["obj_pose_vec"]), "obj_valid_mask": take(valid)}
+    if "obj_orient" in batch:
+        out["obj_orient"] = take(batch["obj_orient"])
+    return out
 
 
 class SmolVLAMoEPolicy(SmolVLAPolicy):
@@ -1029,16 +1148,21 @@ class SmolVLAMoEPolicy(SmolVLAPolicy):
         tasks = batch.get("task") or [""] * images.shape[0]
         tasks = [tasks] * images.shape[0] if isinstance(tasks, str) else list(tasks)
         key = "grid" if self.config.object_input == "grid" else "obj"
-        feats, poses, valid = [], [], []
+        feats, poses, valid, orients = [], [], [], []
         for img, task in zip(images, tasks, strict=True):
             frame = (img.float().clamp(0, 1).permute(1, 2, 0).cpu().numpy() * 255).round().astype(np.uint8)
             out = self._live_perception(frame[None], self._phrase(str(task)))
+            if self.config.orient_object_axis:
+                orients.append(torch.from_numpy(out["obj_orient"][0].astype(np.float32)))
             feats.append(torch.from_numpy(out[f"{key}_feat"][0].astype(np.float32)))
             poses.append(torch.from_numpy(out[f"{key}_pose"][0].astype(np.float32)))
             valid.append(torch.from_numpy(out["obj_valid"][0]) if key == "obj" else torch.ones(4, dtype=torch.bool))
         dev = images.device
-        return {"obj_sam_feat": torch.stack(feats).to(dev), "obj_pose_vec": torch.stack(poses).to(dev),
-                "obj_valid_mask": torch.stack(valid).to(dev)}
+        out = {"obj_sam_feat": torch.stack(feats).to(dev), "obj_pose_vec": torch.stack(poses).to(dev),
+               "obj_valid_mask": torch.stack(valid).to(dev)}
+        if orients:
+            out["obj_orient"] = torch.stack(orients).to(dev)
+        return out
 
     def _objects(self, batch: dict[str, Tensor]) -> ObjectFeatures:
         if self.config.object_input != "none" and "obj_sam_feat" not in batch:
@@ -1050,7 +1174,17 @@ class SmolVLAMoEPolicy(SmolVLAPolicy):
             batch = {**batch, **ablate_object_inputs(batch, self.config.object_token_ablation)}
         tracked = self.object_tracker(batch)
         state = self.prepare_state(batch)
-        return self.model.object_features(state, tracked.sam_roi_feat, tracked.obj_pose_vec, tracked.obj_valid_mask)
+        feats = self.model.object_features(state, tracked.sam_roi_feat, tracked.obj_pose_vec, tracked.obj_valid_mask)
+        if self.config.orient_object_axis and "obj_orient" in batch:
+            feats.orient, feats.orient_valid = batch["obj_orient"], batch.get("obj_valid_mask")
+        return feats
+
+    def set_proprio_stats(self, stats: dict | None) -> None:
+        """Dataset state mean/std, saved with the model, so orientation is computed from the raw state."""
+        if self.model.orient_ctx is None or not stats or "observation.state" not in stats:
+            return
+        st = stats["observation.state"]
+        self.model.orient_ctx.set_state_stats(torch.as_tensor(st["mean"]).float(), torch.as_tensor(st["std"]).float())
 
     def _should_refresh_cot(self) -> bool:
         if not self.config.use_cot:
@@ -1129,6 +1263,7 @@ class SmolVLAMoEPolicy(SmolVLAPolicy):
             loss_weights=weights,
             aux={k: v for k, v in batch.items() if k.startswith("aux.")} or None,
             future_latent=future_latent,
+            demo={k: v for k, v in batch.items() if k.startswith("demo.")} or None,
         )
         loss = out["loss"]
         if keep_loss_terms:  # weighted terms as they enter the total (gradient diagnostics)

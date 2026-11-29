@@ -63,6 +63,8 @@ class ObjectFeatures:
     token_mask: Tensor  # (B, K_obj) bool
     context: Tensor  # (B, D_exp)
     valid: Tensor  # (B, N_obj) bool
+    orient: Tensor | None = None  # (B, N_obj, ORIENT_DIM) label-free orientation descriptors
+    orient_valid: Tensor | None = None
 
 
 class ObjectCentric6DProjector(nn.Module):

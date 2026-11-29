@@ -77,6 +77,23 @@ VLABENCH = BenchmarkSpec(
     gripper_dims=(6,),
 )
 
+SUITE_HORIZONS = {"libero_spatial": 280, "libero_object": 280, "libero_goal": 300, "libero_10": 520, "libero_90": 400}
+
+
+def resolve_env_limits(env: dict) -> dict:
+    """``max_steps: auto`` -> the suite's evaluation horizon; ``max_decisions: auto`` -> enough chunks to reach it."""
+    import math
+
+    env = dict(env)
+    if env.get("max_steps") == "auto":
+        if env.get("suite") not in SUITE_HORIZONS:
+            raise ValueError(f"max_steps: auto needs a known suite, got {env.get('suite')!r}")
+        env["max_steps"] = SUITE_HORIZONS[env["suite"]]
+    if env.get("max_decisions") == "auto":
+        env["max_decisions"] = math.ceil(int(env["max_steps"]) / int(env["n_exec_steps"]))
+    return env
+
+
 BENCHMARKS = {spec.name: spec for spec in (LIBERO, LIBERO_PLUS, ROBOTWIN, VLABENCH)}
 
 

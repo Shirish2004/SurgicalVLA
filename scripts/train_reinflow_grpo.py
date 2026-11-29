@@ -45,7 +45,9 @@ from surgicalvla.utils.logrun import ExperimentLogger
 
 def env_section(cfg: dict) -> dict:
     """The simulator section (``env:``; ``libero:`` kept for older configs)."""
-    return cfg.get("env") or cfg["libero"]
+    from surgicalvla.rl.benchmarks import resolve_env_limits
+
+    return resolve_env_limits(cfg.get("env") or cfg["libero"])
 
 
 def resolve_checkpoint(cfg: dict) -> Path:

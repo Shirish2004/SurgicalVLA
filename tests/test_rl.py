@@ -141,3 +141,15 @@ def test_encode_decode_pass_through_plain_values():
 def test_tensor_like_float64_is_preserved():
     arr = np.array([1.0, 2.5], dtype=np.float64)
     assert decode_array(encode_array(arr)).dtype == np.float64
+
+
+def test_rl_limits_follow_the_suite_horizon():
+    import yaml
+
+    from surgicalvla.rl.benchmarks import resolve_env_limits
+
+    env = resolve_env_limits({"suite": "libero_spatial", "max_steps": "auto", "max_decisions": "auto", "n_exec_steps": 50})
+    assert env["max_steps"] == 280 and env["max_decisions"] == 6
+    for b in ("libero", "libero_plus"):
+        cfg = yaml.safe_load(open(f"configs/benchmarks/{b}/rl.yaml"))["env"]
+        assert resolve_env_limits(cfg)["max_steps"] == 280

@@ -24,7 +24,7 @@ env:
   # init_states: false -> fresh layouts sampled from each task's placement regions (seeded).
   # The 50 fixed init states per task are LIBERO's evaluation states: RL never uses them.
   env_kwargs: {observation_height: 360, observation_width: 360, init_states: false}
-  suite: "libero_10"
+  suite: "libero_spatial"           # one model per suite (the benchmarking protocol)
   tasks: null
   val_tasks: null
   camera_map:                       # policy camera -> simulator camera (one each)
@@ -35,9 +35,9 @@ env:
   action_clip: 1.0
   gripper_sign: 1.0
   env_gripper_dims: [6]
-  n_exec_steps: 50
-  max_steps: 520
-  max_decisions: 11
+  n_exec_steps: 50                  # the eval horizon chosen by scripts/horizon_sweep.py (protocol: 50)
+  max_steps: auto                   # the suite's evaluation horizon (rl.benchmarks.SUITE_HORIZONS)
+  max_decisions: auto               # ceil(max_steps / n_exec_steps)
   frame_every: 5
   val_suites: ["libero_spatial", "libero_object", "libero_goal", "libero_10"]   # null -> the training suite
 

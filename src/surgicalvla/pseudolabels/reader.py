@@ -175,6 +175,64 @@ class SidecarTargets:
         return out
 
 
+class OrientInputs:
+    """``obj_orient (K, ORIENT_DIM)`` of the latest input frame at or before ``frame`` from an additive
+    orientation cache (``scripts/make_orientation_cache.py``). A candidate whose centroid differs from the
+    base cache's by more than ``align_tol`` (a different detection) gets a zero descriptor."""
+
+    def __init__(self, root: str, dataset_id: str, base: FeatureCache, *, name: str | None = None, expect: dict | None = None,
+                 align_tol: float = 0.02, orient_dim: int = 11):
+        name = name or latest_orient_cache(root, dataset_id)
+        want = {"labeler": {"base_cache": base.manifest.get("config_hash")}, **(expect or {})}
+        self.cache = FeatureCache(root, dataset_id, name, expect=want)
+        self.base = base
+        self.align_tol = float(align_tol)
+        self.orient_dim = int(orient_dim)
+        self._ep: OrderedDict[int, tuple | None] = OrderedDict()
+
+    def _episode(self, ep: int):
+        if ep not in self._ep:
+            o, b = self.cache.read(ep), self.base.read(ep)
+            if o is None or b is None:
+                self._ep[ep] = None
+            else:
+                bi = b["has_input"].astype(bool)
+                self._ep[ep] = (o["frame"], o["in_obj_orient"], o["in_obj_pose"], b["frame"][bi], b["in_obj_pose"][bi])
+            if len(self._ep) > 256:
+                self._ep.popitem(last=False)
+        return self._ep[ep]
+
+    def frame_orient(self, ep: int, frame: int, k: int) -> np.ndarray:
+        d = self._episode(int(ep))
+        zero = np.zeros((k, self.orient_dim), np.float32)
+        if d is None:
+            return zero
+        of, orient, opose, bf, bpose = d
+        j = int(np.searchsorted(of, frame, side="right") - 1)
+        i = int(np.searchsorted(bf, frame, side="right") - 1)
+        if j < 0 or i < 0 or of[j] != bf[i]:
+            return zero
+        same = np.abs(opose[j][:, 4:6].astype(np.float32) - bpose[i][:, 4:6].astype(np.float32)).max(-1) <= self.align_tol
+        return orient[j].astype(np.float32) * same[:, None]
+
+    def for_batch(self, episode_index, frame_index, k: int) -> dict[str, torch.Tensor]:
+        eps = torch.as_tensor(episode_index).reshape(-1).tolist()
+        frames = torch.as_tensor(frame_index).reshape(-1).tolist()
+        return {"obj_orient": torch.from_numpy(np.stack([self.frame_orient(e, f, k) for e, f in zip(eps, frames, strict=True)]))}
+
+
+def latest_orient_cache(root: str, dataset_id: str) -> str:
+    import json
+    import re
+    from pathlib import Path
+
+    base = Path(root) / re.sub(r"[^A-Za-z0-9._-]+", "__", dataset_id)
+    found = sorted((json.loads(p.read_text()).get("created", ""), p.parent.name) for p in base.glob("orient-v*/manifest.json"))
+    if not found:
+        raise FileNotFoundError(f"no orientation cache under {base}; run scripts/make_orientation_cache.py")
+    return found[-1][1]
+
+
 def latest_cache(root: str, dataset_id: str) -> str:
     """Name of the most recently created cache for ``dataset_id`` under ``root``."""
     import json
@@ -182,7 +240,8 @@ def latest_cache(root: str, dataset_id: str) -> str:
     from pathlib import Path
 
     base = Path(root) / re.sub(r"[^A-Za-z0-9._-]+", "__", dataset_id)
-    found = sorted((json.loads(p.read_text()).get("created", ""), p.parent.name) for p in base.glob("*/manifest.json"))
+    found = sorted((json.loads(p.read_text()).get("created", ""), p.parent.name) for p in base.glob("*/manifest.json")
+                   if not p.parent.name.startswith("orient-"))
     if not found:
         raise FileNotFoundError(f"no feature cache under {base}; run scripts/make_pseudolabels.py")
     return found[-1][1]
@@ -225,4 +284,4 @@ def split_future_frames(batch: dict, image_keys: list[str]) -> dict:
     return batch
 
 
-__all__ = ["SidecarTargets", "episode_view", "latest_cache", "split_future_frames"]
+__all__ = ["OrientInputs", "SidecarTargets", "latest_orient_cache", "episode_view", "latest_cache", "split_future_frames"]

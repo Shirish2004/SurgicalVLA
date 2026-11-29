@@ -223,3 +223,31 @@ def test_a_stale_writer_appends_after_shards_written_by_another(tmp_path):
     cache = FeatureCache(tmp_path, "org/ds", "test")
     assert cache.episodes() == [1, 2] and len(cache.manifest["shards"]) == 2
     assert cache.read(1)["ep.episode"] == 1 and cache.read(2)["ep.episode"] == 2
+
+
+def test_orientation_cache_is_additive_aligned_and_pinned_to_its_base(tmp_path):
+    import numpy as np
+    import pytest
+
+    from surgicalvla.pseudolabels.cache import CacheMismatch, FeatureCache
+    from surgicalvla.pseudolabels.reader import OrientInputs, latest_cache
+    from tests.cache_fixtures import make_cache
+
+    base = make_cache(tmp_path)
+    before = (base.dir / "manifest.json").read_text()
+    man = {"labeler": {"orientation": {"version": 1}, "base_cache": "test-hash"}, "modules": {}, "config_hash": "o1"}
+    oc = FeatureCache(tmp_path, "org/ds", "orient-v1-o1", manifest=man)
+    n, k = 20, 4
+    orient = np.ones((n, k, 11), np.float16)
+    pose = np.zeros((n, k, 8), np.float16)
+    pose[:, 1, 4] = 0.5
+    oc.add({"episode": 3, "phrase": "black bowl"}, {"frame": np.arange(n, dtype=np.int32), "has_input": np.ones(n, bool),
+                                                     "in_obj_orient": orient, "in_obj_pose": pose, "in_obj_valid": np.ones((n, k), bool)})
+    oc.flush()
+    assert (base.dir / "manifest.json").read_text() == before
+    assert latest_cache(str(tmp_path), "org/ds") == "test"
+    reader = OrientInputs(str(tmp_path), "org/ds", base, expect={"labeler": {"orientation": {"version": 1}}})
+    got = reader.for_batch([3, 99], [5, 5], k)["obj_orient"]
+    assert got.shape == (2, k, 11) and got[0, 0].sum() == 11 and got[0, 1].sum() == 0 and got[1].sum() == 0
+    with pytest.raises(CacheMismatch):
+        OrientInputs(str(tmp_path), "org/ds", base, expect={"labeler": {"orientation": {"version": 2}}})

@@ -28,6 +28,12 @@ switches:
   - aux.cot_traces
   - smolvla_moe.vlm_lora_rank
   - smolvla_moe.vlm_lora_parts
+  - smolvla_moe.orient_conditioning
+  - smolvla_moe.orient_object_axis
+  - smolvla_moe.anticipation
+  - smolvla_moe.subgoal
+  - smolvla_moe.indicators
+  - smolvla_moe.moe_symmetry_break
 
 arms:
   smolvla:
@@ -35,88 +41,214 @@ arms:
     compare_to: null
     set: {smolvla_moe.moe_variant: dense, smolvla_moe.object_input: none, smolvla_moe.aux_vision: false,
           smolvla_moe.use_cot: false, smolvla_moe.latent_cot: false, smolvla_moe.cot_curriculum_steps: 0, aux.cot_traces: false,
-          smolvla_moe.vlm_lora_rank: 0, smolvla_moe.vlm_lora_parts: [text]}
+          smolvla_moe.vlm_lora_rank: 0, smolvla_moe.vlm_lora_parts: [text],
+          smolvla_moe.orient_conditioning: none, smolvla_moe.orient_object_axis: false, smolvla_moe.anticipation: false, smolvla_moe.subgoal: false, smolvla_moe.indicators: false, smolvla_moe.moe_symmetry_break: none}
   aux_only:
     what: "auxiliary vision heads on pseudo-label targets (training only, no inference change)"
     compare_to: smolvla
     set: {smolvla_moe.moe_variant: dense, smolvla_moe.object_input: none, smolvla_moe.aux_vision: true,
           smolvla_moe.use_cot: false, smolvla_moe.latent_cot: false, smolvla_moe.cot_curriculum_steps: 0, aux.cot_traces: false,
-          smolvla_moe.vlm_lora_rank: 0, smolvla_moe.vlm_lora_parts: [text]}
+          smolvla_moe.vlm_lora_rank: 0, smolvla_moe.vlm_lora_parts: [text],
+          smolvla_moe.orient_conditioning: none, smolvla_moe.orient_object_axis: false, smolvla_moe.anticipation: false, smolvla_moe.subgoal: false, smolvla_moe.indicators: false, smolvla_moe.moe_symmetry_break: none}
   objtok_only:
     what: "object tokens as input (target candidates + end effector, past-only perception)"
     compare_to: smolvla
     set: {smolvla_moe.moe_variant: dense, smolvla_moe.object_input: objects, smolvla_moe.aux_vision: false,
           smolvla_moe.use_cot: false, smolvla_moe.latent_cot: false, smolvla_moe.cot_curriculum_steps: 0, aux.cot_traces: false,
-          smolvla_moe.vlm_lora_rank: 0, smolvla_moe.vlm_lora_parts: [text]}
+          smolvla_moe.vlm_lora_rank: 0, smolvla_moe.vlm_lora_parts: [text],
+          smolvla_moe.orient_conditioning: none, smolvla_moe.orient_object_axis: false, smolvla_moe.anticipation: false, smolvla_moe.subgoal: false, smolvla_moe.indicators: false, smolvla_moe.moe_symmetry_break: none}
   frozen_control:
     what: "same frozen encoders and token count, no object structure (2x2 grid): separates 'objects' from 'more features'"
     compare_to: objtok_only
     set: {smolvla_moe.moe_variant: dense, smolvla_moe.object_input: grid, smolvla_moe.aux_vision: false,
           smolvla_moe.use_cot: false, smolvla_moe.latent_cot: false, smolvla_moe.cot_curriculum_steps: 0, aux.cot_traces: false,
-          smolvla_moe.vlm_lora_rank: 0, smolvla_moe.vlm_lora_parts: [text]}
+          smolvla_moe.vlm_lora_rank: 0, smolvla_moe.vlm_lora_parts: [text],
+          smolvla_moe.orient_conditioning: none, smolvla_moe.orient_object_axis: false, smolvla_moe.anticipation: false, smolvla_moe.subgoal: false, smolvla_moe.indicators: false, smolvla_moe.moe_symmetry_break: none}
   vision:
     what: "auxiliary heads + object tokens"
     compare_to: smolvla
     set: {smolvla_moe.moe_variant: dense, smolvla_moe.object_input: objects, smolvla_moe.aux_vision: true,
           smolvla_moe.use_cot: false, smolvla_moe.latent_cot: false, smolvla_moe.cot_curriculum_steps: 0, aux.cot_traces: false,
-          smolvla_moe.vlm_lora_rank: 0, smolvla_moe.vlm_lora_parts: [text]}
+          smolvla_moe.vlm_lora_rank: 0, smolvla_moe.vlm_lora_parts: [text],
+          smolvla_moe.orient_conditioning: none, smolvla_moe.orient_object_axis: false, smolvla_moe.anticipation: false, smolvla_moe.subgoal: false, smolvla_moe.indicators: false, smolvla_moe.moe_symmetry_break: none}
   cot_explicit:
     what: "vision + explicit reasoning text (bootstrap traces), decoded at inference"
     compare_to: vision
     set: {smolvla_moe.moe_variant: dense, smolvla_moe.object_input: objects, smolvla_moe.aux_vision: true,
           smolvla_moe.use_cot: true, smolvla_moe.latent_cot: false, smolvla_moe.cot_curriculum_steps: 0, aux.cot_traces: true,
-          smolvla_moe.vlm_lora_rank: 0, smolvla_moe.vlm_lora_parts: [text]}
+          smolvla_moe.vlm_lora_rank: 0, smolvla_moe.vlm_lora_parts: [text],
+          smolvla_moe.orient_conditioning: none, smolvla_moe.orient_object_axis: false, smolvla_moe.anticipation: false, smolvla_moe.subgoal: false, smolvla_moe.indicators: false, smolvla_moe.moe_symmetry_break: none}
   cot_latent:
     what: "vision + latent reasoning tokens (future visual latent), no text"
     compare_to: vision
     set: {smolvla_moe.moe_variant: dense, smolvla_moe.object_input: objects, smolvla_moe.aux_vision: true,
           smolvla_moe.use_cot: false, smolvla_moe.latent_cot: true, smolvla_moe.cot_curriculum_steps: 0, aux.cot_traces: false,
-          smolvla_moe.vlm_lora_rank: 0, smolvla_moe.vlm_lora_parts: [text]}
+          smolvla_moe.vlm_lora_rank: 0, smolvla_moe.vlm_lora_parts: [text],
+          smolvla_moe.orient_conditioning: none, smolvla_moe.orient_object_axis: false, smolvla_moe.anticipation: false, smolvla_moe.subgoal: false, smolvla_moe.indicators: false, smolvla_moe.moe_symmetry_break: none}
   cot_curriculum:
     what: "vision + explicit-to-latent curriculum (explicit text fades out over the first half (4,000 steps); latent-only at inference)"
     compare_to: vision
     set: {smolvla_moe.moe_variant: dense, smolvla_moe.object_input: objects, smolvla_moe.aux_vision: true,
           smolvla_moe.use_cot: true, smolvla_moe.latent_cot: true, smolvla_moe.cot_curriculum_steps: 4000, aux.cot_traces: true,
-          smolvla_moe.vlm_lora_rank: 0, smolvla_moe.vlm_lora_parts: [text]}
+          smolvla_moe.vlm_lora_rank: 0, smolvla_moe.vlm_lora_parts: [text],
+          smolvla_moe.orient_conditioning: none, smolvla_moe.orient_object_axis: false, smolvla_moe.anticipation: false, smolvla_moe.subgoal: false, smolvla_moe.indicators: false, smolvla_moe.moe_symmetry_break: none}
   full:
     what: "final SurgicalVLA: cot_curriculum + phase-conditioned MoE (the sft.yaml defaults)"
     compare_to: cot_curriculum
     set: {smolvla_moe.moe_variant: upcycled, smolvla_moe.object_input: objects, smolvla_moe.aux_vision: true,
           smolvla_moe.use_cot: true, smolvla_moe.latent_cot: true, smolvla_moe.cot_curriculum_steps: 4000, aux.cot_traces: true,
-          smolvla_moe.vlm_lora_rank: 0, smolvla_moe.vlm_lora_parts: [text]}
+          smolvla_moe.vlm_lora_rank: 0, smolvla_moe.vlm_lora_parts: [text],
+          smolvla_moe.orient_conditioning: none, smolvla_moe.orient_object_axis: false, smolvla_moe.anticipation: false, smolvla_moe.subgoal: false, smolvla_moe.indicators: false, smolvla_moe.moe_symmetry_break: none}
   full_moe_matched:
     what: "full with the compute-matched MoE (1x dense FFN compute)"
     compare_to: full
     set: {smolvla_moe.moe_variant: matched, smolvla_moe.object_input: objects, smolvla_moe.aux_vision: true,
           smolvla_moe.use_cot: true, smolvla_moe.latent_cot: true, smolvla_moe.cot_curriculum_steps: 4000, aux.cot_traces: true,
-          smolvla_moe.vlm_lora_rank: 0, smolvla_moe.vlm_lora_parts: [text]}
+          smolvla_moe.vlm_lora_rank: 0, smolvla_moe.vlm_lora_parts: [text],
+          smolvla_moe.orient_conditioning: none, smolvla_moe.orient_object_axis: false, smolvla_moe.anticipation: false, smolvla_moe.subgoal: false, smolvla_moe.indicators: false, smolvla_moe.moe_symmetry_break: none}
   vision_lora:
     what: "vision + LoRA r16 on the VLM decoder (docs/vlm_changes.md option 1): lets the auxiliary targets shape the prefix"
     compare_to: vision
     set: {smolvla_moe.moe_variant: dense, smolvla_moe.object_input: objects, smolvla_moe.aux_vision: true,
           smolvla_moe.use_cot: false, smolvla_moe.latent_cot: false, smolvla_moe.cot_curriculum_steps: 0, aux.cot_traces: false,
-          smolvla_moe.vlm_lora_rank: 16, smolvla_moe.vlm_lora_parts: [text]}
+          smolvla_moe.vlm_lora_rank: 16, smolvla_moe.vlm_lora_parts: [text],
+          smolvla_moe.orient_conditioning: none, smolvla_moe.orient_object_axis: false, smolvla_moe.anticipation: false, smolvla_moe.subgoal: false, smolvla_moe.indicators: false, smolvla_moe.moe_symmetry_break: none}
   vision_lora_vis:
     what: "vision_lora + LoRA on the SigLIP vision encoder (option 2)"
     compare_to: vision_lora
     set: {smolvla_moe.moe_variant: dense, smolvla_moe.object_input: objects, smolvla_moe.aux_vision: true,
           smolvla_moe.use_cot: false, smolvla_moe.latent_cot: false, smolvla_moe.cot_curriculum_steps: 0, aux.cot_traces: false,
-          smolvla_moe.vlm_lora_rank: 16, smolvla_moe.vlm_lora_parts: [text, vision]}
+          smolvla_moe.vlm_lora_rank: 16, smolvla_moe.vlm_lora_parts: [text, vision],
+          smolvla_moe.orient_conditioning: none, smolvla_moe.orient_object_axis: false, smolvla_moe.anticipation: false, smolvla_moe.subgoal: false, smolvla_moe.indicators: false, smolvla_moe.moe_symmetry_break: none}
   full_lora:
     what: "full + LoRA r16 on the VLM decoder"
     compare_to: full
     set: {smolvla_moe.moe_variant: upcycled, smolvla_moe.object_input: objects, smolvla_moe.aux_vision: true,
           smolvla_moe.use_cot: true, smolvla_moe.latent_cot: true, smolvla_moe.cot_curriculum_steps: 4000, aux.cot_traces: true,
-          smolvla_moe.vlm_lora_rank: 16, smolvla_moe.vlm_lora_parts: [text]}
+          smolvla_moe.vlm_lora_rank: 16, smolvla_moe.vlm_lora_parts: [text],
+          smolvla_moe.orient_conditioning: none, smolvla_moe.orient_object_axis: false, smolvla_moe.anticipation: false, smolvla_moe.subgoal: false, smolvla_moe.indicators: false, smolvla_moe.moe_symmetry_break: none}
   oracle_vision:
     what: "upper bound: 'vision' with simulator ground truth in place of pseudo-labels (needs the oracle cache)"
     compare_to: vision
     requires_cache: oracle
     set: {smolvla_moe.moe_variant: dense, smolvla_moe.object_input: objects, smolvla_moe.aux_vision: true,
           smolvla_moe.use_cot: false, smolvla_moe.latent_cot: false, smolvla_moe.cot_curriculum_steps: 0, aux.cot_traces: false,
-          smolvla_moe.vlm_lora_rank: 0, smolvla_moe.vlm_lora_parts: [text]}
+          smolvla_moe.vlm_lora_rank: 0, smolvla_moe.vlm_lora_parts: [text],
+          smolvla_moe.orient_conditioning: none, smolvla_moe.orient_object_axis: false, smolvla_moe.anticipation: false, smolvla_moe.subgoal: false, smolvla_moe.indicators: false, smolvla_moe.moe_symmetry_break: none}
+
+  orient_tokens:
+    what: "full + orientation context as an action-expert token and planner memory (eef 6-D rotation)"
+    compare_to: full
+    set: {smolvla_moe.moe_variant: upcycled, smolvla_moe.object_input: objects, smolvla_moe.aux_vision: true,
+          smolvla_moe.use_cot: true, smolvla_moe.latent_cot: true, smolvla_moe.cot_curriculum_steps: 4000, aux.cot_traces: true,
+          smolvla_moe.vlm_lora_rank: 0, smolvla_moe.vlm_lora_parts: [text],
+          smolvla_moe.orient_conditioning: tokens, smolvla_moe.orient_object_axis: false, smolvla_moe.anticipation: false, smolvla_moe.subgoal: false, smolvla_moe.indicators: false, smolvla_moe.moe_symmetry_break: none}
+  orient_film:
+    what: "full + orientation FiLM on every action-expert layer"
+    compare_to: full
+    set: {smolvla_moe.moe_variant: upcycled, smolvla_moe.object_input: objects, smolvla_moe.aux_vision: true,
+          smolvla_moe.use_cot: true, smolvla_moe.latent_cot: true, smolvla_moe.cot_curriculum_steps: 4000, aux.cot_traces: true,
+          smolvla_moe.vlm_lora_rank: 0, smolvla_moe.vlm_lora_parts: [text],
+          smolvla_moe.orient_conditioning: film, smolvla_moe.orient_object_axis: false, smolvla_moe.anticipation: false, smolvla_moe.subgoal: false, smolvla_moe.indicators: false, smolvla_moe.moe_symmetry_break: none}
+  orient_both:
+    what: "full + orientation token and FiLM"
+    compare_to: full
+    set: {smolvla_moe.moe_variant: upcycled, smolvla_moe.object_input: objects, smolvla_moe.aux_vision: true,
+          smolvla_moe.use_cot: true, smolvla_moe.latent_cot: true, smolvla_moe.cot_curriculum_steps: 4000, aux.cot_traces: true,
+          smolvla_moe.vlm_lora_rank: 0, smolvla_moe.vlm_lora_parts: [text],
+          smolvla_moe.orient_conditioning: both, smolvla_moe.orient_object_axis: false, smolvla_moe.anticipation: false, smolvla_moe.subgoal: false, smolvla_moe.indicators: false, smolvla_moe.moe_symmetry_break: none}
+  orient_axis:
+    what: "orient_both + label-free object axis descriptors as input (needs the orientation cache)"
+    compare_to: orient_both
+    requires_orient_cache: true
+    set: {smolvla_moe.moe_variant: upcycled, smolvla_moe.object_input: objects, smolvla_moe.aux_vision: true,
+          smolvla_moe.use_cot: true, smolvla_moe.latent_cot: true, smolvla_moe.cot_curriculum_steps: 4000, aux.cot_traces: true,
+          smolvla_moe.vlm_lora_rank: 0, smolvla_moe.vlm_lora_parts: [text],
+          smolvla_moe.orient_conditioning: both, smolvla_moe.orient_object_axis: true, smolvla_moe.anticipation: false, smolvla_moe.subgoal: false, smolvla_moe.indicators: false, smolvla_moe.moe_symmetry_break: none}
+  anticipate:
+    what: "full + multi-horizon anticipation (k = 5, 10, 25, 50) fed back to the action expert"
+    compare_to: full
+    set: {smolvla_moe.moe_variant: upcycled, smolvla_moe.object_input: objects, smolvla_moe.aux_vision: true,
+          smolvla_moe.use_cot: true, smolvla_moe.latent_cot: true, smolvla_moe.cot_curriculum_steps: 4000, aux.cot_traces: true,
+          smolvla_moe.vlm_lora_rank: 0, smolvla_moe.vlm_lora_parts: [text],
+          smolvla_moe.orient_conditioning: none, smolvla_moe.orient_object_axis: false, smolvla_moe.anticipation: true, smolvla_moe.subgoal: false, smolvla_moe.indicators: false, smolvla_moe.moe_symmetry_break: none}
+  subgoal:
+    what: "full + hindsight-keyframe sub-goal tokens fed back to the action expert"
+    compare_to: full
+    set: {smolvla_moe.moe_variant: upcycled, smolvla_moe.object_input: objects, smolvla_moe.aux_vision: true,
+          smolvla_moe.use_cot: true, smolvla_moe.latent_cot: true, smolvla_moe.cot_curriculum_steps: 4000, aux.cot_traces: true,
+          smolvla_moe.vlm_lora_rank: 0, smolvla_moe.vlm_lora_parts: [text],
+          smolvla_moe.orient_conditioning: none, smolvla_moe.orient_object_axis: false, smolvla_moe.anticipation: false, smolvla_moe.subgoal: true, smolvla_moe.indicators: false, smolvla_moe.moe_symmetry_break: none}
+  indicators:
+    what: "full + progress / time-to-sub-goal / completion / phase heads (training signal and logged diagnostics)"
+    compare_to: full
+    set: {smolvla_moe.moe_variant: upcycled, smolvla_moe.object_input: objects, smolvla_moe.aux_vision: true,
+          smolvla_moe.use_cot: true, smolvla_moe.latent_cot: true, smolvla_moe.cot_curriculum_steps: 4000, aux.cot_traces: true,
+          smolvla_moe.vlm_lora_rank: 0, smolvla_moe.vlm_lora_parts: [text],
+          smolvla_moe.orient_conditioning: none, smolvla_moe.orient_object_axis: false, smolvla_moe.anticipation: false, smolvla_moe.subgoal: false, smolvla_moe.indicators: true, smolvla_moe.moe_symmetry_break: none}
+  full_v2:
+    what: "full + every v2 component (orientation both, anticipation, sub-goals, indicators)"
+    compare_to: full
+    set: {smolvla_moe.moe_variant: upcycled, smolvla_moe.object_input: objects, smolvla_moe.aux_vision: true,
+          smolvla_moe.use_cot: true, smolvla_moe.latent_cot: true, smolvla_moe.cot_curriculum_steps: 4000, aux.cot_traces: true,
+          smolvla_moe.vlm_lora_rank: 0, smolvla_moe.vlm_lora_parts: [text],
+          smolvla_moe.orient_conditioning: both, smolvla_moe.orient_object_axis: false, smolvla_moe.anticipation: true, smolvla_moe.subgoal: true, smolvla_moe.indicators: true, smolvla_moe.moe_symmetry_break: none}
+  full_v2_no_orient:
+    what: "full_v2 without orient"
+    compare_to: full_v2
+    set: {smolvla_moe.moe_variant: upcycled, smolvla_moe.object_input: objects, smolvla_moe.aux_vision: true,
+          smolvla_moe.use_cot: true, smolvla_moe.latent_cot: true, smolvla_moe.cot_curriculum_steps: 4000, aux.cot_traces: true,
+          smolvla_moe.vlm_lora_rank: 0, smolvla_moe.vlm_lora_parts: [text],
+          smolvla_moe.orient_conditioning: none, smolvla_moe.orient_object_axis: false, smolvla_moe.anticipation: true, smolvla_moe.subgoal: true, smolvla_moe.indicators: true, smolvla_moe.moe_symmetry_break: none}
+  full_v2_no_anticipate:
+    what: "full_v2 without anticipate"
+    compare_to: full_v2
+    set: {smolvla_moe.moe_variant: upcycled, smolvla_moe.object_input: objects, smolvla_moe.aux_vision: true,
+          smolvla_moe.use_cot: true, smolvla_moe.latent_cot: true, smolvla_moe.cot_curriculum_steps: 4000, aux.cot_traces: true,
+          smolvla_moe.vlm_lora_rank: 0, smolvla_moe.vlm_lora_parts: [text],
+          smolvla_moe.orient_conditioning: both, smolvla_moe.orient_object_axis: false, smolvla_moe.anticipation: false, smolvla_moe.subgoal: true, smolvla_moe.indicators: true, smolvla_moe.moe_symmetry_break: none}
+  full_v2_no_subgoal:
+    what: "full_v2 without subgoal"
+    compare_to: full_v2
+    set: {smolvla_moe.moe_variant: upcycled, smolvla_moe.object_input: objects, smolvla_moe.aux_vision: true,
+          smolvla_moe.use_cot: true, smolvla_moe.latent_cot: true, smolvla_moe.cot_curriculum_steps: 4000, aux.cot_traces: true,
+          smolvla_moe.vlm_lora_rank: 0, smolvla_moe.vlm_lora_parts: [text],
+          smolvla_moe.orient_conditioning: both, smolvla_moe.orient_object_axis: false, smolvla_moe.anticipation: true, smolvla_moe.subgoal: false, smolvla_moe.indicators: true, smolvla_moe.moe_symmetry_break: none}
+  full_v2_no_indicators:
+    what: "full_v2 without indicators"
+    compare_to: full_v2
+    set: {smolvla_moe.moe_variant: upcycled, smolvla_moe.object_input: objects, smolvla_moe.aux_vision: true,
+          smolvla_moe.use_cot: true, smolvla_moe.latent_cot: true, smolvla_moe.cot_curriculum_steps: 4000, aux.cot_traces: true,
+          smolvla_moe.vlm_lora_rank: 0, smolvla_moe.vlm_lora_parts: [text],
+          smolvla_moe.orient_conditioning: both, smolvla_moe.orient_object_axis: false, smolvla_moe.anticipation: true, smolvla_moe.subgoal: true, smolvla_moe.indicators: false, smolvla_moe.moe_symmetry_break: none}
+  moe_symmetry_broken:
+    what: "full with noise-broken up-cycled experts and a random router init"
+    compare_to: full
+    set: {smolvla_moe.moe_variant: upcycled, smolvla_moe.object_input: objects, smolvla_moe.aux_vision: true,
+          smolvla_moe.use_cot: true, smolvla_moe.latent_cot: true, smolvla_moe.cot_curriculum_steps: 4000, aux.cot_traces: true,
+          smolvla_moe.vlm_lora_rank: 0, smolvla_moe.vlm_lora_parts: [text],
+          smolvla_moe.orient_conditioning: none, smolvla_moe.orient_object_axis: false, smolvla_moe.anticipation: false, smolvla_moe.subgoal: false, smolvla_moe.indicators: false, smolvla_moe.moe_symmetry_break: noise}
+  full_dense_param_matched:
+    what: "full with one dense FFN widened to the MoE's parameters (capacity control)"
+    compare_to: full
+    set: {smolvla_moe.moe_variant: dense_param_matched, smolvla_moe.object_input: objects, smolvla_moe.aux_vision: true,
+          smolvla_moe.use_cot: true, smolvla_moe.latent_cot: true, smolvla_moe.cot_curriculum_steps: 4000, aux.cot_traces: true,
+          smolvla_moe.vlm_lora_rank: 0, smolvla_moe.vlm_lora_parts: [text],
+          smolvla_moe.orient_conditioning: none, smolvla_moe.orient_object_axis: false, smolvla_moe.anticipation: false, smolvla_moe.subgoal: false, smolvla_moe.indicators: false, smolvla_moe.moe_symmetry_break: none}
+  oracle_orientation:
+    what: "upper bound: orient_axis with simulator ground-truth orientation (needs the oracle cache)"
+    compare_to: orient_axis
+    requires_cache: oracle
+    set: {smolvla_moe.moe_variant: upcycled, smolvla_moe.object_input: objects, smolvla_moe.aux_vision: true,
+          smolvla_moe.use_cot: true, smolvla_moe.latent_cot: true, smolvla_moe.cot_curriculum_steps: 4000, aux.cot_traces: true,
+          smolvla_moe.vlm_lora_rank: 0, smolvla_moe.vlm_lora_parts: [text],
+          smolvla_moe.orient_conditioning: both, smolvla_moe.orient_object_axis: true, smolvla_moe.anticipation: false, smolvla_moe.subgoal: false, smolvla_moe.indicators: false, smolvla_moe.moe_symmetry_break: none}
 
 # Order of the Spatial ladder (gate: stop a component whose oracle arm does not beat smolvla).
 ladder: [smolvla, oracle_vision, aux_only, objtok_only, frozen_control, vision, vision_lora, vision_lora_vis, cot_explicit, cot_latent, cot_curriculum, full, full_moe_matched, full_lora]
 # Other suites: baseline vs final model.
 per_suite: [smolvla, full, full_lora]
+# v2 ladder (docs/anticipatory_arch_plan.md §9); preliminary arms for Stage 1 first.
+v2_ladder: [full, anticipate, subgoal, orient_both, full_dense_param_matched, indicators, orient_tokens, orient_film,
+            full_v2, full_v2_no_orient, full_v2_no_anticipate, full_v2_no_subgoal, full_v2_no_indicators, moe_symmetry_broken,
+            orient_axis, oracle_orientation]

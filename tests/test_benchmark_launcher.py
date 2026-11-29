@@ -114,7 +114,14 @@ def test_each_comparison_differs_only_in_the_factor_under_test():
                 "frozen_control": {"smolvla_moe.object_input"}, "full": {"smolvla_moe.moe_variant"},
                 "full_moe_matched": {"smolvla_moe.moe_variant"}, "cot_latent": {"smolvla_moe.latent_cot"},
                 "vision_lora": {"smolvla_moe.vlm_lora_rank"}, "vision_lora_vis": {"smolvla_moe.vlm_lora_parts"},
-                "full_lora": {"smolvla_moe.vlm_lora_rank"}}
+                "full_lora": {"smolvla_moe.vlm_lora_rank"},
+                "orient_tokens": {"smolvla_moe.orient_conditioning"}, "orient_film": {"smolvla_moe.orient_conditioning"},
+                "orient_both": {"smolvla_moe.orient_conditioning"}, "orient_axis": {"smolvla_moe.orient_object_axis"},
+                "anticipate": {"smolvla_moe.anticipation"}, "subgoal": {"smolvla_moe.subgoal"},
+                "indicators": {"smolvla_moe.indicators"}, "full_v2_no_orient": {"smolvla_moe.orient_conditioning"},
+                "full_v2_no_anticipate": {"smolvla_moe.anticipation"}, "full_v2_no_subgoal": {"smolvla_moe.subgoal"},
+                "full_v2_no_indicators": {"smolvla_moe.indicators"}, "moe_symmetry_broken": {"smolvla_moe.moe_symmetry_break"},
+                "full_dense_param_matched": {"smolvla_moe.moe_variant"}}
     for arm, factor in expected.items():
         a, b = spec["arms"][arm]["set"], spec["arms"][spec["arms"][arm]["compare_to"]]["set"]
         assert {k for k in a if a[k] != b[k]} == factor, arm
@@ -132,6 +139,14 @@ def test_final_architecture_is_the_sft_default():
                 assert cfg[section][name] > 0
             else:
                 assert cfg[section][name] == want, (b, key)
+
+
+def test_v2_ladder_dry_run_lists_the_new_arms(capsys):
+    bench.ablate(argparse.Namespace(suite="libero_spatial", arms=["v2"], seeds=[0], steps=None, dry_run=True), [])
+    out = capsys.readouterr().out
+    for arm in ("anticipate", "subgoal", "orient_both", "full_v2_no_orient", "moe_symmetry_broken", "full_dense_param_matched"):
+        assert f"outputs/ablations/libero_spatial/{arm}/seed0" in out
+    assert "smolvla_moe.anticipation=true" in out
 
 
 def test_ablate_dry_run_trains_then_evaluates(capsys):

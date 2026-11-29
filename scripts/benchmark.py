@@ -325,12 +325,17 @@ def ablate(args, extra: list[str]) -> None:
     """
     spec = load_arms()
     arms = args.arms or (spec["ladder"] if args.suite == "libero_spatial" else spec["per_suite"])
+    if arms == ["v2"]:
+        arms = spec["v2_ladder"]
     steps = args.steps or spec["protocol"]["steps"]
     failed = []
     for arm in arms:
         need = spec["arms"][arm].get("requires_cache")
         if need and not args.dry_run and not list((ROOT / SIDECAR).glob(f"*/{need}/manifest.json")):
             print(f"# skip {arm}: needs the '{need}' cache, not built yet", flush=True)
+            continue
+        if spec["arms"][arm].get("requires_orient_cache") and not args.dry_run and not list((ROOT / SIDECAR).glob("*/orient-v*/manifest.json")):
+            print(f"# skip {arm}: needs the orientation cache (scripts/make_orientation_cache.py), not built yet", flush=True)
             continue
         for seed in args.seeds or spec["protocol"]["seeds"]:
             out, over = arm_overrides(spec, arm, args.suite, seed, args.steps)

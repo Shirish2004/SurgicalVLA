@@ -150,6 +150,7 @@ class PhaseConditionedMoEFFN(nn.Module):
         nn.init.zeros_(self.router.bias)
 
         self.phase_classifier = nn.Linear(e_phase_dim, num_phases)
+        self.diversity_loss: Tensor | None = None
         self.aux_loss: Tensor | None = None
         self.last_usage: Tensor | None = None
         self._e_phase: Tensor | None = None
@@ -159,6 +160,24 @@ class PhaseConditionedMoEFFN(nn.Module):
         """Re-cut every expert from (pretrained) dense FFN weights."""
         for expert in [*self.shared_experts, *self.routed_experts]:
             expert.load_dense(gate_w, up_w, down_w)
+
+    @torch.no_grad()
+    def break_symmetry(self, mode: str, sigma: float = 0.02, seed: int = 0) -> None:
+        """Make up-cycled routed experts differ: ``noise`` perturbs gate/up weights by ``sigma`` times
+        their std, ``reinit`` re-draws a quarter of each expert's rows; both give the router a small
+        random init so routing is not uniform at step 0. Outputs stay zero-initialised."""
+        if mode == "none":
+            return
+        gen = torch.Generator().manual_seed(1009 + seed)
+        for expert in self.routed_experts:
+            for proj in (expert.gate_proj, expert.up_proj):
+                w = proj.weight
+                if mode == "noise":
+                    w.add_(torch.randn(w.shape, generator=gen).to(w) * sigma * w.float().std().to(w))
+                else:
+                    rows = torch.randperm(w.shape[0], generator=gen)[: w.shape[0] // 4]
+                    w[rows] = (torch.randn(len(rows), w.shape[1], generator=gen) * w.float().std()).to(w)
+        self.router.weight.copy_(torch.randn(self.router.weight.shape, generator=gen) * 0.02)
 
     # ------------------------------------------------------------------ context
     def set_context(self, e_phase: Tensor | None, obj_context: Tensor | None) -> None:
@@ -209,6 +228,10 @@ class PhaseConditionedMoEFFN(nn.Module):
         frac = onehot.mean(dim=(0, 1))
         mean_prob = probs.mean(dim=(0, 1))
         self.aux_loss = self.num_experts * torch.sum(frac * mean_prob)
+        log_e = math.log(max(self.num_experts, 2))
+        token_ent = -(probs * probs.clamp_min(1e-9).log()).sum(-1).mean() / log_e
+        usage_ent = -(mean_prob * mean_prob.clamp_min(1e-9).log()).sum() / log_e
+        self.diversity_loss = token_ent + torch.relu(0.9 - usage_ent)
         self.last_usage = (frac.detach() / self.top_k)
         return out
 

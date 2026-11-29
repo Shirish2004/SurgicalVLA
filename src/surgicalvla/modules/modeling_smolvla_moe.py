@@ -1151,7 +1151,7 @@ class SmolVLAMoEPolicy(SmolVLAPolicy):
         feats, poses, valid, orients = [], [], [], []
         for img, task in zip(images, tasks, strict=True):
             frame = (img.float().clamp(0, 1).permute(1, 2, 0).cpu().numpy() * 255).round().astype(np.uint8)
-            out = self._live_perception(frame[None], self._phrase(str(task)))
+            out = self._live_perception(frame[None], self._phrase(str(task)), orientation=self.config.orient_object_axis)
             if self.config.orient_object_axis:
                 orients.append(torch.from_numpy(out["obj_orient"][0].astype(np.float32)))
             feats.append(torch.from_numpy(out[f"{key}_feat"][0].astype(np.float32)))

@@ -185,12 +185,13 @@ class ObjectInputExtractor:
         return ((grid[None] * m[..., None]).sum(dim=(1, 2)) / m.sum(dim=(1, 2)).clamp_min(1e-6)[:, None]).cpu().numpy()
 
     @torch.no_grad()
-    def __call__(self, frames: np.ndarray, phrase: str | None, batch: int = 8) -> dict[str, np.ndarray]:
+    def __call__(self, frames: np.ndarray, phrase: str | None, batch: int = 8, orientation: bool = False) -> dict[str, np.ndarray]:
         """``frames`` ``(F, H, W, 3)`` uint8 -> per-frame arrays (each frame independent).
 
         ``obj_feat (F, K, C)``, ``obj_pose (F, K, 8)``, ``obj_valid (F, K)`` with
         ``K = num_candidates + num_grippers`` (candidates first, end effectors last), and the grid control
-        ``grid_feat (F, 4, C)``, ``grid_pose (F, 4, 8)``.
+        ``grid_feat (F, 4, C)``, ``grid_pose (F, 4, 8)``; with ``orientation`` also ``obj_orient (F, K, ORIENT_DIM)``
+        (``perception.orientation``).
         """
         k = self.cfg.num_candidates + self.cfg.num_grippers
         phrase = (phrase or "").strip()
@@ -202,6 +203,10 @@ class ObjectInputExtractor:
         out = {"obj_feat": np.zeros((n, k, c), np.float16), "obj_pose": np.zeros((n, k, POSE_DIM), np.float16),
                "obj_valid": np.zeros((n, k), bool), "grid_feat": np.zeros((n, 4, c), np.float16),
                "grid_pose": np.zeros((n, 4, POSE_DIM), np.float16)}
+        if orientation:
+            from surgicalvla.perception.orientation import ORIENT_DIM, orientation_descriptor
+
+            out["obj_orient"] = np.zeros((n, k, ORIENT_DIM), np.float16)
         cells = grid_masks(h, w)
         for i in range(0, n, batch):
             chunk = frames[i : i + batch]
@@ -216,6 +221,8 @@ class ObjectInputExtractor:
                     out["obj_feat"][f, slot] = ft
                     out["obj_pose"][f, slot] = describe(m, sc, depth[j])
                     out["obj_valid"][f, slot] = True
+                    if orientation:
+                        out["obj_orient"][f, slot] = orientation_descriptor(m, depth[j], sc)
                 out["grid_feat"][f] = self._pool(grids[j], cells)
                 out["grid_pose"][f] = np.stack([describe(m, 1.0, depth[j]) for m in cells])
         return out

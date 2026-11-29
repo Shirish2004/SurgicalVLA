@@ -88,6 +88,7 @@ def run(args) -> None:
             if args.task_ids:
                 cmd.append(f"--env.task_ids={json.dumps(args.task_ids)}")
             cmd += [f"--policy.{kv}" for kv in args.policy_arg or []]
+            cmd += [f"--env.{kv}" for kv in args.env_arg or []]
             print("[run]", " ".join(cmd), flush=True)
             t0 = time.time()
             out.mkdir(parents=True, exist_ok=True)
@@ -210,6 +211,7 @@ def main() -> None:
     r.add_argument("--device", default="cuda")
     r.add_argument("--policy-arg", action="append", metavar="KEY=VALUE",
                    help="policy config override passed as --policy.KEY=VALUE (repeatable), e.g. object_token_ablation=zero")
+    r.add_argument("--env-arg", action="append", metavar="KEY=VALUE", help="LIBERO env override, e.g. init_states=false")
     r.add_argument("--out", default="results/baselines/smolvla_libero")
     r.add_argument("--overwrite", action="store_true")
     a = sub.add_parser("aggregate")

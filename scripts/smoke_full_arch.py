@@ -23,7 +23,21 @@ import torch
 CHECKPOINT = ("lerobot/smolvla_libero", "a24f1f380461b665158d52acd140152c79e8b36d")
 
 
-def build(variant: str, device: str):
+V2 = {
+    "base": {},
+    "anticipation": {"anticipation": True},
+    "subgoal": {"subgoal": True},
+    "indicators": {"indicators": True},
+    "orient_tokens": {"orient_conditioning": "tokens"},
+    "orient_film": {"orient_conditioning": "film"},
+    "orient_axis": {"orient_conditioning": "both", "orient_object_axis": True},
+    "full_v2": {"orient_conditioning": "both", "anticipation": True, "subgoal": True, "indicators": True},
+}
+LIBERO_LAYOUT = {"proprio_pos_slice": [0, 3], "proprio_rot_slice": [3, 6], "proprio_rot_format": "axis_angle",
+                 "rotation_action_dims": [3, 4, 5]}
+
+
+def build(variant: str, device: str, **extra):
     from huggingface_hub import snapshot_download
     from lerobot.policies.smolvla.configuration_smolvla import SmolVLAConfig
 
@@ -35,6 +49,7 @@ def build(variant: str, device: str):
     fields = {f.name for f in dataclasses.fields(base)}
     kw = {f.name: getattr(base, f.name) for f in dataclasses.fields(SmolVLAMoEConfig) if f.name in fields}
     kw.update(moe_variant=variant, aux_vision=True, latent_cot=True, use_cot=True, cot_curriculum_steps=1000, object_input="objects")
+    kw.update(extra)
     policy = SmolVLAMoEPolicy.from_smolvla_pretrained(path, SmolVLAMoEConfig(**kw))
     return policy.to(device)
 
@@ -61,7 +76,92 @@ def batch_for(policy, bsize: int, device: str) -> dict:
               "aux.obj_motion": torch.randn(bsize, 2, device=device) * 0.01, "aux.obj_motion_conf": torch.ones(bsize, device=device),
               "aux.track_disp": torch.randn(bsize, 2, device=device) * 0.01, "aux.track_disp_conf": torch.ones(bsize, device=device),
               "aux.rel_disp": torch.randn(bsize, 3, device=device) * 0.1, "aux.rel_disp_conf": torch.ones(bsize, device=device)})
+    h = len(cfg.anticipation_horizons)
+    rot = torch.tensor([1.0, 0, 0, 0, 1, 0], device=device)
+    b.update({"demo.future_pos": torch.randn(bsize, h, 3, device=device) * 0.01, "demo.future_rot6d": rot.expand(bsize, h, 6).clone(),
+              "demo.grip_event": torch.zeros(bsize, h, device=device), "demo.horizon_valid": torch.ones(bsize, h, device=device),
+              "demo.rot_valid": torch.ones(bsize, device=device), "demo.progress": torch.rand(bsize, device=device),
+              "demo.phase": torch.zeros(bsize, dtype=torch.long, device=device), "demo.subgoal_pos": torch.zeros(bsize, 3, device=device),
+              "demo.subgoal_rot6d": rot.expand(bsize, 6).clone(), "demo.time_to_subgoal": torch.rand(bsize, device=device),
+              "demo.subgoal_phase": torch.ones(bsize, dtype=torch.long, device=device), "demo.subgoal_complete": torch.ones(bsize, device=device),
+              "demo.memory": torch.zeros(bsize, cfg.num_phases + 3, device=device), "demo.valid": torch.ones(bsize, device=device),
+              "obj_orient": torch.rand(bsize, cfg.num_objects, cfg.orient_dim, device=device)})
     return b
+
+
+def module_cost(policy) -> dict:
+    m = policy.model
+    mods = {"planner": m.planner, "film": m.film, "orient_token": m.orient_token}
+    return {f"{k}_params_m": sum(p.numel() for p in v.parameters()) / 1e6 for k, v in mods.items() if v is not None}
+
+
+def planner_flops(policy, bsize: int, device: str) -> float | None:
+    from torch.utils.flop_counter import FlopCounterMode
+
+    m = policy.model
+    if m.planner is None:
+        return None
+    prefix = torch.randn(bsize, 300, m.vlm_hidden_size, device=device)
+    pad = torch.ones(bsize, 300, dtype=torch.bool, device=device)
+    with FlopCounterMode(display=False) as fc:
+        m.planner(prefix, pad, torch.zeros(bsize, policy.config.num_phases + 3, device=device),
+                  torch.zeros(bsize, m.planner.orient_in.in_features, device=device) if m.planner.orient_in is not None else None)
+    return fc.get_total_flops() / bsize / 1e9
+
+
+def measure_v2(name: str, bsize: int, device: str) -> dict:
+    torch.cuda.empty_cache()
+    torch.cuda.reset_peak_memory_stats()
+    policy = build("upcycled", device, **LIBERO_LAYOUT, **V2[name])
+    batch = batch_for(policy, bsize, device)
+    policy.train()
+    opt = torch.optim.AdamW([p for p in policy.parameters() if p.requires_grad], lr=1e-5)
+    for _ in range(2):
+        torch.cuda.synchronize()
+        t = time.time()
+        with torch.autocast("cuda", dtype=torch.bfloat16):
+            loss, metrics = policy.forward(batch)
+        loss.backward()
+        opt.step()
+        opt.zero_grad(set_to_none=True)
+        policy.on_optimizer_step()
+        torch.cuda.synchronize()
+        step_s = time.time() - t
+    train_peak = torch.cuda.max_memory_allocated() / 2**30
+    policy.eval()
+    obs = {k: v[:1] for k, v in batch.items() if k.startswith("observation.") or k.startswith("obj_")}
+    with torch.no_grad(), torch.autocast("cuda", dtype=torch.bfloat16):
+        policy.predict_action_chunk(obs)
+        torch.cuda.synchronize()
+        t = time.time()
+        for _ in range(5):
+            policy.predict_action_chunk(obs)
+        torch.cuda.synchronize()
+    row = {"component": name, "params_m": sum(p.numel() for p in policy.parameters()) / 1e6,
+           "trainable_m": sum(p.numel() for p in policy.parameters() if p.requires_grad) / 1e6, **module_cost(policy),
+           "planner_gflops_per_sample": planner_flops(policy, 1, device), "train_step_s": step_s,
+           "train_peak_vram_gib": train_peak, "chunk_latency_ms": (time.time() - t) / 5 * 1000,
+           "suffix_context_tokens": 0 if policy.model._suffix_ctx is None else int(policy.model._suffix_ctx.shape[1]),
+           "loss_terms": sorted(k for k in metrics if k.endswith("_loss")), "loss": float(loss.detach())}
+    del policy, opt
+    return row
+
+
+def orientation_cost(device: str) -> dict:
+    from surgicalvla.perception.object_inputs import ObjectInputExtractor
+
+    extractor = ObjectInputExtractor(device=device)
+    frame = (torch.rand(256, 256, 3) * 255).byte().numpy()
+    out = {}
+    for flag in (False, True):
+        extractor(frame[None], "black bowl", orientation=flag)
+        torch.cuda.synchronize()
+        t = time.time()
+        for _ in range(3):
+            extractor(frame[None], "black bowl", orientation=flag)
+        torch.cuda.synchronize()
+        out["perception_ms" + ("_with_orientation" if flag else "")] = (time.time() - t) / 3 * 1000
+    return out
 
 
 def measure(variant: str, bsize: int, device: str) -> dict:
@@ -141,7 +241,18 @@ def main() -> None:
     ap.add_argument("--batch-size", type=int, default=2)
     ap.add_argument("--out", default="results/smoke/full_arch.json")
     ap.add_argument("--device", default="cuda")
+    ap.add_argument("--v2", nargs="*", help="per-component cost of the v2 modules (default: all of them)")
     args = ap.parse_args()
+    if args.v2 is not None:
+        rows = [measure_v2(n, args.batch_size, args.device) for n in (args.v2 or list(V2))]
+        for r in rows:
+            print(json.dumps({k: (round(x, 3) if isinstance(x, float) else x) for k, x in r.items()}), flush=True)
+        rows.append(orientation_cost(args.device))
+        print(json.dumps(rows[-1]), flush=True)
+        out = Path(args.out if args.out != "results/smoke/full_arch.json" else "results/smoke/v2_modules.json")
+        out.parent.mkdir(parents=True, exist_ok=True)
+        out.write_text(json.dumps(rows, indent=2))
+        return
     rows = []
     for v in args.variants:
         rows.append(measure(v, args.batch_size, args.device))

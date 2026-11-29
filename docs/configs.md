@@ -105,6 +105,27 @@ Further `SmolVLAMoEConfig` fields can be set here too: `aux_feat_weight`, `aux_m
 `latent_cot_horizon` (10), `latent_cot_weight` (0.1), `latent_ema_decay` (0.99),
 `reinflow_min_std` / `reinflow_max_std` (0.01 / 0.15).
 
+v2 switches (`docs/anticipatory_arch_plan.md`; all off in the SFT defaults, one arm each):
+
+| Key | Default | What it is for | Change? |
+|---|---|---|---|
+| `orient_conditioning` | `none` | `tokens`: orientation context as an action-expert context token and planner memory; `film`: FiLM on every expert layer's input norm (zero-init); `both` | arms |
+| `orient_object_axis` | false | adds the label-free object axis descriptors (mask + depth PCA) from the orientation cache to the orientation context; needs `object_input: objects` | `orient_axis` arm |
+| `anticipation` | false | planner queries predicting eef Δpose, rotation, gripper events and the future latent at `anticipation_horizons` | arms |
+| `anticipation_horizons` | [5, 10, 25, 50] | horizons in frames | no |
+| `anticipation_feedback`, `subgoal_feedback` | true | feed the predictions back to the expert as context tokens | ablation of the feedback |
+| `anticipation_stopgrad` | false | detach fed-back predictions (no flow-loss gradient into the planner) | shortcut test |
+| `subgoal` | false | hindsight sub-goal head (next keyframe) | arms |
+| `indicators` | false | progress, time-to-sub-goal, completion and phase heads; stall is computed at inference | arms |
+| `planner_width`, `planner_layers`, `planner_heads` | 512, 2, 8 | planner decoder size (8.4 M parameters) | no |
+| `planner_ablation` | `none` | evaluation probe: `zero` or `shuffle` the fed-back tokens | evaluation only |
+| `anticipation_weight`, `subgoal_weight`, `indicator_weight`, `orient_rot_weight` | 0.1 | loss weights | no |
+| `proprio_pos_slice`, `proprio_rot_slice`, `proprio_rot_format` | LIBERO: [0, 3], [3, 6], `axis_angle`; others: unset / `none` | where the eef pose is in the state; `none` switches every orientation term off (joint-space robots) | per benchmark |
+| `rotation_action_dims`, `fm_rot_weight` | LIBERO: [3, 4, 5]; 1.0 | per-dimension flow-loss logging (`fm_rot`, `fm_trans`, `fm_dim/<i>`) and an optional weight on the rotation dims | `fm_rot_weight` only in a dedicated arm |
+| `moe_symmetry_break`, `moe_symmetry_noise` | `none`, 0.02 | `noise` / `reinit` makes up-cycled routed experts differ, with a small random router init | `moe_symmetry_broken` arm |
+| `moe_diversity_weight` | 0 | per-token routing entropy + batch usage-entropy floor (0.9) | arms |
+| `aux_warmup_steps`, `aux_ramp_steps` | 0, 0 | flow matching alone for the warm-up, then every auxiliary loss ramps in linearly | staged-curriculum runs |
+
 The `moe:` section applies only to the legacy `surgical` policy and is ignored by `smolvla_moe`.
 
 ### `aux:` feature cache
@@ -117,6 +138,12 @@ The `moe:` section applies only to the legacy `surgical` policy and is ignored b
 | `expect` | `{labeler: {stride: 4, input_stride: 1, causal_inputs: true}}` | manifest fields the run requires; a mismatch stops the run and names the field. The candidate count and causal mode are added automatically from the model config | when the cache settings change |
 | `track_horizon` | 5 | labelled frames ahead for the point-track target and the overlay trail | no |
 | `cot_traces` | true | feed explicit reasoning traces from the cache | arms |
+| `orient_cache_name` | null | orientation cache (`scripts/make_orientation_cache.py`); null = the newest `orient-v*` of the dataset | `orient_axis` arm |
+| `orient_expect` | `{labeler: {orientation: {version: 1}}}` | manifest fields the orientation cache must have; its base-cache hash must equal the feature cache's | when the descriptor changes |
+
+Demo-derived targets (planner, orientation losses) need no cache: they are computed from the
+dataset's `observation.state` and `action` columns and kept as a small `.npz` under
+`<sidecar_root>/.demo/<dataset>/`.
 
 ### `logging:` images
 
@@ -125,6 +152,7 @@ The `moe:` section applies only to the legacy `surgical` policy and is ignored b
 | `enable_visual_logging` | true | camera frames, action plots, MoE heatmap, pseudo-label overlays | no |
 | `log_every_n_steps` | 400 | image interval | no |
 | `grad_diag_every` | 400 | per-loss gradient norms and pairwise cosines (one extra forward; 0 = off) | 0 for speed |
+| `grad_warn_evals` | 3 | flag `grad/warn/<loss>` and warn when a loss's gradient has a negative cosine with `fm_loss` for more consecutive diagnostics than this | no |
 | `log_dir` | `logs` | TensorBoard sub-directory | no |
 
 ### `hub:` model upload

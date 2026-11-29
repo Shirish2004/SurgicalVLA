@@ -61,6 +61,27 @@ pixi run -e dev python scripts/make_pseudolabels.py --repo-id lerobot/libero \
     --report results/pseudolabels/libero_cost_3eps.json
 ```
 
+### Orientation inputs (additive cache, `scripts/make_orientation_cache.py`)
+
+A separate cache `orient-v1-<hash>` next to the feature cache, never changing it. Per input frame
+and candidate: `in_obj_orient (K, 11)` = `[cos 2θ, sin 2θ, e2, headless(v3) (6), e3, conf]`
+(`perception/orientation.py`): θ and e2 from the mask's 2-D second moments, v3 and e3 from PCA of
+the mask pixels back-projected with the relative depth; `conf = e2² · min(1, area/200) · score`,
+so a round mask (a bowl from above) gets ≈ 0. Axes are headless (v and −v are the same). The
+manifest records the base cache's config hash; the reader refuses another pairing and zeroes a
+candidate whose centroid differs from the base cache's by more than 0.02 (another detection).
+The live extractor computes the same descriptor at evaluation (`orientation=True`).
+
+### Demo-derived targets (no cache, `pseudolabels/demo_targets.py`)
+
+From the episode's proprio state and actions only: eef displacement and 6-D rotation at
+t + k (k = 5, 10, 25, 50), gripper events within k, progress t / (T − 1), current phase, and the
+hindsight sub-goal: the next keyframe (gripper events + speed minima, `phases.py`) with its eef
+Δpose, rotation, time-to-go, phase and whether it is reached within one chunk; plus the compact
+memory (progress, phase, completion one chunk earlier). The proprio layout is a benchmark
+property (`proprio_*` in `sft.yaml`); without an eef rotation the orientation targets carry
+zero validity.
+
 ## Targets (per episode, the frontal camera, every `--stride`-th frame)
 
 | Target | Source | Confidence |

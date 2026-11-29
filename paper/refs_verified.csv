@@ -21,3 +21,23 @@ wu2023gr1,2312.13139,"Unleashing Large-Scale Video Generative Pre-training for V
 liu2024bid,2408.17355,"Bidirectional Decoding: Improving Action Chunking via Guided Test-Time Sampling",Yuejiang Liu,6,2024,none,2026-11-29,arxiv.org/abs
 fei2025liberoplus,2510.13626,"LIBERO-Plus: In-depth Robustness Analysis of Vision-Language-Action Models",Senyu Fei,13,2025,none,2026-11-29,arxiv.org/abs
 zholus2025tapnext,2504.05579,"TAPNext: Tracking Any Point (TAP) as Next Token Prediction",Artem Zholus,10,2025,none,2026-11-29,arxiv.org/abs
+brohan2023rt2,2307.15818,"RT-2: Vision-Language-Action Models Transfer Web Knowledge to Robotic Control",Anthony Brohan,54,2023,none,2026-11-29,arxiv.org/abs
+octo2024,2405.12213,"Octo: An Open-Source Generalist Robot Policy",Octo Model Team,19,2024,none,2026-11-29,arxiv.org/abs
+chi2023diffusion,2303.04137,"Diffusion Policy: Visuomotor Policy Learning via Action Diffusion",Cheng Chi,8,2023,RSS 2023 (original),2026-11-29,arxiv.org/abs
+brohan2022rt1,2212.06817,"RT-1: Robotics Transformer for Real-World Control at Scale",Anthony Brohan,51,2022,none,2026-11-29,arxiv.org/abs
+kim2025oft,2502.19645,"Fine-Tuning Vision-Language-Action Models: Optimizing Speed and Success",Moo Jin Kim,3,2025,RSS 2025,2026-11-29,arxiv.org/abs
+black2025pi05,2504.16054,"pi0.5: a Vision-Language-Action Model with Open-World Generalization",Physical Intelligence,36,2025,none,2026-11-29,arxiv.org/abs
+du2023unipi,2302.00111,"Learning Universal Policies via Text-Guided Video Generation",Yilun Du,8,2023,NeurIPS 2023,2026-11-29,arxiv.org/abs
+black2023susie,2310.10639,"Zero-Shot Robotic Manipulation with Pretrained Image-Editing Diffusion Models",Kevin Black,7,2023,none,2026-11-29,arxiv.org/abs
+andrychowicz2017her,1707.01495,"Hindsight Experience Replay",Marcin Andrychowicz,10,2017,none,2026-11-29,arxiv.org/abs
+lynch2019play,1903.01973,"Learning Latent Plans from Play",Corey Lynch,7,2019,CoRL 2019,2026-11-29,arxiv.org/abs
+shridhar2022peract,2209.05451,"Perceiver-Actor: A Multi-Task Transformer for Robotic Manipulation",Mohit Shridhar,3,2022,CoRL 2022,2026-11-29,arxiv.org/abs
+black2025rtc,2506.07339,"Real-Time Execution of Action Chunking Flow Policies",Kevin Black,3,2025,NeurIPS 2025,2026-11-29,arxiv.org/abs
+ma2024gvl,2411.04549,"Vision Language Models are In-Context Value Learners",Yecheng Jason Ma,18,2024,none,2026-11-29,arxiv.org/abs
+zheng2024tracevla,2412.10345,"TraceVLA: Visual Trace Prompting Enhances Spatial-Temporal Awareness for Generalist Robotic Policies",Ruijie Zheng,8,2024,none,2026-11-29,arxiv.org/abs
+qu2025spatialvla,2501.15830,"SpatialVLA: Exploring Spatial Representations for Visual-Language-Action Model",Delin Qu,11,2025,RSS 2025,2026-11-29,arxiv.org/abs
+wang2024equidiff,2407.01812,"Equivariant Diffusion Policy",Dian Wang,10,2024,CoRL 2024,2026-11-29,arxiv.org/abs
+deng2020bingham,2012.11002,"Deep Bingham Networks: Dealing with Uncertainty and Ambiguity in Pose Estimation",Haowen Deng,6,2020,none,2026-11-29,arxiv.org/abs
+murphy2021ipdf,2106.05965,"Implicit-PDF: Non-Parametric Representation of Probability Distributions on the Rotation Manifold",Kieran Murphy,5,2021,none,2026-11-29,arxiv.org/abs
+zhu2022viola,2210.11339,"VIOLA: Imitation Learning for Vision-Based Manipulation with Object Proposal Priors",Yifeng Zhu,4,2022,CoRL 2022,2026-11-29,arxiv.org/abs
+nvidia2025gr00t,2503.14734,"GR00T N1: An Open Foundation Model for Generalist Humanoid Robots",Johan Bjorck,41,2025,none,2026-11-29,arxiv.org/abs

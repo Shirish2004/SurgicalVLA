@@ -13,6 +13,7 @@ import numpy as np
 
 ORIENT_DIM = 11
 MIN_AREA = 200
+MAX_POINTS = 2048
 
 
 def _pca(points: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
@@ -33,6 +34,10 @@ def orientation_descriptor(mask: np.ndarray, depth: np.ndarray | None, score: fl
     ys, xs = np.nonzero(mask)
     if len(xs) < 3:
         return out
+    area = len(xs)
+    if area > MAX_POINTS:
+        keep = np.linspace(0, area - 1, MAX_POINTS).astype(int)
+        xs, ys = xs[keep], ys[keep]
     h, w = mask.shape
     u, v = xs / w - 0.5, ys / h - 0.5
     vals, vecs = _pca(np.stack([u, v], axis=1))
@@ -44,7 +49,7 @@ def orientation_descriptor(mask: np.ndarray, depth: np.ndarray | None, score: fl
         vals3, vecs3 = _pca(np.stack([u * (1 + z), v * (1 + z), z], axis=1))
         out[3:9] = headless_np(vecs3[:, 0])
         out[9] = 1.0 - vals3[1] / max(vals3[0], 1e-12)
-    out[10] = e2**2 * min(1.0, len(xs) / MIN_AREA) * float(score)
+    out[10] = e2**2 * min(1.0, area / MIN_AREA) * float(score)
     return out
 
 

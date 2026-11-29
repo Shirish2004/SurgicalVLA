@@ -1,0 +1,23 @@
+key,arxiv_id,title,first_author,n_authors,year,venue_on_page,verified_on,source
+shukor2025smolvla,2506.01844,"SmolVLA: A Vision-Language-Action Model for Affordable and Efficient Robotics",Mustafa Shukor,14,2025,none,2026-11-29,arxiv.org/abs
+black2024pi0,2410.24164,"pi0: A Vision-Language-Action Flow Model for General Robot Control",Kevin Black,24,2024,RSS 2025,2026-11-29,arxiv.org/abs
+kim2024openvla,2406.09246,"OpenVLA: An Open-Source Vision-Language-Action Model",Moo Jin Kim,18,2024,none,2026-11-29,arxiv.org/abs
+liu2023libero,2306.03310,"LIBERO: Benchmarking Knowledge Transfer for Lifelong Robot Learning",Bo Liu,7,2023,none,2026-11-29,arxiv.org/abs
+zawalski2024ecot,2407.08693,"Robotic Control via Embodied Chain-of-Thought Reasoning",Michal Zawalski,6,2024,none,2026-11-29,arxiv.org/abs
+zhang2025dreamvla,2507.04447,"DreamVLA: A Vision-Language-Action Model Dreamed with Comprehensive World Knowledge",Wenyao Zhang,14,2025,none,2026-11-29,arxiv.org/abs
+yu2025forcevla,2505.22159,"ForceVLA: Enhancing VLA Models with a Force-aware MoE for Contact-rich Manipulation",Jiawen Yu,12,2025,NeurIPS 2025,2026-11-29,arxiv.org/abs
+zhou2019continuity,1812.07035,"On the Continuity of Rotation Representations in Neural Networks",Yi Zhou,5,2018,none,2026-11-29,arxiv.org/abs
+carion2025sam3,2511.16719,"SAM 3: Segment Anything with Concepts",Nicolas Carion,38,2025,none,2026-11-29,arxiv.org/abs
+oquab2023dinov2,2304.07193,"DINOv2: Learning Robust Visual Features without Supervision",Maxime Oquab,26,2023,none,2026-11-29,arxiv.org/abs
+yang2024dav2,2406.09414,"Depth Anything V2",Lihe Yang,7,2024,NeurIPS 2024,2026-11-29,arxiv.org/abs
+lipman2022flow,2210.02747,"Flow Matching for Generative Modeling",Yaron Lipman,5,2022,none,2026-11-29,arxiv.org/abs
+fedus2021switch,2101.03961,"Switch Transformers: Scaling to Trillion Parameter Models with Simple and Efficient Sparsity",William Fedus,3,2021,JMLR,2026-11-29,arxiv.org/abs
+komatsuzaki2022upcycling,2212.05055,"Sparse Upcycling: Training Mixture-of-Experts from Dense Checkpoints",Aran Komatsuzaki,9,2022,none,2026-11-29,arxiv.org/abs
+zhao2023act,2304.13705,"Learning Fine-Grained Bimanual Manipulation with Low-Cost Hardware",Tony Z. Zhao,4,2023,none,2026-11-29,arxiv.org/abs
+perez2018film,1709.07871,"FiLM: Visual Reasoning with a General Conditioning Layer",Ethan Perez,5,2017,AAAI 2018,2026-11-29,arxiv.org/abs
+james2022c2farm,2106.12534,"Coarse-to-Fine Q-attention: Efficient Learning for Visual Robotic Manipulation via Discretisation",Stephen James,4,2021,CVPR 2022,2026-11-29,arxiv.org/abs
+tian2024seer,2412.15109,"Predictive Inverse Dynamics Models are Scalable Learners for Robotic Manipulation",Yang Tian,7,2024,none,2026-11-29,arxiv.org/abs
+wu2023gr1,2312.13139,"Unleashing Large-Scale Video Generative Pre-training for Visual Robot Manipulation",Hongtao Wu,9,2023,none,2026-11-29,arxiv.org/abs
+liu2024bid,2408.17355,"Bidirectional Decoding: Improving Action Chunking via Guided Test-Time Sampling",Yuejiang Liu,6,2024,none,2026-11-29,arxiv.org/abs
+fei2025liberoplus,2510.13626,"LIBERO-Plus: In-depth Robustness Analysis of Vision-Language-Action Models",Senyu Fei,13,2025,none,2026-11-29,arxiv.org/abs
+zholus2025tapnext,2504.05579,"TAPNext: Tracking Any Point (TAP) as Next Token Prediction",Artem Zholus,10,2025,none,2026-11-29,arxiv.org/abs

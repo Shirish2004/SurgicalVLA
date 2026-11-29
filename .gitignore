@@ -73,3 +73,12 @@ scripts/notify.sh
 scripts/telegram_bridge.py
 # outputs/ may be a symlink to external storage
 /outputs
+paper/_template_dl/
+paper/build/
+paper/*.aux
+paper/*.log
+paper/*.bbl
+paper/*.blg
+paper/*.out
+paper/*.fls
+paper/*.fdb_latexmk

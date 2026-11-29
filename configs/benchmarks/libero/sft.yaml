@@ -98,6 +98,18 @@ smolvla_moe:
   vlm_lora_rank: 0                # LoRA on the frozen VLM (0 = off); see docs/vlm_changes.md and the *_lora arms
   vlm_lora_parts: [text]          # text (decoder) | vision (SigLIP)
 
+  # v2 components (docs/anticipatory_arch_plan.md); experimental, off until their arms pass
+  orient_conditioning: "none"     # none | tokens | film | both
+  orient_object_axis: false       # object axis descriptors from the orientation cache (scripts/make_orientation_cache.py)
+  anticipation: false             # multi-horizon anticipation fed back to the action expert
+  subgoal: false                  # hindsight-keyframe sub-goal tokens
+  indicators: false               # progress / completion / phase heads
+  moe_symmetry_break: "none"      # none | noise | reinit
+  proprio_pos_slice: [0, 3]       # 8-D state: eef pos, axis-angle, 2 finger joints (benchmark property)
+  proprio_rot_slice: [3, 6]
+  proprio_rot_format: "axis_angle"
+  rotation_action_dims: [3, 4, 5] # delta axis-angle action dims (per-dim flow loss logging)
+
 # Pseudo-label sidecar (scripts/make_pseudolabels.py); used only when a switch above needs it
 aux:
   sidecar_root: "pseudolabels"    # feature cache root (scripts/make_pseudolabels.py); also drawn on logged frames

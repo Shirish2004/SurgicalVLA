@@ -50,6 +50,33 @@ Per-suite predictions for `full` − `smolvla`: largest on **Long** (multi-step 
 phases and reasoning matter) and **Spatial** (target identification); smallest on **Object**
 (single salient object; baseline already high).
 
+## v2 predictions (written 2026-11-29, before any v2 arm was trained)
+
+Same protocol as above (LIBERO-Spatial, 8k steps from `lerobot/smolvla_base`, batch 16 × 2,
+canonical Docker image, eval seeds 1000/2000/3000 × 10 tasks × 50 init states). Stage-1
+preliminary runs use one training seed and are labelled preliminary. Every effect is the
+paired difference to `compare_to` with a cluster-bootstrap CI and McNemar's p.
+
+Facts these rest on (`docs/anticipatory_arch_plan.md` §1): all 232 failures of the 25k full
+model are 280-step timeouts with the target detected (control stalls, not perception misses);
+62.5 % of them fall on 4 tasks; latent CoT and routing carry no measurable test-time effect;
+LIBERO-Spatial bowls are rotationally symmetric.
+
+| ID | Comparison | Predicted effect | Falsified if | Two candidate explanations of a null, and the experiment that separates them |
+|---|---|---|---|---|
+| H1a | `anticipate` − `full` | **+2 to +8 pts**, all of it from fewer timeouts; timeout share of failures stays ≈ 100 % | CI upper bound < +1 pt, or gain not on the stall-heavy tasks (4, 5, 8, 9) | (i) predictions unused: `planner_ablation=zero/shuffle` changes success by < 1 pt → usage problem; (ii) predictions used but wrong: high `antic_*` validation loss and high test-time consistency error → estimation problem; `anticipation_stopgrad` arm separates shortcut learning from useful conditioning |
+| H1b | `indicators` − `full` | **0 to +2 pts** (training signal only) | — (diagnostic arm) | stall detector quality is measured offline: AUROC of `stall` against timeouts on the eval episodes |
+| H2 | `subgoal` − `full` on Spatial; same on LIBERO-10 | Spatial **0 to +4 pts**; LIBERO-10 **+3 to +10 pts**, larger than on Spatial | LIBERO-10 effect ≤ Spatial effect | (i) keyframes are poor sub-goals: phase-classification accuracy of the planner vs speed-minimum confidence; (ii) the expert ignores the tokens: `planner_ablation` probe |
+| H3a | `orient_both` − `full` on Spatial | **−1 to +1 pt** (bowls are symmetric; eef orientation varies little in Spatial) | effect < −2 pts (regression) | (i) symmetric objects give near-zero object-orientation confidence (estimator validation); (ii) FiLM destabilises training: `orient_tokens` vs `orient_film` |
+| H3b | `orient_axis` − `orient_both` on the controlled yaw task | gain grows with the yaw range; ≈ 0 for yaw ⊂ [−15°, 15°]; **+10 to +30 pts** for the held-out bins | no growth with yaw range | (i) estimator noise: `oracle_orientation` closes the gap → noise; (ii) insufficient expressivity: oracle also fails → capacity/conditioning; parameter-matched control rules out size |
+| H4 | `objtok_only` − `frozen_control` (existing), plus slot-shuffle probe | object content > grid (> 0), shuffle ≈ 0 (already observed at test time: −1.2 pts, n.s.) | grid ≥ objects | (i) the policy uses geometry (box, depth): zero the DINOv2 feature at test time; (ii) uses appearance: zero the pose vector |
+| H5 | `full` − `full_dense_param_matched`; `moe_symmetry_broken` − `full` | `full` − dense-param-matched **−2 to +2 pts** (capacity, not specialisation); symmetry breaking raises routing entropy spread across tasks but **0 to +2 pts** | `full` beats the dense control by > 3 pts *and* random routing hurts | (i) experts identical (entropy 0.999, random routing = no effect): symmetry-broken arm tests this; (ii) router input carries no task signal: per-task expert share spread with symmetry breaking |
+| — | `full_v2` − `full` | **+3 to +10 pts** | CI upper bound < +2 pts | leave-one-out arms `full_v2_no_*` attribute the effect |
+
+Cost predictions (measured where marked): the planner adds 8.4 M parameters and 1.0 GFLOP per
+sample (measured, `results/smoke/v2_modules.json`), FiLM 5.9 M; per-chunk latency +5 to +15 ms;
+the orientation descriptor ≈ 1 ms per candidate on the CPU.
+
 ## Observed
 
 Not yet run. This section is filled in per suite as arms finish, with:

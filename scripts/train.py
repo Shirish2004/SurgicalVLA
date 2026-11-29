@@ -157,6 +157,19 @@ def build_demo_targets(cfg: dict, config, repo_id: str, dataset, root: str | Non
                        list(config.anticipation_horizons), config.num_phases, config.chunk_size)
 
 
+def build_orient_inputs(cfg: dict, config, repo_id: str, aux_targets):
+    """Object orientation inputs from the additive orientation cache paired with the feature cache."""
+    if not getattr(config, "orient_object_axis", False):
+        return None
+    if aux_targets is None:
+        raise ValueError("orient_object_axis needs the feature cache (object_input: objects)")
+    from surgicalvla.pseudolabels.reader import OrientInputs
+
+    aux = cfg.get("aux") or {}
+    return OrientInputs(aux["sidecar_root"], repo_id, aux_targets.cache, name=aux.get("orient_cache_name"),
+                        expect=aux.get("orient_expect") or {"labeler": {"orientation": {"version": 1}}}, orient_dim=config.orient_dim)
+
+
 def build_label_viz(cfg: dict, config, repo_id: str, camera_map: dict | None):
     """Sidecar reader for drawing pseudo-labels on logged frames, and the policy camera they belong to.
 
@@ -344,6 +357,7 @@ def main():
         label_image_key=label_image_key,
         aux_targets=aux_targets,
         demo_targets=build_demo_targets(cfg, config, args.repo_id, dataset, root),
+        orient_inputs=build_orient_inputs(cfg, config, args.repo_id, aux_targets),
         grad_warn_evals=int(log_cfg.get("grad_warn_evals", 3)),
     )
     trainer.fit()

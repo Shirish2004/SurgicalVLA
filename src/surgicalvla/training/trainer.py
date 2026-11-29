@@ -153,7 +153,9 @@ class Trainer:
         keep_last: int | None = None,
         demo_targets=None,
         grad_warn_evals: int = 3,
+        orient_inputs=None,
     ):
+        self.orient_inputs = orient_inputs  # surgicalvla.pseudolabels.reader.OrientInputs or None
         self.demo_targets = demo_targets  # surgicalvla.pseudolabels.demo_targets.DemoTargets or None
         self.grad_warn_evals = int(grad_warn_evals)
         self._neg_cos: dict[str, int] = {}
@@ -236,6 +238,8 @@ class Trainer:
             self._cache_s += time.perf_counter() - t
         if self.demo_targets is not None and "episode_index" in raw and "frame_index" in raw:
             batch.update(self.demo_targets.for_batch(raw["episode_index"], raw["frame_index"]))
+        if self.orient_inputs is not None and "episode_index" in raw and "frame_index" in raw:
+            batch.update(self.orient_inputs.for_batch(raw["episode_index"], raw["frame_index"], self.policy.config.num_objects))
         return self._to_device(batch)
 
     def _cycle(self):

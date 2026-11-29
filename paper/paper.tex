@@ -1,0 +1,140 @@
+\documentclass[conference]{IEEEtran}
+\usepackage{times}
+\usepackage[numbers]{natbib}
+\usepackage{multicol}
+\usepackage[bookmarks=true,hidelinks,pdfauthor={},pdftitle={},pdfsubject={},pdfkeywords={},pdfcreator={},pdfproducer={}]{hyperref}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\input{numbers}
+
+\pdfinfo{
+   /Author ()
+   /Title ()
+   /Subject ()
+   /Keywords ()
+}
+
+\newcommand{\h}[1]{\textbf{H#1}}
+
+\begin{document}
+
+\title{Anticipate, Sub-goal, Orient: Label-Free Planning Signals\\for a Small Vision-Language-Action Model}
+
+\author{Author Names Omitted for Anonymous Review. Paper-ID [add your ID here]}
+
+\maketitle
+
+\begin{abstract}
+Small vision-language-action (VLA) models fail in a characteristic way: on LIBERO-Spatial, every one of the \nNFail{} failures of our object-centric SmolVLA variant (\nFullSucc\% success over \nNEpisodes{} episodes) is a timeout in which the target is detected but the arm stalls. We argue that such a policy lacks three things a planner has: a prediction of where it is going, an intermediate goal, and a notion of progress. We propose an architecture that adds them without any labels. A small trained planner reads the frozen VLM prefix and predicts the end-effector pose and gripper events at several horizons, the next hindsight keyframe of the demonstration, and task progress; its predictions are fed back to the flow-matching action expert as context tokens, so they can shape actions even though the VLM is frozen. An orientation context built from proprioception and a label-free, symmetry-aware object axis conditions every expert layer. All supervision comes from raw demonstrations and frozen perception models. We state five falsifiable hypotheses with predicted effect sizes, the ablations that discriminate why each could fail, and preliminary results.
+\end{abstract}
+
+\IEEEpeerreviewmaketitle
+
+\section{Introduction}
+
+Vision-language-action models built on compact backbones \cite{shukor2025smolvla} are attractive for robots with modest compute, such as instrument-handling assistants, but they lag their larger counterparts \cite{black2024pi0,kim2024openvla}. Before adding capacity, we asked how they fail. Our starting point is an object-centric variant of SmolVLA: past-only object tokens from frozen SAM~3, DINOv2 and Depth Anything~V2 \cite{carion2025sam3,oquab2023dinov2,yang2024dav2}, label-free auxiliary supervision of the action expert, latent reasoning tokens and an up-cycled mixture-of-experts (MoE) expert \cite{komatsuzaki2022upcycling}. On LIBERO-Spatial \cite{liu2023libero} it reaches \nFullSucc\% (95\% CI [\nFullLo, \nFullHi]) against \nSmolLocalSucc\% for the released SmolVLA checkpoint on the same simulator stack (paired $\Delta = \nDSmol$ pts inverted; Sec.~\ref{sec:prelim}). Four measured facts shape this paper.
+
+\textbf{F1, failures are stalls.} All \nNFailTimeout{} of \nNFail{} failed episodes end at the 280-step limit; \nTopFourShare\% of them fall on four of the ten tasks (\nTopFourTasks), and the target was detected in \nDetectFail\% of their action chunks. The policy sees the object and does not finish.
+\textbf{F2, open-loop chunks leave few decisions.} Successful episodes take a median of \nMedianSuccessLen{} steps, i.e.\ about \nObsPerSuccess{} observations at the 50-step execution horizon \cite{zhao2023act,liu2024bid}.
+\textbf{F3, object content matters, slot identity does not.} Hiding the object tokens at test time costs \nDObjZero{} pts [\nDObjZeroLo, \nDObjZeroHi]; permuting their slots changes success by \nDObjShuffle{} pts [\nDObjShuffleLo, \nDObjShuffleHi].
+\textbf{F4, routing and latent reasoning carry no information.} Router entropy is \nRouterEntropy{} of its maximum; random routing changes success by \nDMoeRandom{} pts [\nDMoeRandomLo, \nDMoeRandomHi] and dropping the latent tokens by \nDLatentDrop{} [\nDLatentDropLo, \nDLatentDropHi]. Up-cycled experts start as identical copies, and losses read from the frozen prefix cannot change it.
+
+F1 and F4 point to the same gap: nothing in the policy represents where the episode is heading, and the one component meant to (latent reasoning) has no path to the actions. Our contributions are:
+(i) a \emph{prefix planner} that predicts multi-horizon futures, the next hindsight sub-goal and progress, and whose predictions reach the action expert as context tokens, so they are trainable and usable with a frozen VLM;
+(ii) \emph{orientation-aware conditioning} with continuous 6-D rotations \cite{zhou2019continuity} and a headless, confidence-weighted object axis that gives symmetric objects zero weight;
+(iii) a \emph{label-free} supervision recipe: every target comes from proprioception, actions and frozen perception;
+(iv) a pre-registered experimental design with falsification criteria and discriminating ablations for each hypothesis.
+
+\section{Related Work}
+\textbf{VLAs and action chunking.} OpenVLA \cite{kim2024openvla}, $\pi_0$ \cite{black2024pi0} and SmolVLA \cite{shukor2025smolvla} map images and language to actions; the latter two generate action chunks \cite{zhao2023act} with flow matching \cite{lipman2022flow}. Bidirectional decoding \cite{liu2024bid} addresses the open-loop chunk problem at test time; we address it with representations that anticipate.
+\textbf{Reasoning and foresight.} ECoT \cite{zawalski2024ecot} supervises textual reasoning; GR-1 \cite{wu2023gr1}, Seer \cite{tian2024seer} and DreamVLA \cite{zhang2025dreamvla} predict future images or world knowledge. We predict compact, proprioceptive and keyframe-level futures, supervise them only from demonstrations, and feed them back into the action expert.
+\textbf{Keyframes and sub-goals.} Gripper-state changes and velocity minima define keyframes in C2F-ARM \cite{james2022c2farm}; we use the same cues as \emph{hindsight} sub-goals for a continuous-control VLA.
+\textbf{Conditioning and experts.} FiLM \cite{perez2018film} conditions networks on side information; ForceVLA \cite{yu2025forcevla} routes a MoE on force. We condition on orientation and test MoE routing against a parameter-matched dense control \cite{fedus2021switch,komatsuzaki2022upcycling}.
+
+\section{Problem Formulation and Method}
+\label{sec:method}
+A demonstration is $\tau = \{(o_t, s_t, a_t)\}_{t=0}^{T-1}$ with camera images $o_t$, proprioceptive state $s_t$ and actions $a_t$, and an instruction $\ell$. The policy predicts a chunk $a_{t:t+H}$, $H=50$, by flow matching: the action expert regresses the velocity $u = \epsilon - a$ of a noisy chunk $x_\tau = \tau\epsilon + (1-\tau)a$, conditioned on the VLM prefix. No label beyond $\tau$ is available; frozen models $\mathcal{F}$ (SAM~3, DINOv2, Depth Anything~V2, TAPNext \cite{zholus2025tapnext}) may be applied to $o_t$. Policy inputs at time $t$ may depend on $o_{\le t}$ only; targets may use the whole episode.
+
+\textbf{Base architecture.} SmolVLM2 (16 of 32 layers, frozen) encodes $[o_t, \ell, \text{object tokens}, s_t]$; per-frame object tokens describe the three best instances of the instruction's noun phrase and the end effector (mask-pooled DINOv2 feature, box, centroid, relative depth, score). A 16-layer action expert cross-attends to the cached prefix. The model has \nBaseParams{}\,M parameters.
+
+\textbf{Prefix planner.} A 2-layer transformer decoder (width 512) with learned queries cross-attends to the prefix outputs $P_t \in \mathbb{R}^{L\times 960}$, a compact memory $m_{t-H} \in \mathbb{R}^{7}$ and, optionally, the orientation context $c_t$. It has four anticipation queries ($k \in \{5,10,25,50\}$), one sub-goal query and one indicator query (\nPlannerParams\,M parameters, \nPlannerGflops{} GFLOP per sample).
+\emph{Anticipation} predicts, for each $k$, the end-effector displacement $\hat p_{t+k}-p_t$, its rotation $\hat R_{t+k}$ in the 6-D representation, the probability of a gripper event in $(t, t+k]$, and (for $k=10$) the embedding of $o_{t+k}$ under a stop-gradient target encoder.
+\emph{Hindsight sub-goals}: keyframes $\kappa$ are gripper-command changes and arm-speed minima of the demonstration; the sub-goal of frame $t$ is the next keyframe $\kappa(t) > t$, with targets $p_{\kappa}-p_t$, $R_{\kappa}$, time-to-go $(\kappa-t)/H$, its phase index and whether it is reached within the chunk.
+\emph{Indicators} predict progress $t/(T-1)$, time-to-go, completion and the current phase. At inference a stall flag is raised when predicted progress has not increased by 0.02 for two chunks; the memory $m_t$ is the planner's own indicator output, and in training its hindsight value one chunk earlier.
+
+\textbf{Feedback to the action expert.} The predictions $[\Delta\hat p, \hat R, \sigma(\hat g)]_k$ and the sub-goal are projected to the expert width and \emph{prepended to the action suffix} as context tokens; every action token attends to them in every expert layer. Unlike queries appended to a frozen prefix, this path is trained by the flow loss and works whether or not the VLM is adapted; a stop-gradient option blocks the flow gradient into the planner.
+
+\textbf{Orientation.} The context is $c_t = [\mathrm{r6}(R^{\text{ee}}_t),\ \{w_j\,\phi_j\}_{j}]$, where $\mathrm{r6}$ is the first two columns of the end-effector rotation recovered from the raw proprioceptive state, and $\phi_j \in \mathbb{R}^{11}$ describes object candidate $j$ without labels: the mask's second moments give an in-plane angle $\theta$ encoded headlessly as $(\cos 2\theta, \sin 2\theta)$ with elongation $e_2 = 1-\lambda_2/\lambda_1$; PCA of mask pixels back-projected with relative depth gives a 3-D axis $v$ encoded as the upper triangle of $vv^\top$ (invariant to $v\mapsto -v$). The confidence $w_j = e_2^2\min(1, A_j/200)\,s_j$ vanishes for round masks, so rotationally symmetric objects carry no orientation weight. $c_t$ enters as one context token and through FiLM on the input normalisation of every expert layer, $h \leftarrow h(1+\gamma_\ell)+\beta_\ell$, zero-initialised (\nFilmParams\,M parameters).
+
+\textbf{Losses.} $\mathcal{L} = \mathcal{L}_{\text{FM}} + \rho(n)\sum_i \lambda_i \mathcal{L}_i$ with smooth-$L_1$ on displacements, the geodesic distance $\arccos\frac{\operatorname{tr}(\hat R^\top R)-1}{2}$ on rotations, binary cross-entropy on events and completion, cross-entropy on phases, squared error on progress and time-to-go, and cosine distance on the future embedding; $\lambda_i = 0.1$. All terms are masked where the horizon leaves the episode and weighted by pseudo-label confidence. $\rho(n)$ optionally ramps the auxiliary terms in after a flow-only warm-up. We log gradient cosines between every term and $\mathcal{L}_{\text{FM}}$ and flag terms that oppose it for consecutive checks.
+
+\section{Hypotheses}
+\label{sec:hyp}
+Predicted effects are paired differences to the arm in parentheses, in points of success, on LIBERO-Spatial unless stated; they were written before any arm was trained.
+
+\h{1} \emph{Anticipation reduces stalls at a fixed execution horizon} (vs.\ the same model without it): $+2$ to $+8$, entirely through fewer timeouts, concentrated on tasks \nTopFourTasks. \emph{Falsified} if the CI's upper bound is below $+1$. \emph{If it fails}, it is either because the predictions are unused or because they are wrong: zeroing or shuffling the fed-back tokens at test time separates the two (no change $\Rightarrow$ unused; large drop with high validation error $\Rightarrow$ wrong), and the stop-gradient arm separates useful conditioning from shortcut learning.
+
+\h{2} \emph{Sub-goals help long horizons more than short ones}: $0$ to $+4$ on Spatial, $+3$ to $+10$ on LIBERO-10. \emph{Falsified} if the LIBERO-10 effect does not exceed the Spatial one. Failure explanations: keyframes are poor sub-goals (measured by sub-goal phase accuracy against keyframe confidence) or the expert ignores the tokens (test-time probe).
+
+\h{3} \emph{Orientation conditioning helps in proportion to orientation variability and is neutral on symmetric objects}: $-1$ to $+1$ on Spatial (bowls), and on a controlled task with an elongated asymmetric object a gain that grows with the yaw range ($+10$ to $+30$ on held-out yaw bins). \emph{Falsified} by a regression below $-2$ on Spatial or no growth with yaw range. To separate \emph{estimator noise} from \emph{insufficient expressivity}, an oracle arm replaces the estimated axis with simulator ground truth; a parameter-matched control rules out added capacity; symmetric objects should receive near-zero confidence.
+
+\h{4} \emph{Object-token gains come from content and geometry, not slot identity.} Already supported at test time (F3); the trained comparison is object tokens vs.\ a grid control with the same encoders and token count. Zeroing the appearance feature or the pose vector separates appearance from geometry.
+
+\h{5} \emph{Routed-expert gains are capacity, not specialisation}: the up-cycled MoE vs.\ one dense FFN widened to the same parameter count differs by $-2$ to $+2$. If the MoE wins by more than 3 while random routing still has no effect, the gain is capacity; a symmetry-broken MoE (perturbed experts, random router initialisation) tests whether identical experts are the reason routing is uninformative.
+
+\section{Experimental Design and Preliminary Results}
+\label{sec:prelim}
+\textbf{Protocol.} One model per suite; LIBERO's 10 tasks $\times$ 50 fixed initial states $\times$ evaluation seeds 1000/2000/3000, the checkpoint's 50-step execution horizon, and the last checkpoint of a budget fixed in advance (8k steps, batch 32, from the SmolVLA base checkpoint). Compared arms differ in one switch. We report paired differences on identical (task, initial state, seed) episodes with a cluster bootstrap over (task, initial state) and McNemar's exact test. Horizons are selected only on fresh random layouts, never on benchmark initial states. Preliminary arms use one training seed and are labelled as such.
+
+\textbf{Simulator stack.} The released SmolVLA scores \nSmolLocalSucc\% on a locally installed LIBERO stack and \nCanonSmolSucc\% [\nCanonSmolLo, \nCanonSmolHi] on the canonical containerised image, on the same initial states and seeds ($\Delta = \nCanonSmolVsLocal$ pts; one task scores \nSmolLocalTaskSix\% locally). All existing comparisons in F1--F4 used the local stack for both models; we report both stacks and use the canonical image for every new arm.
+
+\textbf{Preliminary results.} On the canonical image, the full object-centric model scores \nCanonFullSucc\% [\nCanonFullLo, \nCanonFullHi] vs.\ \nCanonSmolSucc\% for the released checkpoint (paired $\Delta = \nCanonDelta$ [\nCanonDeltaLo, \nCanonDeltaHi], $p = \nCanonDeltaP$). The released checkpoint was trained with its own recipe, so this row is not a controlled comparison. Execution-horizon sweep on \nHorizonEpisodes{} fresh layouts: 5/10/20/50 steps give \nHorizonFive/\nHorizonTen/\nHorizonTwenty/\nHorizonFifty\%.
+
+\begin{table}[t]
+\centering
+\caption{Preliminary v2 arms on LIBERO-Spatial (one training seed, 3 evaluation seeds, 1500 paired episodes, canonical image). $\Delta$ vs.\ \emph{full}, 95\% cluster-bootstrap CI, McNemar $p$.}
+\label{tab:arms}
+\begin{tabular}{lccc}
+\toprule
+Arm & Success (\%) & $\Delta$ [CI] & $p$ \\
+\midrule
+full (base) & \nArmFullSucc & -- & -- \\
++ anticipation & \nArmAntSucc & \nArmAntD{} [\nArmAntLo, \nArmAntHi] & \nArmAntP \\
++ sub-goals & \nArmSubSucc & \nArmSubD{} [\nArmSubLo, \nArmSubHi] & \nArmSubP \\
++ orientation & \nArmOriSucc & \nArmOriD{} [\nArmOriLo, \nArmOriHi] & \nArmOriP \\
+dense, param.-matched & \nArmDpmSucc & \nArmDpmD{} [\nArmDpmLo, \nArmDpmHi] & \nArmDpmP \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[t]
+\centering
+\caption{Test-time probes of the trained full model (local stack, \nEvalSeeds{} seeds, 1000 paired episodes). They measure reliance on a component, not the gain from training with it.}
+\label{tab:probes}
+\begin{tabular}{lcc}
+\toprule
+Condition & $\Delta$ vs.\ full [CI] & $p$ \\
+\midrule
+object tokens hidden & \nDObjZero{} [\nDObjZeroLo, \nDObjZeroHi] & $\nPObjZero$ \\
+object slots shuffled & \nDObjShuffle{} [\nDObjShuffleLo, \nDObjShuffleHi] & $\nPObjShuffle$ \\
+routed experts dropped & \nDMoeShared{} [\nDMoeSharedLo, \nDMoeSharedHi] & $\nPMoeShared$ \\
+random routing & \nDMoeRandom{} [\nDMoeRandomLo, \nDMoeRandomHi] & $\nPMoeRandom$ \\
+latent tokens dropped & \nDLatentDrop{} [\nDLatentDropLo, \nDLatentDropHi] & $\nPLatentDrop$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\textbf{Orientation validation.} LIBERO-Spatial's bowls are rotationally symmetric and cannot test \h{3}; it serves only as a no-regression check. The orientation study uses a controlled task with one elongated, asymmetric rigid object at randomised yaw, demonstrations from a scripted state-based expert, training on a subset of yaw ranges and testing on held-out ranges, with success per yaw bin, plus an estimator study comparing the label-free axis with simulator ground truth as a function of elongation.
+
+\section{Insights, Limitations and Extension}
+\textbf{What each outcome teaches.} If \h{1} holds, stalls in small VLAs are a representation problem fixable without larger models; if the probe shows unused predictions, the bottleneck is the conditioning path, not the forecast. If \h{2} fails on LIBERO-10, gripper-and-speed keyframes are too coarse as sub-goals. If \h{3} holds only with oracle orientation, the label-free estimator, not the architecture, limits orientation handling. If \h{5} holds, MoE claims in small VLAs must be capacity-controlled.
+
+\textbf{Limitations.} The orientation estimator uses relative monocular depth and an uncalibrated camera model; its axis lives in the camera frame, so the network must learn its relation to the end-effector frame. Synthetic orientation tasks may not transfer to real objects. Results reported here are preliminary (one training seed).
+
+\textbf{Extension.} The motivating application is surgical-instrument handover, where scalpels, forceps and scissors must be presented handle-first. Because every signal is label-free, the same model can be fine-tuned on instrument demonstrations, where the headless axis and an optional grasp-anchored polarity provide the orientation cue that symmetric benchmark objects cannot.
+
+\bibliographystyle{plainnat}
+\bibliography{references}
+
+\end{document}

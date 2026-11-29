@@ -106,6 +106,46 @@ class SmolVLAMoEConfig(SmolVLAConfig):
     # linearly from 1 to 0 over this many training steps (0 disables the curriculum).
     cot_curriculum_steps: int = 0
 
+    # --- v2: proprio layout (benchmark property; rot_format none disables every orientation term) ---
+    proprio_pos_slice: list[int] = field(default_factory=list)
+    proprio_rot_slice: list[int] = field(default_factory=list)
+    proprio_rot_format: str = "none"  # axis_angle | quat | none
+    rotation_action_dims: list[int] = field(default_factory=list)
+    fm_rot_weight: float = 1.0  # flow-loss weight on rotation_action_dims (1 = unweighted)
+
+    # --- v2: orientation-aware conditioning (docs/anticipatory_arch_plan.md §4) ---
+    orient_conditioning: str = "none"  # none | tokens | film | both
+    orient_object_axis: bool = False  # object axis descriptors from the orientation cache / live extractor
+    orient_dim: int = 11
+    orient_rot_weight: float = 0.1
+
+    # --- v2: planner (anticipation, hindsight sub-goals, indicators) ---
+    anticipation: bool = False
+    anticipation_horizons: list[int] = field(default_factory=lambda: [5, 10, 25, 50])
+    anticipation_feedback: bool = True
+    anticipation_stopgrad: bool = False
+    anticipation_weight: float = 0.1
+    subgoal: bool = False
+    subgoal_feedback: bool = True
+    subgoal_weight: float = 0.1
+    indicators: bool = False
+    indicator_weight: float = 0.1
+    planner_width: int = 512
+    planner_layers: int = 2
+    planner_heads: int = 8
+    # evaluation-only probes of the fed-back planner tokens: zero | shuffle (across the batch)
+    planner_ablation: str = "none"
+
+    # --- v2: MoE symmetry breaking and router diversity ---
+    moe_symmetry_break: str = "none"  # none | noise | reinit
+    moe_symmetry_noise: float = 0.02
+    # router diversity: per-token routing entropy (want low: decisive) + batch usage entropy below 0.9 (want balanced)
+    moe_diversity_weight: float = 0.0
+
+    # --- v2: staged curriculum (flow matching alone, then the auxiliary losses ramp in) ---
+    aux_warmup_steps: int = 0
+    aux_ramp_steps: int = 0
+
     # --- ReinFlow / online RL --------------------------------------------
     use_reinflow: bool = False
     reinflow_min_std: float = 0.01
@@ -115,6 +155,14 @@ class SmolVLAMoEConfig(SmolVLAConfig):
     # ``Trainer``/``chunk_metrics`` use this to exclude the gripper from smoothness
     # statistics; it does not change the model graph.
     gripper_dims: list[int] = field(default_factory=lambda: [6])
+
+    @property
+    def uses_planner(self) -> bool:
+        return self.anticipation or self.subgoal or self.indicators or self.orient_conditioning != "none"
+
+    @property
+    def uses_orientation(self) -> bool:
+        return self.orient_conditioning != "none" and self.proprio_rot_format != "none"
 
     @property
     def observation_delta_indices(self) -> list:
@@ -141,6 +189,18 @@ class SmolVLAMoEConfig(SmolVLAConfig):
             self.num_objects = self.obj_candidates + self.obj_grippers if self.object_input == "objects" else 4
             self.obj_token_layout = "per_object"
             self.num_object_tokens = self.num_objects
+        if self.orient_conditioning not in ("none", "tokens", "film", "both"):
+            raise ValueError(f"unknown orient_conditioning {self.orient_conditioning!r}")
+        if self.proprio_rot_format not in ("axis_angle", "quat", "none"):
+            raise ValueError(f"unknown proprio_rot_format {self.proprio_rot_format!r}")
+        if self.proprio_rot_format != "none" and len(self.proprio_rot_slice) != 2:
+            raise ValueError("proprio_rot_slice must be [start, end] when proprio_rot_format is set")
+        if self.planner_ablation not in ("none", "zero", "shuffle"):
+            raise ValueError(f"unknown planner_ablation {self.planner_ablation!r}")
+        if self.moe_symmetry_break not in ("none", "noise", "reinit"):
+            raise ValueError(f"unknown moe_symmetry_break {self.moe_symmetry_break!r}")
+        if self.orient_object_axis and self.object_input != "objects":
+            raise ValueError("orient_object_axis needs object_input: objects")
         if self.moe_variant not in ("upcycled", "matched", "dense", "dense_param_matched"):
             raise ValueError(f"unknown moe_variant {self.moe_variant!r}")
         if self.num_experts < 1:

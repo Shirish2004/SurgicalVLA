@@ -17,7 +17,7 @@ pages=$(pdfinfo "$PDF" | awk '/^Pages:/ {print $2}')
 python3 - "$PDF" "$pages" <<'EOF' || fail=1
 import re, subprocess, sys
 pdf, n = sys.argv[1], int(sys.argv[2])
-text = [subprocess.run(["pdftotext", "-layout", "-f", str(p), "-l", str(p), pdf, "-"], capture_output=True, text=True).stdout
+text = [subprocess.run(["pdftotext", "-f", str(p), "-l", str(p), pdf, "-"], capture_output=True, text=True).stdout
         for p in range(1, n + 1)]
 ref = next((i + 1 for i, t in enumerate(text) if re.search(r"^\s*R\s*E\s*F\s*E\s*R\s*E\s*N\s*C\s*E\s*S\s*$", t, re.M | re.I)), None)
 status = 0

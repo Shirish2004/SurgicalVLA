@@ -6,7 +6,7 @@ from the demonstrated trajectory (no label, no simulator state):
 * ``demo.future_pos (H, 3)``, ``demo.future_rot6d (H, 6)``: end-effector displacement and
   rotation ``k`` frames ahead for each anticipation horizon; ``demo.horizon_valid (H,)``;
 * ``demo.grip_event (H,)``: the gripper command changes state within the next ``k`` frames;
-* ``demo.progress``: normalised time in the episode;
+* ``demo.progress``: normalised time in the episode; ``demo.phase``: current segment;
 * hindsight sub-goal = the next keyframe (``phases.phase_boundaries``: gripper events and speed
   minima): ``demo.subgoal_pos``, ``demo.subgoal_rot6d``, ``demo.time_to_subgoal``,
   ``demo.subgoal_phase``, ``demo.subgoal_complete`` (keyframe reached within one chunk);
@@ -123,7 +123,7 @@ class DemoTargets:
         mem_dim = self.num_phases + 3
         out = {"demo.future_pos": np.zeros((h, 3), np.float32), "demo.future_rot6d": np.zeros((h, 6), np.float32),
                "demo.grip_event": np.zeros(h, np.float32), "demo.horizon_valid": np.zeros(h, np.float32),
-               "demo.rot_valid": np.float32(0), "demo.progress": np.float32(0),
+               "demo.rot_valid": np.float32(0), "demo.progress": np.float32(0), "demo.phase": np.int64(0),
                "demo.subgoal_pos": np.zeros(3, np.float32), "demo.subgoal_rot6d": np.zeros(6, np.float32),
                "demo.time_to_subgoal": np.float32(0), "demo.subgoal_phase": np.int64(0),
                "demo.subgoal_complete": np.float32(0), "demo.memory": np.zeros(mem_dim, np.float32),
@@ -140,6 +140,7 @@ class DemoTargets:
             out["demo.horizon_valid"][i] = float(t + k <= n - 1)
         out["demo.rot_valid"] = np.float32(self.has_rotation)
         out["demo.progress"] = np.float32(t / max(n - 1, 1))
+        out["demo.phase"] = np.int64(min(int(d["phase"][t]), self.num_phases - 1))
         kf = int(d["keys"][np.searchsorted(d["keys"], t, side="right")]) if t < d["keys"][-1] else n - 1
         out["demo.subgoal_pos"] = d["pos"][kf] - d["pos"][t]
         out["demo.subgoal_rot6d"] = d["rot6"][kf]

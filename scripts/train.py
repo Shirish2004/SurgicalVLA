@@ -139,6 +139,24 @@ def build_aux_targets(cfg: dict, config, repo_id: str, tokenizer=None):
     return reader
 
 
+def build_demo_targets(cfg: dict, config, repo_id: str, dataset, root: str | None):
+    """Targets from the raw demonstrations (state, actions) for the planner and orientation losses."""
+    if not getattr(config, "uses_planner", False):
+        return None
+    import re
+
+    from surgicalvla.pseudolabels.demo_targets import DemoTargets, ProprioLayout, load_trajectories
+
+    data_root = root or getattr(dataset, "root", None)
+    if data_root is None or not list(Path(data_root).glob("data/**/*.parquet")):
+        from huggingface_hub import snapshot_download
+
+        data_root = snapshot_download(repo_id, repo_type="dataset", allow_patterns=["data/*", "data/**/*", "meta/*"])
+    cache_dir = Path((cfg.get("aux") or {}).get("sidecar_root") or "pseudolabels") / ".demo" / re.sub(r"[^A-Za-z0-9._-]+", "__", repo_id)
+    return DemoTargets(load_trajectories(data_root, cache_dir), ProprioLayout.from_config(config),
+                       list(config.anticipation_horizons), config.num_phases, config.chunk_size)
+
+
 def build_label_viz(cfg: dict, config, repo_id: str, camera_map: dict | None):
     """Sidecar reader for drawing pseudo-labels on logged frames, and the policy camera they belong to.
 
@@ -325,6 +343,8 @@ def main():
                                                                     "config_hash": aux_targets.manifest.get("config_hash")}}},
         label_image_key=label_image_key,
         aux_targets=aux_targets,
+        demo_targets=build_demo_targets(cfg, config, args.repo_id, dataset, root),
+        grad_warn_evals=int(log_cfg.get("grad_warn_evals", 3)),
     )
     trainer.fit()
 

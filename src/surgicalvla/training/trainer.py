@@ -151,7 +151,12 @@ class Trainer:
         grad_diag_every: int = 0,
         run_info: dict | None = None,
         keep_last: int | None = None,
+        demo_targets=None,
+        grad_warn_evals: int = 3,
     ):
+        self.demo_targets = demo_targets  # surgicalvla.pseudolabels.demo_targets.DemoTargets or None
+        self.grad_warn_evals = int(grad_warn_evals)
+        self._neg_cos: dict[str, int] = {}
         self.grad_accum = grad_accum
         self.keep_last = keep_last  # keep only the newest N checkpoints (None: all); the final one is never deleted
         self.policy = policy.to(device)
@@ -208,6 +213,8 @@ class Trainer:
         self.preprocessor, self.postprocessor = make_smolvla_pre_post_processors(
             policy.config, dataset_stats
         )
+        if hasattr(policy, "set_proprio_stats") and not resume_from:
+            policy.set_proprio_stats(dataset_stats)
         if resume_from:
             self._load_state(resume_from)
 
@@ -227,6 +234,8 @@ class Trainer:
             t = time.perf_counter()
             batch.update(self.aux_targets.for_batch(raw["episode_index"], raw["frame_index"]))
             self._cache_s += time.perf_counter() - t
+        if self.demo_targets is not None and "episode_index" in raw and "frame_index" in raw:
+            batch.update(self.demo_targets.for_batch(raw["episode_index"], raw["frame_index"]))
         return self._to_device(batch)
 
     def _cycle(self):
@@ -491,6 +500,17 @@ class Trainer:
             ):
                 if k in ld:
                     stats[k] = stats.get(k, 0.0) + float(ld[k]) * bsz
+            for k, v in ld.items():
+                if k.startswith(("antic_", "subgoal_", "ind_", "orient_", "fm_rot", "fm_trans", "fm_dim/", "moe_diversity")):
+                    stats[k] = stats.get(k, 0.0) + float(v) * bsz
+            if getattr(cfg, "uses_planner", False) and getattr(cfg, "planner_ablation", "none") == "none":
+                cfg.planner_ablation = "zero"
+                try:
+                    with self._amp():
+                        _, lz = pol.forward(batch, noise=noise, time=time)
+                finally:
+                    cfg.planner_ablation = "none"
+                stats["planner_zero_gain"] = stats.get("planner_zero_gain", 0.0) + (float(lz["fm_loss"]) - float(ld["fm_loss"])) * bsz
             count += bsz
             if hasattr(pol, "reset"):
                 pol.reset()
@@ -580,6 +600,7 @@ class Trainer:
                     ga, gb = grads[a].float(), grads[b].float()
                     denom = float(ga.norm() * gb.norm())
                     out[f"grad/cos/{a}__{b}"] = float(ga @ gb) / denom if denom > 0 else 0.0
+            out.update(self._conflict_warnings(out))
             self._safe_log_scalars(out, step)
         except Exception:
             import traceback
@@ -588,6 +609,20 @@ class Trainer:
         finally:
             self.policy.loss_terms = {}
             self.optimizer.zero_grad(set_to_none=True)
+
+    def _conflict_warnings(self, cosines: dict) -> dict:
+        """Flag a loss whose gradient opposes the flow loss for more than ``grad_warn_evals`` diagnostics in a row."""
+        out = {}
+        for key, cos in cosines.items():
+            if not key.startswith("grad/cos/") or "fm_loss" not in key:
+                continue
+            other = key.removeprefix("grad/cos/").replace("fm_loss__", "").replace("__fm_loss", "")
+            self._neg_cos[other] = self._neg_cos.get(other, 0) + 1 if cos < 0 else 0
+            flagged = self._neg_cos[other] > self.grad_warn_evals
+            out[f"grad/warn/{other}"] = float(flagged)
+            if flagged and self._neg_cos[other] == self.grad_warn_evals + 1:
+                warnings.warn(f"{other}: gradient opposes fm_loss for {self._neg_cos[other]} diagnostics in a row", stacklevel=2)
+        return out
 
     def _log_pseudolabels(self, sub: dict, step: int, n: int):
         """Frames of the current batch with their SAM 3 / TAPNext++ / depth / phase pseudo-labels."""

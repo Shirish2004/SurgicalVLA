@@ -58,3 +58,21 @@ def test_trajectories_load_from_parquet_and_are_cached(tmp_path):
     got = load_trajectories(tmp_path, tmp_path / "cache")
     assert np.allclose(got[7][0], s) and list((tmp_path / "cache").glob("demo-*.npz"))
     assert np.allclose(load_trajectories(tmp_path, tmp_path / "cache")[7][1], a)
+
+
+def test_train_builds_demo_targets_only_for_the_planner(tmp_path):
+    pa = pytest.importorskip("pyarrow")
+    import pyarrow.parquet as pq
+
+    from scripts.train import build_demo_targets
+    from surgicalvla.modules.configuration_smolvla_moe import SmolVLAMoEConfig
+
+    (tmp_path / "data").mkdir()
+    s, a = _episode(20)
+    pq.write_table(pa.table({"episode_index": [0] * 20, "frame_index": list(range(20)), "observation.state": s.tolist(),
+                             "action": a.tolist()}), tmp_path / "data" / "f.parquet")
+    cfg = {"aux": {"sidecar_root": str(tmp_path / "pl")}}
+    assert build_demo_targets(cfg, SmolVLAMoEConfig(), "x/y", None, str(tmp_path)) is None
+    conf = SmolVLAMoEConfig(anticipation=True, proprio_pos_slice=[0, 3], proprio_rot_slice=[3, 6], proprio_rot_format="axis_angle")
+    dt = build_demo_targets(cfg, conf, "x/y", None, str(tmp_path))
+    assert dt.has_rotation and dt.frame_targets(0, 0)["demo.valid"] == 1

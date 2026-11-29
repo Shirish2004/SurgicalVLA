@@ -77,3 +77,19 @@ def test_train_loader_keeps_workers_and_follows_the_sampler():
 
     first = lambda dl: [b[0].tolist() for b in islice(dl, 5)]  # noqa: E731  (the sampler is endless)
     assert first(loader) == first(serial)
+
+
+def test_gradient_conflict_warning_fires_after_consecutive_negative_cosines():
+    import warnings as w
+
+    from surgicalvla.training.trainer import Trainer
+
+    t = Trainer.__new__(Trainer)
+    t.grad_warn_evals, t._neg_cos = 2, {}
+    key = "grad/cos/fm_loss__antic_pos_loss"
+    flags = []
+    with w.catch_warnings(record=True) as caught:
+        w.simplefilter("always")
+        for cos in (-0.1, -0.2, -0.3, 0.1):
+            flags.append(t._conflict_warnings({key: cos})["grad/warn/antic_pos_loss"])
+    assert flags == [0.0, 0.0, 1.0, 0.0] and len(caught) == 1

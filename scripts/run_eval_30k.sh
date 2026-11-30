@@ -39,5 +39,6 @@ for spec in obj_zero:object_token_ablation=zero obj_shuffle:object_token_ablatio
             moe_random:moe_routing_ablation=random; do
     S=$PROBE_SEEDS SVLA_EVAL_INSTRUMENT=0 ev "probe ${spec%%:*}" $FULL $OUT/probes/${spec%%:*} --policy-arg "${spec#*:}"
 done
-python3 paper/make_main_numbers.py
+python3 paper/make_main_numbers.py && pixi run -e dev python paper/fig_per_task.py
+(cd paper && latexmk -pdf -outdir=build_main main.tex > /dev/null 2>&1) || note "⚠️ main.tex did not build"
 note "🏁 30k evaluation finished"

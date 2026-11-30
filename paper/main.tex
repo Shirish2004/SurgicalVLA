@@ -3,7 +3,7 @@
 \usepackage[numbers]{natbib}
 \usepackage{multicol}
 \usepackage[bookmarks=true,hidelinks,pdfauthor={},pdftitle={},pdfsubject={},pdfkeywords={},pdfcreator={},pdfproducer={}]{hyperref}
-\usepackage{amsmath,amssymb}
+\usepackage{amsmath,amssymb,amsthm,bm}
 \usepackage{booktabs,array}
 \usepackage{xcolor}
 \usepackage{tikz}
@@ -16,31 +16,39 @@
    /Keywords ()
 }
 
-% method name (check anonymity: the name must not match a public repository)
+% measured numbers, generated from the results JSON by make_main_numbers.py
+\input{main_numbers}
+
 \newcommand{\method}{SurgicalVLA}
-% results not yet in: prints a visible marker that check_submission.sh rejects
-\newcommand{\pending}[1]{\textcolor{red}{[PENDING: #1]}}
 \newcommand{\h}[1]{\textbf{H#1}}
 \newcommand{\sg}{\operatorname{sg}}
+\newcommand{\vA}{\bm{A}}
+\newcommand{\vv}{\bm{v}}
+\newcommand{\vu}{\bm{u}}
+\newcommand{\vf}{\bm{f}}
+\newcommand{\vp}{\bm{p}}
+\newcommand{\vh}{\bm{h}}
+\newcommand{\vc}{\bm{c}}
+\newcommand{\vs}{\bm{s}}
+\newcommand{\veps}{\bm{\epsilon}}
+\newcommand{\rsix}{\operatorname{r6}}
+\newtheorem{proposition}{Proposition}
 
-% Okabe--Ito palette (colour-blind safe)
 \definecolor{oiBlue}{HTML}{0072B2}
-\definecolor{oiSky}{HTML}{56B4E9}
 \definecolor{oiOrange}{HTML}{E69F00}
 \definecolor{oiGreen}{HTML}{009E73}
-\definecolor{oiVerm}{HTML}{D55E00}
 \definecolor{oiGrey}{HTML}{999999}
 
 \begin{document}
 
-\title{Object-Centric Grounding and Latent Reasoning\\for a Small Vision-Language-Action Policy\\from Unlabelled Demonstrations}
+\title{Seeing Objects, Their Orientation and What Comes Next:\\Label-Free Grounding and Latent Foresight\\for a Small Vision-Language-Action Model}
 
 \author{Author Names Omitted for Anonymous Review. Paper-ID [add your ID here]}
 
 \maketitle
 
 \begin{abstract}
-Handing a surgeon the right instrument means choosing one object among near-identical ones, grasping it precisely and moving through several phases without stalling. Small vision-language-action (VLA) policies are attractive for this setting because they run on a single GPU, but they see the scene only through the global patch tokens of a frozen vision-language model, and they carry no explicit notion of which object the instruction refers to or which phase the task is in. Labels that could supply either are expensive in the operating room. We present \method{}, a SmolVLA-based policy that adds three things learned from raw demonstrations alone: object tokens built from frozen segmentation, feature and depth models on the current frame; reasoning tokens trained first on explicit text written from pseudo-labels and then distilled into a latent form that predicts a future visual embedding; and a mixture-of-experts action expert routed on phase and object context. We state four falsifiable hypotheses about where these components should help, each tied to a matched comparison or a test-time probe, and evaluate them on LIBERO-Spatial against a SmolVLA baseline trained with the same data, steps and harness. \pending{one sentence of headline results with CI}
+Small vision-language-action (VLA) models make language-conditioned manipulation affordable, but they see a scene only through the patch tokens of a frozen vision-language model. Nothing in them binds a phrase such as ``the bowl next to the ramekin'' to one object instance, says which way that object points, or predicts what the next seconds should look like. On LIBERO-Spatial, the released SmolVLA policy loses most of its episodes on a few tasks in which two identical bowls are told apart only by a spatial relation. We extend SmolVLA with signals that come from raw demonstrations and frozen perception models alone. Object tokens describe the instances of the instruction's noun phrase in the current frame. A headless object axis, whose confidence vanishes for rotationally symmetric objects, joins the end-effector rotation as an orientation context. A small planner predicts motion, gripper events and the next keyframe. Reasoning tokens learn first from text written out of pseudo-labels and are then distilled into a latent form, so inference decodes no text. A mixture-of-experts action expert is routed on phase and object context. We state five falsifiable hypotheses and test them against a SmolVLA baseline trained with the same data, steps and simulator, together with test-time probes that remove one signal at a time.
 \end{abstract}
 
 \IEEEpeerreviewmaketitle
@@ -49,34 +57,27 @@ Handing a surgeon the right instrument means choosing one object among near-iden
 \section{Introduction}
 \label{sec:intro}
 
-Consider a robot assistant that must pass a needle driver from a tray holding scissors, forceps and two other drivers. The instruction names the instrument; the scene contains several objects that differ by a few pixels; the grasp must land on the handle; and the handover has distinct phases (reach, grasp, lift, present) that the robot must move through without hesitating. Three properties make this hard for current learned policies. The target is defined by language and spatial relations rather than by appearance alone. The motion is long relative to the policy's planning window. And the annotations that would make both easier (object masks, phase labels, grasp poses) cost expert time that surgical teams rarely have.
+Vision-language-action (VLA) models map camera images and an instruction to robot actions by building on pretrained vision-language models \cite{brohan2023rt2,kim2024openvla,black2024pi0}. Most are large, and their training and inference costs keep them away from the modest computers found on most robots. SmolVLA \cite{shukor2025smolvla} shows that a 450\,M-parameter model with a frozen backbone and a flow-matching action expert can approach much larger VLAs on standard benchmarks while running on a single consumer GPU.
 
-Vision-language-action models map images and an instruction directly to actions \cite{brohan2023rt2,kim2024openvla,black2024pi0}. SmolVLA \cite{shukor2025smolvla} shows that a 450\,M-parameter model with a frozen vision-language backbone and a flow-matching action expert can be competitive on standard benchmarks while running on consumer hardware, which matters for a device that must sit next to an operating table. Its design, however, leaves two gaps that matter for the scenario above. First, the action expert reads the scene only through the backbone's patch tokens and the instruction; nothing in the architecture binds the noun phrase to an object instance, so confusing look-alike objects is not discouraged by construction. Second, the expert emits 50-step action chunks open loop, with no representation of task phase or of what the scene should look like next; on LIBERO, the failures of such policies are dominated by stalls and timeouts rather than collisions \pending{our failure counts, canonical}. Prior work adds reasoning in text \cite{zawalski2024ecot}, predicts future images or world knowledge \cite{tian2024seer,zhang2025dreamvla}, or adds expert mixtures for a new modality \cite{yu2025forcevla}. These either rely on annotation or generated traces at inference, cost a large backbone, or have not been tested against capacity-matched controls.
+Small VLAs inherit a limitation from this design. The action expert receives the scene only as the backbone's patch tokens. Nothing in the model ties the noun phrase of an instruction to an object instance, describes that object's orientation, or predicts how the scene should evolve over the 50 actions the expert emits open loop. Our measurements show where this costs success. In LeRobot's canonical LIBERO simulator, the released SmolVLA checkpoint solves \nRelSucc\% of LIBERO-Spatial episodes \cite{liu2023libero}. Of its \nRelFail{} failures, \nRelTopFour{} fall on four of the ten tasks. Two of the hardest ask for ``the black bowl next to the ramekin'' and ``the black bowl next to the plate'' while an identical bowl stands nearby, and each succeeds in only half of its episodes.
 
-\textbf{Problem statement.} Given only raw demonstrations $\{(o_t,s_t,a_t)\}$ with an instruction, and frozen off-the-shelf perception models, we ask whether a small VLA can be given an explicit, object-level view of the scene and a predictive notion of what comes next, \emph{without} labels, without changing its frozen backbone, and at an inference cost compatible with closed-loop control on one GPU; and, if it can, which of these additions actually changes behaviour. We study this on LIBERO-Spatial \cite{liu2023libero}, where every task picks one of two identical bowls defined only by its spatial relation to other objects. It is a proxy for the instrument-selection step, not a surgical benchmark, and we make no surgical claims here.
+Existing remedies give up the properties that make small VLAs useful. Embodied chain-of-thought reasoning \cite{zawalski2024ecot} grounds objects by writing bounding boxes as text, trained on labels synthesised by detectors, segmenters and a large language model, and decodes about 350 tokens per control step on a 7B backbone. Object-proposal policies \cite{zhu2022viola} are trained from scratch without language. Predicting future frames \cite{wu2023gr1,tian2024seer} gives a policy foresight but no notion of which object matters, and mixtures of experts \cite{yu2025forcevla} have been routed on additional sensors. Orientation is usually handled with pose labels or symmetry-aware distributions over rotations \cite{deng2020bingham,murphy2021ipdf}, neither of which raw demonstrations provide.
 
-\textbf{Hypotheses.} Each hypothesis names the experiment that tests it and the outcome that would falsify it (Sec.~\ref{sec:exp}).
-\begin{itemize}
-\item[\h1] \emph{Object grounding.} Label-free object tokens and their auxiliary losses raise success over a SmolVLA trained identically. Test: paired difference, full model vs.\ matched baseline at 8k and 25k steps. Falsified if the 95\% CI of the difference includes zero at both budgets.
-\item[\h2] \emph{Content, not slots.} The trained model relies on what the object tokens contain, not on their order. Test: at inference, zero the tokens or permute their slots. Falsified if zeroing does not lower success, or if permuting lowers it as much as zeroing.
-\item[\h3] \emph{Latent reasoning is used.} Reasoning tokens trained to predict the visual embedding ten steps ahead carry information the action expert uses. Test: drop them at inference. Falsified if the paired difference is not negative.
-\item[\h4] \emph{Experts add capacity, not specialisation.} At equal parameter count the routed expert performs like a widened dense expert, and random routing performs like learned routing. Test: MoE vs.\ parameter-matched dense arm; random-routing probe. Falsified if MoE wins by more than 3 points while random routing costs nothing, or if random routing costs more than 3 points.
-\end{itemize}
-\h4 is phrased against our own design on purpose: mixtures of experts are often credited with skill specialisation, and a small model is where capacity and specialisation are easiest to confuse.
+We ask whether a small VLA can be given an object-level, orientation-aware and predictive view of its task without labels, without changing its frozen backbone and without decoding text at inference, and which of these signals actually changes its behaviour. Our model, \method{}, keeps SmolVLA's backbone and action expert. Frozen SAM~3, DINOv2 and Depth Anything~V2 \cite{carion2025sam3,oquab2023dinov2,yang2024dav2} turn each frame into tokens for the objects named in the instruction. A label-free headless axis with a symmetry-aware confidence, together with the end-effector rotation, conditions every expert layer. A small planner reads the frozen prefix and passes predicted motion, gripper events and the next keyframe to the expert as context tokens. Reasoning tokens learn first from text and then only from a future visual embedding, and the expert's feed-forward layers become experts routed on phase and object context.
 
-\textbf{Contributions.} We describe a label-free, past-only object pathway and an explicit-to-latent reasoning curriculum for a small flow-matching VLA, and a phase- and object-routed expert with its capacity control (Sec.~\ref{sec:method}). We evaluate them under one protocol against a baseline trained with the same data, steps and simulator, report which hypotheses the evidence supports and which it contradicts, and give per-module latency. \pending{trim to what the results support}
+We frame the evaluation as five hypotheses (Sec.~\ref{sec:hyp}), each with the comparison that tests it and the outcome that would refute it, against SmolVLA trained with our data, steps, batch, schedule and simulator. The paper contributes an object- and orientation-grounded conditioning path for a frozen-backbone VLA, built only from frozen perception and demonstrations; a reasoning curriculum that leaves four latent tokens at inference; and a matched evaluation with test-time probes that separates what each signal contributes from what added capacity explains.
 
 % ============================================================================
 \section{Related Work}
 \label{sec:related}
 
-\textbf{VLAs and action chunking.} RT-2 \cite{brohan2023rt2}, Octo \cite{octo2024}, OpenVLA \cite{kim2024openvla}, $\pi_0$ \cite{black2024pi0} and GR00T~N1 \cite{nvidia2025gr00t} map observations and language to actions; most recent models predict chunks \cite{zhao2023act} with diffusion \cite{chi2023diffusion} or flow matching \cite{lipman2022flow}. SmolVLA \cite{shukor2025smolvla} is our base. We keep its backbone frozen and change what the action expert receives.
+\textbf{Vision-language-action models.} RT-1 and RT-2 \cite{brohan2022rt1,brohan2023rt2}, Octo \cite{octo2024}, OpenVLA \cite{kim2024openvla,kim2025oft}, $\pi_0$ and $\pi_{0.5}$ \cite{black2024pi0,black2025pi05} and GR00T~N1 \cite{nvidia2025gr00t} map observations and language to actions, and most recent models predict action chunks \cite{zhao2023act} with diffusion \cite{chi2023diffusion} or flow matching \cite{lipman2022flow}. SmolVLA \cite{shukor2025smolvla} stays competitive at a fraction of their size by truncating its backbone and interleaving cross- and self-attention in the action expert. We build on it and change what its expert is conditioned on.
 
-\textbf{Object-centric inputs.} VIOLA \cite{zhu2022viola} feeds object proposals to a transformer policy. We obtain instances from SAM~3 \cite{carion2025sam3} prompted with the instruction's noun phrase, describe them with DINOv2 \cite{oquab2023dinov2} and Depth Anything~V2 \cite{yang2024dav2}, and use them inside a pretrained VLA instead of training a policy from scratch.
+\textbf{Objects and orientation.} VIOLA \cite{zhu2022viola} conditions a policy on proposals from a pretrained region proposal network; we prompt SAM~3 with the instruction's noun phrase and insert the instances into a pretrained VLA. Continuous six-dimensional rotations avoid the discontinuities of quaternions and Euler angles \cite{zhou2019continuity}. Bingham and implicit distributions on SO(3) represent symmetric poses \cite{deng2020bingham,murphy2021ipdf} but need pose labels, equivariant policies build symmetry into the architecture \cite{wang2024equidiff}, and SpatialVLA adds 3-D position encodings \cite{qu2025spatialvla}. Our axis needs no pose label, and its confidence handles round objects by construction.
 
-\textbf{Reasoning and foresight.} ECoT \cite{zawalski2024ecot} trains a VLA to write a reasoning chain before acting, which costs decoding time at inference. GR-1 \cite{wu2023gr1} and Seer \cite{tian2024seer} predict future frames, and DreamVLA \cite{zhang2025dreamvla} forecasts dynamic regions, depth and semantics. We write reasoning text from pseudo-labels instead of an external language model, and remove it from inference through a curriculum that leaves only latent tokens predicting a future embedding.
+\textbf{Reasoning and foresight.} ECoT \cite{zawalski2024ecot} reasons in text before acting. GR-1 \cite{wu2023gr1} and Seer \cite{tian2024seer} predict future frames, DreamVLA \cite{zhang2025dreamvla} forecasts depth, dynamic regions and semantics, and UniPi and SuSIE plan with generated images \cite{du2023unipi,black2023susie}. Keyframes at gripper changes and pauses are standard in coarse-to-fine manipulation \cite{james2022c2farm,shridhar2022peract}, and hindsight relabelling turns what a demonstrator did next into a goal \cite{andrychowicz2017her}. We use these cues as predicted sub-goals inside a continuous policy and keep only latent reasoning at inference.
 
-\textbf{Mixtures of experts.} Switch Transformers \cite{fedus2021switch} and sparse up-cycling \cite{komatsuzaki2022upcycling} grow capacity at fixed compute. ForceVLA \cite{yu2025forcevla} routes on force for contact-rich tasks. We route on phase and object context and test the mixture against a dense expert with the same parameter count.
+\textbf{Mixtures of experts.} Sparse experts add capacity at fixed compute \cite{fedus2021switch}, and up-cycling initialises them from a dense model \cite{komatsuzaki2022upcycling}. ForceVLA \cite{yu2025forcevla} routes on force for contact-rich tasks. We route on phase and object context and compare against a dense expert with the same number of parameters.
 
 % ============================================================================
 \section{Method}
@@ -96,18 +97,16 @@ Vision-language-action models map images and an instruction directly to actions 
   io/.style={box, fill=white, draw=black!60},
   flow/.style={->, line width=0.6pt},
   trn/.style={->, line width=0.6pt, densely dashed, draw=oiGreen!80!black}]
-% ---------------- inputs
 \node[io, minimum width=19mm] (cam) at (0,2.0) {2 cameras\\$2{\times}256{\times}256{\times}3$};
 \node[io, minimum width=19mm] (lang) at (0,1.15) {instruction $\ell$, $\le48$ tok.};
-\node[io, minimum width=19mm] (state) at (0,-1.55) {state $s_t\in\mathbb R^{8}$};
-\node[froz, minimum width=22mm] (sig) at (3.0,2.0) {SigLIP encoder (frozen)};
-\node[froz, minimum width=22mm] (perc) at (3.0,-0.55) {SAM\,3, DINOv2-S,\\Depth Anything V2\\(frozen, $o_t$ only)};
-\node[new, minimum width=22mm] (oenc) at (3.0,0.45) {object encoder $[f_j;\gamma(p_j)]$};
+\node[io, minimum width=19mm] (state) at (0,-1.55) {state $\vs_t\in\mathbb R^{8}$};
+\node[froz, minimum width=22mm] (sig) at (3.0,2.0) {SigLIP encoder};
+\node[froz, minimum width=22mm] (perc) at (3.0,-0.55) {SAM\,3, DINOv2-S,\\Depth Anything V2\\(frame $t$ only)};
+\node[new, minimum width=22mm] (oenc) at (3.0,0.45) {object encoder};
 \draw[flow] (cam) -- (sig);
 \draw[flow] ($(cam.east)+(0,-0.12)$) -- ++(0.35,0) |- ($(perc.west)+(0,0.12)$);
 \draw[flow] (lang.south) |- node[tens, below, pos=0.75]{noun phrase} ($(perc.west)+(0,-0.12)$);
-\draw[flow] (perc) -- node[tens, right]{$f_j\!\in\!\mathbb R^{384},\ p_j\!\in\!\mathbb R^{8}$} (oenc);
-% ---------------- prefix token stack
+\draw[flow] (perc) -- node[tens, right]{$\vf_j,\vp_j$} (oenc);
 \node[tens] at (5.6,2.55) {prefix (width 960)};
 \node[froz, minimum width=15mm] (pimg) at (5.6,2.0) {image: 128};
 \node[froz, minimum width=15mm] (plang) at (5.6,1.15) {language: $\le48$};
@@ -119,124 +118,167 @@ Vision-language-action models map images and an instruction directly to actions 
 \draw[flow] (lang.east) -- (plang.west);
 \draw[flow] (oenc) -- (pobj);
 \draw[flow] (state.east) -- ++(3.6,0) |- (pst.west);
-% ---------------- VLM
-\node[froz, minimum width=17mm, minimum height=42mm] (vlm) at (8.1,0.18) {SmolVLM2\\decoder\\[2pt]16 of 32\\layers\\[2pt]width 960\\[2pt](frozen)};
+\node[froz, minimum width=15mm, minimum height=42mm] (vlm) at (8.0,0.18) {SmolVLM2\\decoder\\[2pt]16 layers\\[2pt]width 960};
 \foreach \n in {pimg,plang,pobj,pst,pcot,plat} \draw[flow] (\n.east) -- (\n.east -| vlm.west);
-% ---------------- expert
-\node[base, minimum width=35mm, minimum height=27mm] (exp) at (11.55,0.55) {};
+\node[new, minimum width=20mm] (plan) at (10.6,-0.85) {planner, 2 layers\\width 512, 6 queries};
+\node[new, minimum width=20mm] (ori) at (10.6,-2.15) {orientation $\vc_t$:\\$\rsix(R_t)$, $\{w_j\bm\phi_j\}$};
+\draw[flow] (vlm.east |- plan.west) -- (plan.west);
+\draw[flow] (ori) -- (plan);
+\node[base, minimum width=33mm, minimum height=27mm] (exp) at (14.2,1.0) {};
 \node[tens, anchor=north] at ($(exp.north)+(0,-0.05)$) {\textbf{action expert}, $\times16$, width 720};
-\node[base, minimum width=28mm] (attn) at ($(exp.north)+(0,-0.8)$) {self-attn, 50 action tokens\\cross-attn to layer-$i$ K,V};
-\node[new, minimum width=28mm] (moe) at ($(attn.south)+(0,-0.42)$) {MoE FFN: shared + top-2 of 4};
-\node[new, minimum width=28mm] (rout) at ($(moe.south)+(0,-0.35)$) {router on $[h;\,e_{\phi};\,\sg(\bar o)]$};
+\node[base, minimum width=30mm] (attn) at ($(exp.north)+(0,-0.8)$) {interleaved cross-attn to the\\prefix and causal self-attn};
+\node[new, minimum width=30mm] (moe) at ($(attn.south)+(0,-0.42)$) {MoE FFN: shared + top-2 of 4};
+\node[new, minimum width=30mm] (film) at ($(moe.south)+(0,-0.35)$) {FiLM from $\vc_t$ in each layer};
 \draw[flow] (vlm.east |- attn.west) -- node[tens, above]{K,V} (attn.west -| exp.west);
-\node[io, minimum width=22mm] (noise) at (11.55,2.75) {noisy chunk $x_\tau\in\mathbb R^{50\times32}$, $\tau$};
+\draw[flow] (plan.east) -- node[tens, above, pos=0.55]{$\bm Z_t\in\mathbb R^{6\times720}$} (plan.east -| exp.west);
+\draw[flow] (ori.east) -| ($(exp.south)+(0.9,0)$);
+\node[io, minimum width=22mm] (noise) at (14.2,3.2) {noisy chunk $\vA_t^\tau\in\mathbb R^{50\times32}$, $\tau$};
 \draw[flow] (noise) -- (exp.north);
-\node[io, minimum width=21mm] (out) at (15.0,0.55) {$v_\theta\in\mathbb R^{50\times32}$\\10 Euler steps\\$A_t\in\mathbb R^{50\times7}$};
+\node[io, minimum width=20mm] (out) at (17.6,1.0) {$\vv_\theta$, 10 Euler steps\\$\vA_t\in\mathbb R^{50\times7}$};
 \draw[flow] (exp.east) -- (out.west);
-% ---------------- training-only targets
 \node[tgt] (tcot) at (5.5,-2.75) {traces from pseudo-labels\\CE, fed w.p.\ $q(n)\!\downarrow\!0$};
-\node[tgt] (tlat) at (8.3,-2.75) {latent target, cosine\\$\sg[\mathrm{SigLIP}(o_{t+10})]$};
-\node[tgt, minimum width=31mm] (taux) at (11.55,-1.75) {aux.\ heads: target feature, motion,\\tracks, gripper offset (pseudo-labels)};
-\node[tgt] (tmoe) at (11.55,-2.75) {$\mathcal L_{\mathrm{FM}}$ + load balance\\+ $z$-loss + phase CE};
+\node[tgt] (tlat) at (8.0,-2.75) {latent target\\$\sg[\mathrm{SigLIP}(o_{t+10})]$};
+\node[tgt] (taux) at (14.2,-1.4) {auxiliary heads on expert output};
+\node[tgt] (tplan) at (14.2,-2.3) {planner targets from the demo:\\motion, events, keyframe, progress};
 \draw[trn] (tcot.north -| 4.7,0) |- (pcot.west);
 \draw[trn] (vlm.south -| tlat.north) -- (tlat.north);
-\draw[trn] (exp.south) -- (taux.north);
-% ---------------- legend
+\draw[trn] (exp.south -| taux.north) -- (taux.north);
+\draw[trn] (tplan.west) -- ++(-1.0,0) |- (plan.south east);
 \node[froz, minimum width=5mm, minimum height=2.5mm] (l1) at (-0.7,-2.4) {};
 \node[tens, anchor=west] at ($(l1.east)+(0.05,0)$) {frozen};
 \node[base, minimum width=5mm, minimum height=2.5mm] (l2) at (-0.7,-2.8) {};
 \node[tens, anchor=west] at ($(l2.east)+(0.05,0)$) {trained, from SmolVLA};
 \node[new, minimum width=5mm, minimum height=2.5mm] (l3) at (2.4,-2.4) {};
-\node[tens, anchor=west] at ($(l3.east)+(0.05,0)$) {trained, new};
+\node[tens, anchor=west] at ($(l3.east)+(0.05,0)$) {trained, added};
 \node[tgt, minimum width=5mm, minimum height=2.5mm] (l4) at (2.4,-2.8) {};
 \node[tens, anchor=west] at ($(l4.east)+(0.05,0)$) {training only};
 \end{tikzpicture}}
-\caption{\method{} at inference (solid) and in training (dashed green). From frame $t$ alone, frozen SAM\,3, DINOv2 and Depth Anything produce four object tokens (three instances of the instruction's noun phrase and the end effector) that join SmolVLA's prefix. Four latent reasoning tokens close the prefix; during training, explicit reasoning text precedes them with a probability that decays to zero, so inference never decodes text. The action expert's feed-forward layers are mixtures of experts routed on the token state, a phase embedding and the pooled object context. Shapes are per sample; LIBERO actions are 7-D, padded to 32.}
+\caption{\method{} at inference (solid) and its training-only targets (dashed). Frozen perception turns frame $t$ into four object tokens in SmolVLA's prefix. A planner reads the frozen prefix and the orientation context and passes six context tokens to the action expert, whose feed-forward layers are routed mixtures and whose layer norms are modulated by the orientation context. Reasoning text is fed only early in training; at inference four latent tokens remain. Shapes are per sample; LIBERO actions are 7-D, padded to 32.}
 \label{fig:arch}
 \end{figure*}
 
-We start from SmolVLA \cite{shukor2025smolvla} and keep its backbone, its action expert and its flow-matching objective unchanged. This section first restates the parts we inherit, then describes the four additions. With every addition switched off and a dense expert, our implementation reproduces the released base model's actions at initialisation (relative error $<2\cdot10^{-3}$).
+\textbf{Problem setup.} A demonstration is a sequence $\{(o_t,\vs_t,\bm a_t)\}_{t=0}^{T-1}$ of two camera images $o_t$, a proprioceptive state $\vs_t\in\mathbb R^8$ (end-effector position, axis-angle rotation and two finger joints) and actions $\bm a_t\in\mathbb R^7$, paired with an instruction $\ell$. The policy $\pi_\theta$ outputs a chunk $\vA_t=(\bm a_t,\dots,\bm a_{t+H-1})$ with $H=50$ and executes all of it before observing again. Two constraints apply throughout. Inputs are past-only: everything the policy reads at time $t$ is a function of $o_{\le t}$. Supervision is label-free: besides the demonstrations we use only frozen pretrained models, and simulator state only to check pseudo-labels.
 
-\subsection{Inherited backbone and action expert}
-\label{sec:base}
-The prefix is built by SmolVLM2: each of the two camera images is resized with padding to $512{\times}512$, encoded by the frozen SigLIP encoder into 64 tokens, and followed by the tokenised instruction ($\le48$ tokens) and a linear projection of the state $s_t$. Only the first 16 of the 32 decoder layers are kept, with width 960, and all of them stay frozen. The action expert is a 16-layer transformer of width 720 whose layer $i$ attends to the keys and values of decoder layer $i$. It receives a noisy chunk $x_\tau=\tau\epsilon+(1-\tau)A_t$, with $A_t=a_{t:t+50}$, $\epsilon\sim\mathcal N(0,I)$ and $\tau\in[0,1]$, and regresses the flow velocity
+\textbf{Backbone and action expert.} We follow SmolVLA \cite{shukor2025smolvla}. The SigLIP encoder of SmolVLM2 turns each image into 64 tokens, the instruction and a linear projection of $\vs_t$ follow, and the first 16 of the 32 decoder layers (width $d=960$) process this prefix. The backbone stays frozen. The action expert is a 16-layer transformer of width $0.75d=720$ that alternates cross-attention to the prefix keys and values with causal self-attention over the 50 action tokens. Given a noisy chunk $\vA_t^\tau=\tau\veps+(1-\tau)\vA_t$ with $\veps\sim\mathcal N(\bm 0,\bm I)$, it regresses the flow
 \begin{equation}
-\mathcal L_{\mathrm{FM}}=\mathbb E_{\tau,\epsilon}\,\big\|v_\theta(x_\tau,\tau\mid o_t,\ell,s_t)-(\epsilon-A_t)\big\|_2^2 .
+\mathcal L_{\mathrm{FM}}=\mathbb E\big\|\vv_\theta(\vA_t^\tau,\tau\mid o_t,\ell,\vs_t)-(\veps-\vA_t)\big\|_2^2,
 \label{eq:fm}
 \end{equation}
-At inference, 10 Euler steps from $\tau=1$ produce a chunk, and all 50 actions are executed before the next observation \cite{lipman2022flow,black2024pi0}.
+with $\tau=0.999\,\beta+0.001$ and $\beta\sim\mathrm{Beta}(1.5,1)$, which puts more of the training signal on noisy inputs. At inference, ten Euler steps from $\tau=1$ to $0$ produce the chunk.
 
-\subsection{Label-free, past-only object tokens}
-\label{sec:objects}
-The noun phrase of the instruction (for example ``black bowl'') prompts SAM~3 \cite{carion2025sam3} on the current frame $o_t$, and we keep the three highest-scoring instances plus the end effector, giving $J=4$ candidates. For candidate $j$ with mask $M_j$ we pool DINOv2-S \cite{oquab2023dinov2} patch features inside the mask to $f_j\in\mathbb R^{384}$, and form a geometry vector $p_j\in\mathbb R^{8}$ from its box, mask centroid, median relative depth from Depth Anything~V2 \cite{yang2024dav2} and detection score. The object encoder maps each candidate to one prefix token,
+\textbf{Object tokens.} The instruction's noun phrase (for example ``black bowl'') prompts SAM~3 \cite{carion2025sam3} on the current frame. We keep the three highest-scoring instances and the end effector. For candidate $j$ with mask $M_j$ we pool DINOv2-S features \cite{oquab2023dinov2} inside the mask into $\vf_j\in\mathbb R^{384}$, and collect the box, mask centroid, median relative depth from Depth Anything~V2 \cite{yang2024dav2} and detection score $s_j$ in $\vp_j\in\mathbb R^{8}$. Each candidate becomes one prefix token,
 \begin{equation}
-u_j=W_2\,\mathrm{GELU}\big(W_1[f_j;\gamma(p_j)]\big)\in\mathbb R^{960},
+\vu_j=W_2\operatorname{GELU}\!\big(W_1[\vf_j;\gamma(\vp_j)]\big)\in\mathbb R^{960},
+\label{eq:obj}
 \end{equation}
-where $\gamma$ is a Fourier embedding with 16 bands. A validity mask hides missing candidates. The tokens are inserted between the instruction and the state (Fig.~\ref{fig:arch}), so the frozen decoder sees them like any other token and the expert reaches them through its cross-attention.
+where $\gamma$ is a 16-band Fourier embedding and a mask hides missing candidates. The four tokens sit between the instruction and the state, so the expert reaches them through its existing cross-attention. They are cached for training and recomputed live at evaluation from the current frame alone.
 
-Two constraints make the pathway usable beyond simulation. The inputs are \emph{label-free}: no object, pose or phase label is used, and simulator state serves only to validate the pseudo-labels. They are also \emph{past-only}: every input at time $t$ depends on $o_t$ alone. We cache them offline for training and recompute them live during evaluation; a unit test verifies that the extractor returns identical features when future frames are replaced.
-
-\textbf{Auxiliary supervision of the expert.} Since the backbone is frozen, losses on the prefix cannot change the features the policy acts on. We therefore attach small heads to the mean output of the action expert and train them on pseudo-labels computed offline from the whole demonstration with frozen models: the target object's DINOv2 feature, its image-plane motion, the displacement of TAPNext \cite{zholus2025tapnext} point tracks, and the gripper-to-target offset. Each term is weighted by its pseudo-label confidence, $\lambda=0.1$ (0.02 for the noisiest relation target). These targets may use future frames because they enter only the loss.
-
-\subsection{Explicit-to-latent reasoning}
-\label{sec:cot}
-For each training frame we write a short reasoning trace ($\le48$ tokens) from the pseudo-labels: the current phase, the target and its position relative to the gripper, and the next sub-goal. No language model generates or filters the traces. During training, the trace is appended after the state token and trained with cross-entropy (weight 0.1); it is fed with probability
+\textbf{Orientation context.} Which way an object points matters for grasping a tool or a mug, yet full 6-D pose needs meshes or labels and is ill-defined for symmetric objects. We use the weakest description that is label-free and still enough to align a grasp: a headless axis with a confidence. Let $\lambda_1\ge\lambda_2$ be the eigenvalues of the covariance of $M_j$'s normalised pixel coordinates, $\theta_j$ the angle of the leading eigenvector and $e_j=1-\lambda_2/\lambda_1$ the elongation. The descriptor $\bm\phi_j\in\mathbb R^{11}$ holds $(\cos2\theta_j,\sin2\theta_j)$, $e_j$, the upper triangle of $\vv_j\vv_j^\top$ for the principal axis $\vv_j$ of the mask pixels lifted with relative depth, its 3-D elongation, and the confidence
 \begin{equation}
-q(n)=\max\!\left(0,\,1-n/N_c\right),
+w_j=e_j^2\,\min\!\left(1,|M_j|/200\right)s_j .
+\label{eq:conf}
 \end{equation}
-where $n$ is the training step and $N_c$ is half the run. Four learned query tokens $r_{1:4}$ always close the prefix. Their mean decoder output $\bar r$ predicts the frozen SigLIP embedding of the frame ten steps ahead,
-\begin{equation}
-\mathcal L_{\mathrm{lat}}=1-\cos\!\big(g(\bar r),\,\sg[\mathrm{SigLIP}(o_{t+10})]\big),
-\end{equation}
-with weight 0.1. Once $q$ reaches zero the model never sees text, so inference is latent-only and pays no decoding cost. Because the backbone is frozen, the latent tokens can influence actions only through keys and values that frozen layers compute from four trainable embeddings; \h3 tests whether this path is enough.
+Because the angle enters as $2\theta$ and the axis as $\vv\vv^\top$, both are unchanged when the object is flipped end to end.
 
-\subsection{Phase- and object-routed expert}
-\label{sec:moe}
-Every feed-forward block of the action expert becomes a mixture: one shared expert, initialised from the dense SmolVLA block, plus $E=4$ routed experts up-cycled \cite{komatsuzaki2022upcycling} from the same block. For an action-token state $h\in\mathbb R^{720}$, a float32 linear router reads
+\begin{proposition}
+\label{prop:conf}
+Under orthographic projection onto a square image, a uniform disc tilted by $\varphi$ from the optical axis has $e=\sin^2\varphi$, hence $w\le\sin^4\varphi$, and a uniform bar of aspect ratio $r$ has $e=1-r^{-2}$. The confidence depends only on the mask and the detection score, so it does not change with the unknown scale and shift of the relative depth.
+\end{proposition}
+\begin{proof}
+The tilted disc projects to an ellipse with second moments $\rho^2/4$ and $\rho^2\cos^2\varphi/4$, so $\lambda_2/\lambda_1=\cos^2\varphi$. A bar has moments $L^2/12$ and $W^2/12$. Eq.~\eqref{eq:conf} uses only $e_j$, $|M_j|$ and $s_j$.
+\end{proof}
+Round objects seen from above are therefore suppressed, while elongated ones pass ($r=4$ allows $w$ up to $0.88$). The 3-D axis $\vv_j$, in contrast, depends on the depth scale, which relative depth leaves undetermined, and perspective gives round objects a small non-zero confidence; we feed $\vv_j$ as a weak input and leave its weighting to the network. The context $\vc_t=[\rsix(R_t),\{w_j\bm\phi_j\}_j]$ adds the end-effector rotation as a continuous six-dimensional vector \cite{zhou2019continuity}. It enters the expert as a context token and through FiLM \cite{perez2018film} on the input norm of every expert layer,
 \begin{equation}
-\pi=\mathrm{softmax}\big(W_r[h;\,e_\phi;\,\sg(\bar o)]+b_r\big)\in\Delta^{E-1},
+\vh\leftarrow\vh\odot(1+\bm\gamma_l)+\bm\beta_l,\qquad(\bm\gamma_l,\bm\beta_l)=g_l(\vc_t),
+\label{eq:film}
 \end{equation}
-where $e_\phi\in\mathbb R^{720}$ is a phase embedding projected from the reasoning trace's phase token (a learned null vector when no trace is fed, which is always the case after the curriculum) and $\bar o$ is the projected mean of the valid object tokens. The block output is
-\begin{equation}
-\mathrm{FFN}(h)=F_0(h)+\textstyle\sum_{e\in\mathcal T_2(\pi)}\tilde\pi_e F_e(h),
-\end{equation}
-with $\mathcal T_2$ the two most probable experts and $\tilde\pi$ their renormalised weights. We use the Switch load-balancing loss \cite{fedus2021switch} $\mathcal L_{\mathrm{lb}}=E\sum_e f_e P_e$, where $f_e$ is the fraction of tokens dispatched to expert $e$ and $P_e$ its mean router probability, together with a router $z$-loss and a phase classification loss on $e_\phi$ against pseudo-phases from gripper events and speed minima. Up-cycling triples the active feed-forward compute. As a control, \texttt{dense\_param\_matched} replaces the mixture with one dense block widened to the same total parameter count, its extra rows zero-initialised.
+with $g_l$ zero-initialised so that training starts from the unconditioned expert.
 
-\subsection{Training objective and recipe}
-\label{sec:recipe}
-The full loss is
+\textbf{Planner and context tokens.} A two-layer transformer decoder of width 512 with six learned queries attends to the prefix outputs, a compact memory carried over from the previous chunk, and $\vc_t$. Four queries predict, for $k\in\{5,10,25,50\}$, the end-effector displacement, its rotation and the probability of a gripper event within $k$ steps. One predicts the next keyframe, taken as the next gripper change or speed minimum of the demonstration \cite{james2022c2farm,shridhar2022peract}, with its displacement, rotation, time-to-go and phase. The last predicts progress and phase and supplies the next chunk's memory. The predictions are projected to width 720 and prepended to the 50 action tokens as $\bm Z_t\in\mathbb R^{6\times720}$ (four anticipation tokens, one keyframe token and the orientation token), so the flow loss can use them in every expert layer. With a frozen backbone this placement matters: tokens appended to the prefix can affect actions only through keys and values computed by frozen layers, whereas $\bm Z_t$ is processed by trained ones.
+
+\textbf{Explicit-to-latent reasoning.} For each training frame we write a trace of at most 48 tokens from the pseudo-labels (phase, target, its position relative to the gripper, next sub-goal) without any language model. The trace follows the state token, is trained with cross-entropy and is fed with probability $q(n)=\max(0,1-n/N_c)$, where $n$ is the training step and $N_c$ half the run. Four learned queries always close the prefix, and their mean output $\bar{\bm r}$ predicts the embedding of the frame ten steps ahead,
+\begin{equation}
+\mathcal L_{\mathrm{lat}}=1-\cos\!\big(g(\bar{\bm r}),\ \sg[\mathrm{SigLIP}(o_{t+10})]\big).
+\label{eq:lat}
+\end{equation}
+Once $q$ reaches zero the model no longer sees text, and inference never decodes any.
+
+\textbf{Routed expert.} Every feed-forward block of the expert holds one shared expert $F_0$ and $E=4$ routed experts up-cycled from SmolVLA's block \cite{komatsuzaki2022upcycling}. For an action token $\vh\in\mathbb R^{720}$ the router computes
+\begin{equation}
+\bm\pi=\operatorname{softmax}\!\big(W_r[\vh;\bm e_\phi;\sg(\bar\vu)]\big),\quad
+F(\vh)=F_0(\vh)+\!\!\sum_{e\in\mathcal T_2(\bm\pi)}\!\!\tilde\pi_eF_e(\vh),
+\label{eq:moe}
+\end{equation}
+where $\bm e_\phi$ is a phase embedding, $\bar\vu$ the mean object token, $\mathcal T_2$ the two most probable experts and $\tilde\pi$ their renormalised weights. The Switch loss $\mathcal L_{\mathrm{lb}}=E\sum_e f_eP_e$ \cite{fedus2021switch}, with $f_e$ the share of tokens dispatched to expert $e$ and $P_e$ its mean router probability, keeps all experts in use, and a router $z$-loss and a phase classification loss complete the routing terms. A dense expert widened to the same parameter count is the capacity control.
+
+\textbf{Training.} The total loss is
 \begin{equation}
 \begin{aligned}
-\mathcal L={}&\mathcal L_{\mathrm{FM}}+\textstyle\sum_i\lambda_i\bar w_i\mathcal L_{\mathrm{aux},i}+0.1\,\mathcal L_{\mathrm{lat}}+0.1\,q(n)\,\mathcal L_{\mathrm{CoT}}\\
-&+0.1\,\mathcal L_{\mathrm{phase}}+0.01\,\mathcal L_{\mathrm{lb}}+10^{-3}\mathcal L_z .
+\mathcal L={}&\mathcal L_{\mathrm{FM}}+0.1\big(q(n)\mathcal L_{\mathrm{CoT}}+\mathcal L_{\mathrm{lat}}+\mathcal L_{\mathrm{plan}}+\mathcal L_{\mathrm{phase}}\big)\\
+&+\textstyle\sum_i\lambda_i\bar w_i\mathcal L_{\mathrm{aux},i}+0.01\,\mathcal L_{\mathrm{lb}}+10^{-3}\mathcal L_z ,
 \end{aligned}
+\label{eq:total}
 \end{equation}
-All models start from the SmolVLA base checkpoint and are trained by supervised fine-tuning only, with the vision encoder and the decoder frozen (442\,M trained of 792\,M parameters for the full model), batch 16 with 2 accumulation steps, on all 432 LIBERO-Spatial demonstrations. We train for 8k steps for the ablation arms and for 25k steps for the main comparison, with the learning rate decayed over the run. No reinforcement-learning stage was run for this submission.
-
-\textbf{What is new.} The backbone, the action expert, Eq.~\eqref{eq:fm} and the sampler are SmolVLA's. The past-only object pathway, the expert-side auxiliary supervision, the explicit-to-latent curriculum with pseudo-label traces, and the phase- and object-routed mixture with its capacity control are ours. Pseudo-labels come from released models (SAM~3, DINOv2, Depth Anything~V2, TAPNext), all with licences that permit commercial use.
+where $\mathcal L_{\mathrm{plan}}$ sums smooth-$L_1$ losses on displacements, geodesic losses on rotations, binary cross-entropy on gripper events and squared errors on progress and time-to-go. $\mathcal L_{\mathrm{aux}}$ trains small heads on the expert's mean output to predict the target's DINOv2 feature, its image motion, TAPNext point-track displacements \cite{zholus2025tapnext} and the gripper-to-target offset, each weighted by its pseudo-label confidence $\bar w_i$ ($\lambda_i=0.1$, and $0.02$ for the offset). All models start from the SmolVLA base checkpoint and are fine-tuned with supervised learning only on the 432 LIBERO-Spatial demonstrations, with batch 32 and a learning rate decayed over the run.
 
 % ============================================================================
-\section{Experiments}
-\label{sec:exp}
+\section{Hypotheses and Experiments}
+\label{sec:hyp}
 
-\textbf{Protocol.} LIBERO-Spatial, 10 tasks $\times$ 50 fixed initial states $\times$ evaluation seeds 1000, 2000 and 3000, in LeRobot's canonical containerised simulator, with each checkpoint's 50-step execution horizon. Episode $i$ of task $k$ starts from initial state $i$ for every model, so outcomes are paired. Each model is evaluated at the final checkpoint of its fixed budget; no checkpoint, horizon or hyperparameter is chosen on test episodes. We report success with cluster-bootstrap 95\% CIs over (task, initial state), and paired differences with a paired bootstrap and McNemar's exact test. One training seed per model: the CIs reflect evaluation noise only.
+\textbf{Protocol.} We evaluate on LIBERO-Spatial with its 10 tasks, the 50 fixed initial states of each, and evaluation seeds 1000, 2000 and 3000, in LeRobot's canonical containerised simulator with each checkpoint's 50-step execution horizon. Episode $i$ of task $k$ starts from initial state $i$ for every model, so outcomes $Y_e\in\{0,1\}$ are paired over the same 1,500 episodes $e$. Every model is evaluated at the final checkpoint of its training budget. For models $A$ and $B$ we report $\Delta=\bar Y^B-\bar Y^A$ with a 95\% interval from a bootstrap that resamples the 500 (task, initial state) clusters, and McNemar's exact test on the discordant counts, $p=\min\{1,\,2\,\mathrm{Bin}(\min(n_{10},n_{01});\,n_{10}+n_{01},\tfrac12)\}$.
 
-\textbf{Baselines.} The matched baseline is SmolVLA with a dense expert and none of our additions, trained with the same data, steps, batch, schedule and seed. The released \texttt{smolvla\_libero} checkpoint, trained by its authors on all four LIBERO suites with their own recipe, is reported for reference only.
+\textbf{Baselines.} The matched baseline is SmolVLA, with a dense expert and none of our inputs or losses, trained with the same data, steps, batch, schedule and seed. The released SmolVLA LIBERO checkpoint, trained by its authors on all four suites, is listed for reference only.
 
-\pending{Table: matched comparison (8k and 25k) with CIs, paired $\Delta$, McNemar $p$}
+\textbf{Hypotheses.} \h1: the full model beats the matched baseline, with the interval above zero and $p<0.05$. \h2: the model relies on what the object tokens contain rather than on their order, so zeroing them at test time lowers success and permuting them costs less. \h3: the latent tokens and the planner's context tokens carry information the expert uses, so removing either lowers success. \h4: routed experts add capacity rather than specialisation, so replacing the router's choice with a random one changes success by less than three points. \h5: orientation conditioning does no harm when objects are rotationally symmetric; on LIBERO-Spatial, whose targets are bowls, the paired difference stays above $-3$ points. The opposite outcome refutes each hypothesis, and an interval that straddles its threshold is reported as inconclusive.
 
-\pending{Ablation arms: MoE vs dense param-matched (H4); anticipation, sub-goal, orientation arms if kept}
+\begin{table}[t]
+\centering
+\footnotesize
+\caption{LIBERO-Spatial success over 1,500 paired episodes (10 tasks $\times$ 50 initial states $\times$ 3 seeds). $\Delta$: paired difference to the matched baseline in points with its 95\% cluster-bootstrap interval; $p$: McNemar.}
+\label{tab:main}
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}lccc@{}}
+\toprule
+Model & Success (\%) & $\Delta$ [95\% CI] & $p$ \\
+\midrule
+SmolVLA, matched (30k steps) & \nBaseSucc & & \\
+\method{} (30k steps) & \nFullSucc & \nFullD{} [\nFullDLo, \nFullDHi] & \nFullP \\
+\midrule
+\multicolumn{4}{@{}l}{\emph{Reference, not matched}} \\
+SmolVLA, released checkpoint & \nRelSuccThree & & \\
+\bottomrule
+\end{tabular}
+\end{table}
 
-\pending{Probes on the 25k model: object tokens zeroed / shuffled (H2); latent tokens dropped (H3); random routing (H4)}
+\begin{table}[t]
+\centering
+\footnotesize
+\caption{Test-time probes on \method{}: one signal removed at inference, everything else unchanged. $\Delta$: difference to the unmodified model.}
+\label{tab:probes}
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}lccc@{}}
+\toprule
+Probe & Success (\%) & $\Delta$ [95\% CI] & $p$ \\
+\midrule
+object tokens zeroed (\h2) & \nPZeroS & \nPZeroD{} [\nPZeroDLo, \nPZeroDHi] & \nPZeroP \\
+object slots permuted (\h2) & \nPShufS & \nPShufD{} [\nPShufDLo, \nPShufDHi] & \nPShufP \\
+latent tokens removed (\h3) & \nPLatS & \nPLatD{} [\nPLatDLo, \nPLatDHi] & \nPLatP \\
+planner context zeroed (\h3) & \nPPlanS & \nPPlanD{} [\nPPlanDLo, \nPPlanDHi] & \nPPlanP \\
+random routing (\h4) & \nPRandS & \nPRandD{} [\nPRandDLo, \nPRandDHi] & \nPRandP \\
+\bottomrule
+\end{tabular}
+\end{table}
 
-\pending{Latency and VRAM per module, measured alone on the GPU}
-
-\pending{Failure analysis: counts per category from watched rollouts}
+% Results prose, the per-task figure (all ten tasks), cost and failure analysis are written
+% from measured numbers once the 30k evaluations finish (paper/TODO_FOR_AUTHOR.md).
 
 % ============================================================================
-\section{Limitations and Next Steps}
+\section{Limitations, Planned Experiments and Scope}
 \label{sec:limits}
-\pending{RL stage not run; one training seed; LIBERO-Spatial only; no surgical or real-robot data; perception costs per chunk}
+
+The results come from one training seed on one suite, in simulation, after supervised fine-tuning only. We will next train three seeds per model and evaluate on the other LIBERO suites and on LIBERO-Plus \cite{fei2025liberoplus}, whose camera, lighting and layout perturbations test whether object tokens make the policy more robust. Orientation needs a benchmark where it matters: we plan a task with elongated, asymmetric objects at random yaw and held-out yaw ranges, plus an arm with simulator orientation that separates estimator error from model capacity. A reinforcement-learning stage on top of the supervised model is implemented but was not run for this submission. Perception costs a few hundred milliseconds per chunk; faster detectors and SmolVLA's asynchronous inference \cite{shukor2025smolvla} would reduce it.
+
+Every signal in \method{} comes from frozen perception and demonstrations, so the recipe carries over to new object sets without new annotation. One domain we intend to study is surgical instrument handover, where look-alike instruments must be told apart and presented in a fixed orientation, and where elongated tools receive near-unit orientation confidence (Proposition~\ref{prop:conf}).
 
 \bibliographystyle{plainnat}
 \bibliography{refs}

@@ -130,6 +130,12 @@ def build_policy(cfg: dict, device: str) -> SmolVLAMoEPolicy:
         env_gripper_dims=lc["env_gripper_dims"],
     )
     print(f"normalisation: {stats_source}")
+    if getattr(policy.config, "object_input", "none") != "none":
+        from surgicalvla.perception.object_inputs import ObjectInputConfig, ObjectInputExtractor
+
+        policy.attach_live_perception(ObjectInputExtractor(
+            ObjectInputConfig(num_candidates=policy.config.obj_candidates, num_grippers=policy.config.obj_grippers),
+            device=str(device)))
     policy._rl_preprocessor = pre
     policy._rl_postprocessor = post
     return policy.to(device)

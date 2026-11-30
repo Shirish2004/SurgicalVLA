@@ -7,6 +7,7 @@
 \usepackage{booktabs,array}
 \usepackage{xcolor}
 \usepackage{tikz}
+\usepackage{graphicx}
 \usetikzlibrary{positioning,arrows.meta,fit,backgrounds,calc}
 
 \pdfinfo{
@@ -205,8 +206,10 @@ Once $q$ reaches zero the model no longer sees text, and inference never decodes
 
 \textbf{Routed expert.} Every feed-forward block of the expert holds one shared expert $F_0$ and $E=4$ routed experts up-cycled from SmolVLA's block \cite{komatsuzaki2022upcycling}. For an action token $\vh\in\mathbb R^{720}$ the router computes
 \begin{equation}
-\bm\pi=\operatorname{softmax}\!\big(W_r[\vh;\bm e_\phi;\sg(\bar\vu)]\big),\quad
-F(\vh)=F_0(\vh)+\!\!\sum_{e\in\mathcal T_2(\bm\pi)}\!\!\tilde\pi_eF_e(\vh),
+\begin{aligned}
+\bm\pi&=\operatorname{softmax}\!\big(W_r[\vh;\bm e_\phi;\sg(\bar\vu)]\big),\\
+F(\vh)&=F_0(\vh)+\textstyle\sum_{e\in\mathcal T_2(\bm\pi)}\tilde\pi_eF_e(\vh),
+\end{aligned}
 \label{eq:moe}
 \end{equation}
 where $\bm e_\phi$ is a phase embedding, $\bar\vu$ the mean object token, $\mathcal T_2$ the two most probable experts and $\tilde\pi$ their renormalised weights. The Switch loss $\mathcal L_{\mathrm{lb}}=E\sum_e f_eP_e$ \cite{fedus2021switch}, with $f_e$ the share of tokens dispatched to expert $e$ and $P_e$ its mean router probability, keeps all experts in use, and a router $z$-loss and a phase classification loss complete the routing terms. A dense expert widened to the same parameter count is the capacity control.
@@ -219,17 +222,17 @@ where $\bm e_\phi$ is a phase embedding, $\bar\vu$ the mean object token, $\math
 \end{aligned}
 \label{eq:total}
 \end{equation}
-where $\mathcal L_{\mathrm{plan}}$ sums smooth-$L_1$ losses on displacements, geodesic losses on rotations, binary cross-entropy on gripper events and squared errors on progress and time-to-go. $\mathcal L_{\mathrm{aux}}$ trains small heads on the expert's mean output to predict the target's DINOv2 feature, its image motion, TAPNext point-track displacements \cite{zholus2025tapnext} and the gripper-to-target offset, each weighted by its pseudo-label confidence $\bar w_i$ ($\lambda_i=0.1$, and $0.02$ for the offset). All models start from the SmolVLA base checkpoint and are fine-tuned with supervised learning only on the 432 LIBERO-Spatial demonstrations, with batch 32 and a learning rate decayed over the run.
+where $\mathcal L_{\mathrm{plan}}$ sums smooth-$L_1$ losses on displacements, geodesic losses on rotations, binary cross-entropy on gripper events and squared errors on progress and time-to-go. $\mathcal L_{\mathrm{aux}}$ trains small heads on the expert's mean output to predict the target's DINOv2 feature, its image motion, TAPNext point-track displacements \cite{zholus2025tapnext} and the gripper-to-target offset, each weighted by its pseudo-label confidence $\bar w_i$ ($\lambda_i=0.1$, and $0.02$ for the offset). All models start from the SmolVLA base checkpoint and are fine-tuned with supervised learning only on the 432 LIBERO-Spatial demonstrations, with batch \nBatch{} for \nSteps{} steps and a learning rate decayed over the run.
 
 % ============================================================================
 \section{Hypotheses and Experiments}
 \label{sec:hyp}
 
-\textbf{Protocol.} We evaluate on LIBERO-Spatial with its 10 tasks, the 50 fixed initial states of each, and evaluation seeds 1000, 2000 and 3000, in LeRobot's canonical containerised simulator with each checkpoint's 50-step execution horizon. Episode $i$ of task $k$ starts from initial state $i$ for every model, so outcomes $Y_e\in\{0,1\}$ are paired over the same 1,500 episodes $e$. Every model is evaluated at the final checkpoint of its training budget. For models $A$ and $B$ we report $\Delta=\bar Y^B-\bar Y^A$ with a 95\% interval from a bootstrap that resamples the 500 (task, initial state) clusters, and McNemar's exact test on the discordant counts, $p=\min\{1,\,2\,\mathrm{Bin}(\min(n_{10},n_{01});\,n_{10}+n_{01},\tfrac12)\}$.
+\textbf{Protocol.} We evaluate on LIBERO-Spatial with its 10 tasks, the 50 fixed initial states of each, and evaluation seeds 1000, 2000 and 3000, in LeRobot's canonical containerised simulator with each checkpoint's 50-step execution horizon. Episode $i$ of task $k$ starts from initial state $i$ for every model, so outcomes $Y_e\in\{0,1\}$ are paired over the same 1,500 episodes $e$. Every model is evaluated at the final checkpoint of its training budget. Test-time probes use seeds 1000 and 2000, \nPZeroN{} episodes paired with the unmodified model. For models $A$ and $B$ we report $\Delta=\bar Y^B-\bar Y^A$ with a 95\% interval from a bootstrap that resamples the 500 (task, initial state) clusters, and McNemar's exact test on the discordant counts, $p=\min\{1,\,2\,\mathrm{Bin}(\min(n_{10},n_{01});\,n_{10}+n_{01},\tfrac12)\}$.
 
 \textbf{Baselines.} The matched baseline is SmolVLA, with a dense expert and none of our inputs or losses, trained with the same data, steps, batch, schedule and seed. The released SmolVLA LIBERO checkpoint, trained by its authors on all four suites, is listed for reference only.
 
-\textbf{Hypotheses.} \h1: the full model beats the matched baseline, with the interval above zero and $p<0.05$. \h2: the model relies on what the object tokens contain rather than on their order, so zeroing them at test time lowers success and permuting them costs less. \h3: the latent tokens and the planner's context tokens carry information the expert uses, so removing either lowers success. \h4: routed experts add capacity rather than specialisation, so replacing the router's choice with a random one changes success by less than three points. \h5: orientation conditioning does no harm when objects are rotationally symmetric; on LIBERO-Spatial, whose targets are bowls, the paired difference stays above $-3$ points. The opposite outcome refutes each hypothesis, and an interval that straddles its threshold is reported as inconclusive.
+\textbf{Hypotheses.} \h1: the full model beats the matched baseline, with the interval above zero and $p<0.05$. \h2: the model relies on what the object tokens contain rather than on their order, so zeroing them at test time lowers success (interval below zero) and permuting them costs less than zeroing (paired interval between the two probes above zero); the first alone is partial support. \h3: the latent tokens and the planner's context tokens carry information the expert uses, so removing either lowers success; one of the two is partial support. \h4: routed experts add capacity rather than specialisation, so replacing the router's choice with a random one changes success by less than three points. \h5: orientation conditioning does no harm when objects are rotationally symmetric; on LIBERO-Spatial, whose targets are bowls, zeroing the orientation context at test time does not raise success by three points or more (upper end of the interval below $+3$). The opposite outcome refutes each hypothesis, and an interval that straddles its threshold is reported as inconclusive.
 
 \begin{table}[t]
 \centering
@@ -264,13 +267,23 @@ object tokens zeroed (\h2) & \nPZeroS & \nPZeroD{} [\nPZeroDLo, \nPZeroDHi] & \n
 object slots permuted (\h2) & \nPShufS & \nPShufD{} [\nPShufDLo, \nPShufDHi] & \nPShufP \\
 latent tokens removed (\h3) & \nPLatS & \nPLatD{} [\nPLatDLo, \nPLatDHi] & \nPLatP \\
 planner context zeroed (\h3) & \nPPlanS & \nPPlanD{} [\nPPlanDLo, \nPPlanDHi] & \nPPlanP \\
+orientation context zeroed (\h5) & \nPOriS & \nPOriD{} [\nPOriDLo, \nPOriDHi] & \nPOriP \\
 random routing (\h4) & \nPRandS & \nPRandD{} [\nPRandDLo, \nPRandDHi] & \nPRandP \\
 \bottomrule
 \end{tabular}
 \end{table}
 
-% Results prose, the per-task figure (all ten tasks), cost and failure analysis are written
-% from measured numbers once the 30k evaluations finish (paper/TODO_FOR_AUTHOR.md).
+\IfFileExists{figures/per_task.pdf}{%
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{figures/per_task.pdf}
+\caption{Success per LIBERO-Spatial task for the matched pair, over the same 150 episodes per task. Tasks are named by where the bowl to be moved starts and sorted by the difference between the two models.}
+\label{fig:pertask}
+\end{figure}}{}
+
+\textbf{Matched comparison.} Over \nFullN{} paired episodes, \method{} succeeds in \nFullSucc\% and SmolVLA trained with the same recipe in \nBaseSucc\%, a difference of \nFullD{} points (95\% CI \nFullDLo{} to \nFullDHi{}, $p=\nFullP$; Table~\ref{tab:main}). By the criterion stated above, \h1 is \vHOne. The released checkpoint, trained on all four LIBERO suites, succeeds in \nRelSuccThree\% in the same simulator. \IfFileExists{figures/per_task.pdf}{Per task (Fig.~\ref{fig:pertask}), \method{} is ahead on \nTasksUp{} of the \nTasks{} tasks and behind on \nTasksDown.}{}
+
+\textbf{Probes.} A probe measures how much the trained model relies on a signal, not what training with that signal bought, so the probes and the matched comparison answer different questions (Table~\ref{tab:probes}). Zeroing the object tokens \ePZero{} success (\nPZeroD{} points, [\nPZeroDLo, \nPZeroDHi]) and permuting them across slots \ePShuf{} it (\nPShufD{} points). Permuting minus zeroing is \nShufVsZeroD{} points [\nShufVsZeroDLo, \nShufVsZeroDHi], so \h2 is \vHTwo. Removing the latent tokens \ePLat{} success and zeroing the planner's context tokens \ePPlan{} it, so \h3 is \vHThree. Random routing moved success by \nPRandD{} points [\nPRandDLo, \nPRandDHi], and \h4 is \vHFour. Zeroing the orientation context \ePOri{} success (\nPOriD{} points, [\nPOriDLo, \nPOriDHi]). Because every target here is a bowl, this probe bounds the harm orientation can do rather than measuring a benefit, and \h5 is \vHFive.
 
 % ============================================================================
 \section{Limitations, Planned Experiments and Scope}

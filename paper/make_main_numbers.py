@@ -22,7 +22,8 @@ SUITE = "libero_spatial"
 RELEASED = R / "smolvla"
 BASE = R / "smolvla_30k"
 FULL = R / "full_30k"
-PROBES = {"PZero": "obj_zero", "PShuf": "obj_shuffle", "PLat": "latent_drop", "PPlan": "planner_zero", "PRand": "moe_random"}
+PROBES = {"PZero": "obj_zero", "PShuf": "obj_shuffle", "PLat": "latent_drop", "PPlan": "planner_zero",
+          "POri": "orient_zero", "PRand": "moe_random"}
 DASH = "--"
 macros: dict[str, str] = {}
 
@@ -41,16 +42,29 @@ def success(name: str, root: Path, min_seeds: int = 1) -> None:
     macros[name] = pct(s["success_mean"]) if s and len(s["seeds"]) >= min_seeds else DASH
 
 
-def paired(prefix: str, a: Path, b: Path) -> None:
-    keys = [prefix + k for k in ("D", "DLo", "DHi", "P")]
+def paired(prefix: str, a: Path, b: Path) -> dict | None:
+    keys = [prefix + k for k in ("D", "DLo", "DHi", "P", "N")]
     try:
         r = compare(load(a), load(b))[SUITE]
     except (FileNotFoundError, KeyError):
         macros.update({k: DASH for k in keys})
-        return
+        return None
     lo, hi = r["ci95_cluster_bootstrap"]
     macros.update({keys[0]: f"{100 * r['diff_b_minus_a']:+.1f}", keys[1]: f"{100 * lo:+.1f}", keys[2]: f"{100 * hi:+.1f}",
-                   keys[3]: f"{r['mcnemar_p']:.2g}"})
+                   keys[3]: f"{r['mcnemar_p']:.2g}", keys[4]: f"{r['episodes']:,}"})
+    return {"d": 100 * r["diff_b_minus_a"], "lo": 100 * lo, "hi": 100 * hi, "p": r["mcnemar_p"]}
+
+
+# Decision rules stated in the hypotheses paragraph of main.tex, applied mechanically. None -> "--".
+def effect(r: dict | None) -> str | None:
+    """Direction of a paired difference: its 95% interval below zero, above zero, or across it."""
+    if r is None:
+        return None
+    return "lower" if r["hi"] < 0 else "higher" if r["lo"] > 0 else "unclear"
+
+
+def verdict(name: str, v: str | None) -> None:
+    macros[name] = v if v else DASH
 
 
 # released SmolVLA, canonical simulator: success and where its failures fall
@@ -64,12 +78,78 @@ macros["nRelTopFour"] = str(sum(n for _, n in fails.most_common(4))) if eps else
 # matched pair
 success("nBaseSucc", BASE, min_seeds=3)
 success("nFullSucc", FULL, min_seeds=3)
-paired("nFull", BASE, FULL)
+h1 = paired("nFull", BASE, FULL)
 
 # probes on the full model
+pr = {}
 for p, d in PROBES.items():
     success(f"n{p}S", R / "probes" / d)
-    paired(f"n{p}", FULL, R / "probes" / d)
+    pr[p] = paired(f"n{p}", FULL, R / "probes" / d)
+shuf_vs_zero = paired("nShufVsZero", R / "probes/obj_zero", R / "probes/obj_shuffle")
+
+# H1: interval above zero and p < 0.05; refuted by the mirror image
+verdict("vHOne", None if h1 is None else "supported" if h1["lo"] > 0 and h1["p"] < 0.05
+        else "refuted" if h1["hi"] < 0 and h1["p"] < 0.05 else "inconclusive")
+# H2: zeroing lowers success, and permuting costs less than zeroing (paired shuffle - zero above zero)
+z = effect(pr["PZero"])
+verdict("vHTwo", None if z is None or shuf_vs_zero is None else "supported" if z == "lower" and shuf_vs_zero["lo"] > 0
+        else "partly supported" if z == "lower" else "refuted" if z == "higher" else "not supported")
+# H3: removing the latent tokens and zeroing the planner context each lower success
+e3 = [effect(pr["PLat"]), effect(pr["PPlan"])]
+verdict("vHThree", None if None in e3 else "supported" if e3 == ["lower", "lower"]
+        else "partly supported" if "lower" in e3 else "not supported")
+# H4: random routing moves success by less than 3 points (interval inside (-3, 3))
+r4 = pr["PRand"]
+verdict("vHFour", None if r4 is None else "supported" if -3 < r4["lo"] and r4["hi"] < 3
+        else "refuted" if r4["lo"] >= 3 or r4["hi"] <= -3 else "inconclusive")
+# H5: orientation does no harm on symmetric objects: removing it does not raise success by 3 points or more
+r5 = pr["POri"]
+verdict("vHFive", None if r5 is None else "supported" if r5["hi"] < 3 else "refuted" if r5["lo"] >= 3 else "inconclusive")
+for p in ("PZero", "PShuf", "PLat", "PPlan", "POri"):
+    verdict(f"e{p}", {"lower": "lowered", "higher": "raised", "unclear": "did not measurably change"}.get(effect(pr[p])))
+
+# per task over the paired episodes of the matched pair (feeds fig_per_task.py and the prose)
+def outcomes(root: Path) -> dict[tuple, bool]:
+    try:
+        return {(e["seed"], e["task"], e["init_state"]): bool(e["success"]) for e in load(root) if e["suite"] == SUITE}
+    except FileNotFoundError:
+        return {}
+
+
+ob, of = outcomes(BASE), outcomes(FULL)
+keys = sorted(set(ob) & set(of))
+if keys and h1 is not None:
+    tasks = sorted({k[1] for k in keys}, key=lambda t: int(t.split(":")[-1]))
+    rate = {name: {t: 100 * sum(o[k] for k in keys if k[1] == t) / sum(k[1] == t for k in keys) for t in tasks}
+            for name, o in (("base", ob), ("full", of))}
+    gains = [rate["full"][t] - rate["base"][t] for t in tasks]
+    macros.update({"nTasks": str(len(tasks)), "nTasksUp": str(sum(g > 0 for g in gains)),
+                   "nTasksDown": str(sum(g < 0 for g in gains))})
+    (ROOT / "paper/per_task.json").write_text(json.dumps(rate, indent=1))
+else:
+    macros.update({"nTasksUp": DASH, "nTasksDown": DASH, "nTasks": DASH})
+
+# training recipe of the matched pair, from the downloaded run_info.json; the two must agree
+def recipe(name: str) -> tuple | None:
+    f = ROOT / f"outputs/libero_spatial/{name}_30k/seed0/run_info.json"
+    if not f.exists():
+        return None
+    c = json.loads(f.read_text())["config"]
+    return (c["run"]["steps"], c["run"]["batch_size"] * c["run"].get("grad_accum", 1),
+            bool(c["model"].get("train_expert_only", True)), bool(c["model"].get("freeze_vision_encoder", True)))
+
+
+rf, rb = recipe("full"), recipe("smolvla")
+if rf and rb and rf != rb:
+    sys.exit(f"matched pair trained with different recipes: full {rf} vs smolvla {rb}")
+if rf:
+    steps, batch, expert_only, freeze_vis = rf
+    macros["nSteps"] = f"{steps:,}"
+    macros["nBatch"] = str(batch)
+    macros["vBackbone"] = ("frozen" if expert_only and freeze_vis else "fine-tuned with the vision encoder frozen"
+                           if freeze_vis else "fine-tuned end to end")
+else:
+    macros.update({"nSteps": DASH, "nBatch": DASH, "vBackbone": DASH})
 
 out = ROOT / "paper/main_numbers.tex"
 out.write_text("% generated by paper/make_main_numbers.py from results/ -- do not edit\n"

@@ -135,6 +135,8 @@ class SmolVLAMoEConfig(SmolVLAConfig):
     planner_heads: int = 8
     # evaluation-only probes of the fed-back planner tokens: zero | shuffle (across the batch)
     planner_ablation: str = "none"
+    # evaluation-only probe of the orientation context (FiLM input and orientation token): zero
+    orient_ablation: str = "none"
 
     # --- v2: MoE symmetry breaking and router diversity ---
     moe_symmetry_break: str = "none"  # none | noise | reinit
@@ -197,6 +199,8 @@ class SmolVLAMoEConfig(SmolVLAConfig):
             raise ValueError("proprio_rot_slice must be [start, end] when proprio_rot_format is set")
         if self.planner_ablation not in ("none", "zero", "shuffle"):
             raise ValueError(f"unknown planner_ablation {self.planner_ablation!r}")
+        if self.orient_ablation not in ("none", "zero"):
+            raise ValueError(f"unknown orient_ablation {self.orient_ablation!r}")
         if self.moe_symmetry_break not in ("none", "noise", "reinit"):
             raise ValueError(f"unknown moe_symmetry_break {self.moe_symmetry_break!r}")
         if self.orient_object_axis and self.object_input != "objects":

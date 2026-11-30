@@ -74,6 +74,19 @@ def test_planner_probes_change_the_actions():
     assert not torch.allclose(base, zeroed)
 
 
+def test_orientation_probe_changes_the_actions():
+    cfg = _v2(anticipation=False, subgoal=False, indicators=False)
+    model = make_model(cfg)
+    batch = make_batch(cfg)
+    kw = to_model_inputs(model, batch)
+    noise = torch.randn(2, cfg.chunk_size, cfg.max_action_dim)
+    args = (kw["images"], kw["img_masks"], kw["lang_tokens"], kw["lang_masks"], kw["state"])
+    base = model.sample_actions(*args, objects=kw["objects"], noise=noise)
+    model.config.orient_ablation = "zero"
+    zeroed = model.sample_actions(*args, objects=kw["objects"], noise=noise)
+    assert not torch.allclose(base, zeroed)
+
+
 def test_moe_symmetry_breaking_makes_experts_differ():
     model = make_model(make_config(moe_symmetry_break="noise"))
     layer = model._moe_layers[0]
@@ -97,3 +110,5 @@ def test_config_rejects_bad_v2_settings():
         SmolVLAMoEConfig(orient_conditioning="sideways")
     with pytest.raises(ValueError):
         SmolVLAMoEConfig(proprio_rot_format="axis_angle", proprio_rot_slice=[3])
+    with pytest.raises(ValueError):
+        SmolVLAMoEConfig(orient_ablation="shuffle")

@@ -279,6 +279,8 @@ class SmolVLAMoEModel(nn.Module):
               memory: Tensor | None) -> dict | None:
         c = self.config
         o = self.orient_ctx(state, objects.orient, objects.orient_valid) if self.orient_ctx is not None else None
+        if o is not None and c.orient_ablation == "zero":
+            o = torch.zeros_like(o)
         if self.film is not None:
             self.film.set_context(o)
         ctx, pred = [], None

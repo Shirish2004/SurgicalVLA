@@ -6,18 +6,17 @@ Status 2026-11-30 20:15 IST. Numbers marked **[queued]** come from `scripts/run_
 
 ## 1. Research gap
 
-A robot that hands over surgical instruments has to pick the instrument the instruction names out of several that look alike, grasp it precisely, and move through reach, grasp, lift and present without stalling. Small VLAs are the realistic option for a device at the table: SmolVLA has 450 M parameters and a frozen VLM backbone [shukor2025smolvla]. But its only scene input is VLM patch tokens. Nothing in the model ties the referring expression ("the bowl next to the ramekin") to an object instance.
+**Framing (changed 2026-11-30 at the author's request):** a general-purpose small VLA that reasons about which object the instruction means, which way it points, and what comes next, for any object. Surgical instrument handover moves to scope and future work. It is no longer the motivation of the evaluated claims.
 
-Our own baseline shows where this costs success. The released SmolVLA checkpoint, run in the canonical LIBERO simulator, scores 65.4% on LIBERO-Spatial (1,000 episodes, 2 seeds). Of its 346 failures, 196 (57%) fall on four of the ten tasks. The worst are "black bowl in the top drawer" (40%) and two tasks where the only cue separating two identical bowls is a spatial relation, "next to the ramekin" and "next to the plate" (50% each). Successful episodes take a median of 104 steps, so the policy makes about two or three chunk-level decisions per episode. Whether the failures are wrong-object grasps, imprecise grasps or stalls is **not yet known**: video categorisation is pending (Sec. 3, row C3).
+Small VLAs are attractive for robots with modest compute: SmolVLA has 450 M parameters and a frozen VLM backbone [shukor2025smolvla]. Its only scene input is VLM patch tokens, though. Nothing in the model ties a referring expression ("the bowl next to the ramekin") to an object instance or says how that object is oriented, and it plans 50-step chunks with no predictive signal about the next state.
 
-Prior work attacks parts of this, each at a price that conflicts with our setting (table below):
+Our own baseline shows where this costs success. The released SmolVLA checkpoint, run in the canonical LIBERO simulator, scores 65.4% on LIBERO-Spatial (1,000 episodes, 2 seeds). Of its 346 failures, 196 (57%) fall on four of the ten tasks. The worst are "black bowl in the top drawer" (40%) and two tasks where only a spatial relation separates two identical bowls, "next to the ramekin" and "next to the plate" (50% each). Successful episodes take a median of 104 steps, about two or three chunk-level decisions per episode. Whether the failures are wrong-object grasps, imprecise grasps or stalls is **not yet known**: video categorisation is pending (Sec. 3, row C3).
 
-- ECoT grounds objects by decoding boxes as text, using labels synthesised with Grounding DINO, SAM and Gemini. It runs on a 7B backbone and decodes about 350 tokens per step instead of 7.
-- VIOLA feeds object proposals to a policy trained from scratch, with no language model.
-- Seer predicts future frames but uses no object or language grounding beyond an instruction embedding.
-- ForceVLA routes a mixture of experts on force, which needs a force sensor.
+Prior work covers parts of this, each at a price (table below). ECoT grounds objects by decoding boxes as text, using labels synthesised with Grounding DINO, SAM and Gemini, on a 7B backbone that decodes about 350 tokens per step. VIOLA feeds object proposals to a policy trained from scratch, with no language model. Seer predicts future frames without object grounding. ForceVLA routes experts on force, which needs a sensor.
 
-**The gap:** no small, frozen-backbone VLA gets language-bound, instance-level object inputs and a predictive signal from demonstrations alone, without paying for text decoding at inference and without unlabelled structure being credited for gains that capacity explains.
+**The gap:** no small, frozen-backbone VLA gets language-bound, instance-level object inputs, a label-free orientation signal and a predictive reasoning signal from demonstrations alone, without paying for text decoding at inference and without crediting unlabelled structure for gains that capacity explains.
+
+**Orientation now belongs in the method.** That means the orientation context (end-effector rot6d plus the headless object axis with its symmetry-aware confidence, already built and trained as the `orient_both` arm) goes into main.tex. Its hypothesis is H5 below. The only evidence on LIBERO-Spatial (symmetric bowls) is a no-regression test, and the 8k arm reached 39.5% against a full-arm number still in the queue.
 
 ### Related methods vs. the capabilities in question
 Checked against each paper's arXiv text on 2026-11-30 (quotes in the session log). DreamVLA is left out: its page could not be fetched, so its entry is unverified.
@@ -52,7 +51,9 @@ Power, measured from orient_both: the cluster-bootstrap CI half-width at 1,500 e
 | **H3** latent reasoning is used | Latent tokens trained to predict the t+10 embedding carry information the expert uses | Δ(drop latent, full) < 0 | test-time probe on full_25k: latent tokens removed **[not queued yet]** | CI lower bound ≥ 0. Local-stack prior: +0.9 [−1.9, +3.7], so we expect refutation. |
 | **H4** capacity, not specialisation | At equal parameters the routed expert performs like a widened dense expert, and learned routing performs like random routing | \|Δ(MoE, dense-PM)\| ≤ 3 and \|Δ(random routing, full)\| ≤ 3, both with 90% CI inside ±3 (equivalence) | full arm vs full_dense_param_matched arm (8k); random-routing probe on full_25k **[probe not queued yet]** | MoE wins by > 3 with random routing inert (specialisation without use), or random routing costs > 3 (specialisation). A CI wider than the margin = inconclusive, which is likely at our power. |
 
-**Decision for you:** the v2 arms (anticipation, sub-goal, orientation) are trained and being evaluated at 8k. I propose keeping them out of the hypotheses and reporting them in one line as exploratory, because main.tex does not describe the planner and 5 pages cannot hold both architectures. The alternative is an H5, "phase context reduces timeouts", which costs about 0.4 pages of method.
+| **H5** orientation, no regression on symmetric objects | Adding the orientation context (token + FiLM) does not hurt when objects are rotationally symmetric, because the axis confidence vanishes for them | Δ(orient_both, full) at 8k with 95% CI lower bound > −3 | orient_both vs full arm, 8k, paired | CI upper bound < −3 (a real regression). The positive orientation claim needs a task with oriented objects, which is not run: future work. |
+
+**Previous note, now superseded by H5:** the v2 arms (anticipation, sub-goal, orientation) are trained and being evaluated at 8k. I propose keeping them out of the hypotheses and reporting them in one line as exploratory, because main.tex does not describe the planner and 5 pages cannot hold both architectures. The alternative is an H5, "phase context reduces timeouts", which costs about 0.4 pages of method.
 
 ---
 

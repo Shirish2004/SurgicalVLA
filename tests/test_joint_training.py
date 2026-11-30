@@ -104,8 +104,19 @@ def test_latest_pretrained_prefers_final_then_newest_step(tmp_path):
     for d in ("step_000025", "step_000100", "step_000050"):
         (tmp_path / d).mkdir()
         (tmp_path / d / "config.json").write_text("{}")
+        (tmp_path / d / "model.safetensors").write_bytes(b"")
     assert latest_pretrained(tmp_path).name == "step_000100"
     (tmp_path / "final").mkdir()
     (tmp_path / "final" / "config.json").write_text("{}")
+    (tmp_path / "final" / "model.safetensors").write_bytes(b"")
     assert latest_pretrained(tmp_path).name == "final"
     assert not math.isnan(0.0)
+
+
+def test_latest_pretrained_skips_run_dir_training_config(tmp_path):
+    (tmp_path / "config.json").write_text("{}")
+    step = tmp_path / "checkpoints" / "step_8000"
+    step.mkdir(parents=True)
+    (step / "config.json").write_text("{}")
+    (step / "model.safetensors").write_bytes(b"")
+    assert latest_pretrained(tmp_path) == step

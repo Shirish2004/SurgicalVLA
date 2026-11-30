@@ -349,8 +349,10 @@ def ablate(args, extra: list[str]) -> None:
                                     out=str(res.relative_to(ROOT)), seeds=spec["protocol"]["eval_seeds"],
                                     suites=[args.suite], tasks=None, local=False)
             try:
-                if not done:
+                if not done and not getattr(args, "eval_only", False):
                     execute([train], args.dry_run)
+                if getattr(args, "train_only", False):
+                    continue
                 if not (res / "summary.json").exists() or args.dry_run:
                     execute(eval_cmds(ev, []), args.dry_run)
             except SystemExit as exc:
@@ -510,6 +512,9 @@ def main() -> None:
     pl.add_argument("--arms", nargs="+", help="default: the ladder on libero_spatial, per_suite elsewhere")
     pl.add_argument("--seeds", nargs="+", type=int)
     pl.add_argument("--steps", type=int, help="override protocol.steps (all arms alike)")
+    only = pl.add_mutually_exclusive_group()
+    only.add_argument("--train-only", action="store_true", help="train (or resume) every arm, evaluate none")
+    only.add_argument("--eval-only", action="store_true", help="evaluate every arm's newest checkpoint, train none")
     pl.add_argument("--dry-run", action="store_true")
 
     lb = sub.add_parser("cache", aliases=["labels"], help="feature/label cache for one LIBERO suite or benchmark subset")

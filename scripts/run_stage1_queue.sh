@@ -14,6 +14,9 @@ DEADLINE=${DEADLINE:-$(date -d "2026-12-03 12:00" +%s)}
 N=~/.local/bin/notify
 note() { echo "== $(date '+%F %T') $1"; [ -x "$N" ] && "$N" "$1" || true; }
 
+HOLD=results/plan/HOLD_STAGE1
+[ -e "$HOLD" ] && note "⏸ stage-1 queue held until $HOLD is removed"
+while [ -e "$HOLD" ]; do sleep 60; done
 for pid in $WAIT_PIDS; do
     while kill -0 "$pid" 2>/dev/null; do sleep 60; done
 done

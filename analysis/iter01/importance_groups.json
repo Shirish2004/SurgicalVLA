@@ -1,0 +1,1239 @@
+{
+ "steps": 200,
+ "ranked": [
+  "other.vlm_with_expert",
+  "expert.L00.norm",
+  "expert.L12.norm",
+  "expert.L06.norm",
+  "expert.L04.norm",
+  "expert.L02.norm",
+  "expert.L08.norm",
+  "expert.L05.norm",
+  "expert.L14.norm",
+  "expert.L07.norm",
+  "expert.L10.norm",
+  "expert.L03.norm",
+  "expert.L15.norm",
+  "expert.L01.norm",
+  "expert.L09.norm",
+  "expert.L13.norm",
+  "expert.L11.norm",
+  "other.state_proj",
+  "other.action_out_proj",
+  "other.phase_head",
+  "other.action_in_proj",
+  "vlm.vision.other",
+  "vlm.vision.L05",
+  "vlm.vision.L04",
+  "vlm.vision.L06",
+  "vlm.vision.L03",
+  "adapter.objects",
+  "vlm.vision.L07",
+  "vlm.vision.L02",
+  "vlm.text.L00",
+  "vlm.vision.L08",
+  "other.action_time_mlp_out",
+  "vlm.vision.L01",
+  "vlm.text.L01",
+  "vlm.text.L03",
+  "vlm.text.L02",
+  "vlm.text.L04",
+  "vlm.text.L05",
+  "vlm.vision.L09",
+  "vlm.vision.L11",
+  "vlm.vision.L00",
+  "expert.L03.cross_attn",
+  "vlm.vision.L10",
+  "expert.L05.cross_attn",
+  "vlm.text.L06",
+  "vlm.text.L07",
+  "expert.L01.cross_attn",
+  "vlm.text.L08",
+  "vlm.text.L09",
+  "expert.L02.self_attn",
+  "expert.L04.self_attn",
+  "vlm.connector",
+  "vlm.text.L10",
+  "expert.L06.self_attn",
+  "other.phase_proj",
+  "vlm.text.L11",
+  "expert.L08.self_attn",
+  "expert.L00.self_attn",
+  "other.action_time_mlp_in",
+  "expert.L15.cross_attn",
+  "expert.L07.cross_attn",
+  "expert.L12.self_attn",
+  "expert.L05.mlp_shared",
+  "vlm.text.L12",
+  "expert.L10.self_attn",
+  "expert.L14.self_attn",
+  "expert.L04.mlp_shared",
+  "expert.L03.mlp_shared",
+  "expert.L06.mlp_shared",
+  "expert.L09.cross_attn",
+  "expert.L01.mlp_shared",
+  "expert.L07.mlp_shared",
+  "expert.L00.mlp_shared",
+  "vlm.text.L13",
+  "expert.L02.mlp_shared",
+  "expert.L11.cross_attn",
+  "expert.L08.mlp_shared",
+  "expert.L09.mlp_shared",
+  "vlm.text.L14",
+  "expert.L10.mlp_shared",
+  "expert.L13.cross_attn",
+  "expert.L11.mlp_shared",
+  "expert.L12.mlp_shared",
+  "expert.L13.mlp_shared",
+  "expert.L14.mlp_shared",
+  "adapter.aux_heads",
+  "expert.L15.mlp_shared",
+  "expert.L06.moe.e0",
+  "expert.L06.moe.e1",
+  "expert.L05.moe.e0",
+  "expert.L05.moe.e1",
+  "expert.L07.moe.e0",
+  "expert.L07.moe.e1",
+  "expert.L08.moe.e2",
+  "expert.L08.moe.e3",
+  "expert.L09.moe.e2",
+  "expert.L09.moe.e3",
+  "expert.L05.moe.e2",
+  "expert.L05.moe.e3",
+  "expert.L10.moe.e0",
+  "expert.L10.moe.e1",
+  "expert.L04.moe.e0",
+  "expert.L04.moe.e1",
+  "expert.L03.moe.e2",
+  "expert.L03.moe.e3",
+  "expert.L04.moe.e2",
+  "expert.L04.moe.e3",
+  "expert.L07.moe.e2",
+  "expert.L07.moe.e3",
+  "expert.L09.moe.e0",
+  "expert.L09.moe.e1",
+  "expert.L03.moe.e0",
+  "expert.L03.moe.e1",
+  "expert.L11.moe.e2",
+  "expert.L11.moe.e3",
+  "expert.L08.moe.e0",
+  "expert.L08.moe.e1",
+  "expert.L11.moe.e0",
+  "expert.L11.moe.e1",
+  "expert.L06.moe.e2",
+  "expert.L06.moe.e3",
+  "expert.L02.moe.e2",
+  "expert.L02.moe.e3",
+  "expert.L12.moe.e2",
+  "expert.L12.moe.e3",
+  "expert.L10.moe.e2",
+  "expert.L10.moe.e3",
+  "expert.L13.moe.e0",
+  "expert.L13.moe.e1",
+  "expert.L13.moe.e2",
+  "expert.L13.moe.e3",
+  "expert.L14.moe.e0",
+  "expert.L14.moe.e1",
+  "expert.L15.moe.e2",
+  "expert.L15.moe.e3",
+  "expert.L12.moe.e0",
+  "expert.L12.moe.e1",
+  "expert.L01.moe.e0",
+  "expert.L01.moe.e1",
+  "expert.L02.moe.e0",
+  "expert.L02.moe.e1",
+  "expert.L15.moe.e0",
+  "expert.L15.moe.e1",
+  "expert.L14.moe.e2",
+  "expert.L14.moe.e3",
+  "expert.L01.moe.e2",
+  "expert.L01.moe.e3",
+  "expert.L00.moe.e0",
+  "expert.L00.moe.e1",
+  "expert.L00.moe.e2",
+  "expert.L00.moe.e3",
+  "vlm.text.other",
+  "adapter.latent",
+  "other.null_phase"
+ ],
+ "groups": {
+  "other.null_phase": {
+   "fisher": 2.6157779302593554e-08,
+   "taylor": 1.7819671193137765e-05,
+   "numel": 720,
+   "taylor_per_param": 2.474954332380245e-08,
+   "fisher_per_param": 3.633024903137994e-11
+  },
+  "vlm.vision.other": {
+   "fisher": 8.775090919137002,
+   "taylor": 23.81419315338135,
+   "numel": 1378560,
+   "taylor_per_param": 1.7274687466183082e-05,
+   "fisher_per_param": 6.365403695984942e-06
+  },
+  "vlm.vision.L00": {
+   "fisher": 8.467118100790724,
+   "taylor": 33.84074607824907,
+   "numel": 7087872,
+   "taylor_per_param": 4.774457845492846e-06,
+   "fisher_per_param": 1.1945924109225906e-06
+  },
+  "vlm.vision.L01": {
+   "fisher": 6.632810059788966,
+   "taylor": 44.55939736602828,
+   "numel": 7087872,
+   "taylor_per_param": 6.2867102236084795e-06,
+   "fisher_per_param": 9.357970995792483e-07
+  },
+  "vlm.vision.L02": {
+   "fisher": 9.527069149629867,
+   "taylor": 58.266377536207436,
+   "numel": 7087872,
+   "taylor_per_param": 8.220574177441049e-06,
+   "fisher_per_param": 1.3441367380265708e-06
+  },
+  "vlm.vision.L03": {
+   "fisher": 11.411598372184546,
+   "taylor": 67.02643309378998,
+   "numel": 7087872,
+   "taylor_per_param": 9.456495982685633e-06,
+   "fisher_per_param": 1.6100175584695303e-06
+  },
+  "vlm.vision.L04": {
+   "fisher": 11.252404983790838,
+   "taylor": 68.8440226149559,
+   "numel": 7087872,
+   "taylor_per_param": 9.712932543781251e-06,
+   "fisher_per_param": 1.5875575890465909e-06
+  },
+  "vlm.vision.L05": {
+   "fisher": 12.604284186048696,
+   "taylor": 70.35729110682384,
+   "numel": 7087872,
+   "taylor_per_param": 9.92643364705568e-06,
+   "fisher_per_param": 1.7782889118269484e-06
+  },
+  "vlm.vision.L06": {
+   "fisher": 10.23011868339807,
+   "taylor": 67.31345902945846,
+   "numel": 7087872,
+   "taylor_per_param": 9.496991343728902e-06,
+   "fisher_per_param": 1.4433272332511182e-06
+  },
+  "vlm.vision.L07": {
+   "fisher": 8.768814153913453,
+   "taylor": 63.159233858948575,
+   "numel": 7087872,
+   "taylor_per_param": 8.910888043540934e-06,
+   "fisher_per_param": 1.2371575211732737e-06
+  },
+  "vlm.vision.L08": {
+   "fisher": 6.277412629593321,
+   "taylor": 54.660871182344856,
+   "numel": 7087872,
+   "taylor_per_param": 7.711887458230743e-06,
+   "fisher_per_param": 8.856554731227258e-07
+  },
+  "vlm.vision.L09": {
+   "fisher": 4.57739319524761,
+   "taylor": 38.96380174894817,
+   "numel": 7087872,
+   "taylor_per_param": 5.497249632745649e-06,
+   "fisher_per_param": 6.458064134408198e-07
+  },
+  "vlm.vision.L10": {
+   "fisher": 4.205726970311025,
+   "taylor": 32.050414507072425,
+   "numel": 7087872,
+   "taylor_per_param": 4.521867001417693e-06,
+   "fisher_per_param": 5.933694866824662e-07
+  },
+  "vlm.vision.L11": {
+   "fisher": 31.183970306935336,
+   "taylor": 38.55679684837814,
+   "numel": 7087872,
+   "taylor_per_param": 5.43982691114881e-06,
+   "fisher_per_param": 4.3996237949747595e-06
+  },
+  "vlm.connector": {
+   "fisher": 1.9174664306640625,
+   "taylor": 33.60567138671875,
+   "numel": 11796480,
+   "taylor_per_param": 2.84878806107574e-06,
+   "fisher_per_param": 1.6254564333293173e-07
+  },
+  "vlm.text.other": {
+   "fisher": 0.12084181785583496,
+   "taylor": 1.744005889892578,
+   "numel": 47308800,
+   "taylor_per_param": 3.6864301988056725e-08,
+   "fisher_per_param": 2.5543200811653427e-09
+  },
+  "vlm.text.L00": {
+   "fisher": 1.2684582783840597,
+   "taylor": 78.2886042881012,
+   "numel": 9832320,
+   "taylor_per_param": 7.962373507788721e-06,
+   "fisher_per_param": 1.290090516159014e-07
+  },
+  "vlm.text.L01": {
+   "fisher": 0.4394440507888794,
+   "taylor": 58.779250411987306,
+   "numel": 9832320,
+   "taylor_per_param": 5.978166944524518e-06,
+   "fisher_per_param": 4.469383124113936e-08
+  },
+  "vlm.text.L02": {
+   "fisher": 0.2622465348243713,
+   "taylor": 57.56352832794189,
+   "numel": 9832320,
+   "taylor_per_param": 5.8545214484416585e-06,
+   "fisher_per_param": 2.6671887695312127e-08
+  },
+  "vlm.text.L03": {
+   "fisher": 0.2887532025575638,
+   "taylor": 57.670163269042966,
+   "numel": 9832320,
+   "taylor_per_param": 5.86536679736247e-06,
+   "fisher_per_param": 2.9367758835917037e-08
+  },
+  "vlm.text.L04": {
+   "fisher": 0.26816191256046296,
+   "taylor": 55.55465789794922,
+   "numel": 9832320,
+   "taylor_per_param": 5.6502084856828524e-06,
+   "fisher_per_param": 2.727351353093298e-08
+  },
+  "vlm.text.L05": {
+   "fisher": 0.2561674702167511,
+   "taylor": 54.491502189636236,
+   "numel": 9832320,
+   "taylor_per_param": 5.542079813272578e-06,
+   "fisher_per_param": 2.605361402158912e-08
+  },
+  "vlm.text.L06": {
+   "fisher": 0.16208446979522706,
+   "taylor": 43.093440246582034,
+   "numel": 9832320,
+   "taylor_per_param": 4.382835408792842e-06,
+   "fisher_per_param": 1.64848651991826e-08
+  },
+  "vlm.text.L07": {
+   "fisher": 0.13952152848243712,
+   "taylor": 37.1856365776062,
+   "numel": 9832320,
+   "taylor_per_param": 3.7819798966679485e-06,
+   "fisher_per_param": 1.4190092316201784e-08
+  },
+  "vlm.text.L08": {
+   "fisher": 0.11339182138442995,
+   "taylor": 33.387089290618896,
+   "numel": 9832320,
+   "taylor_per_param": 3.395647140310618e-06,
+   "fisher_per_param": 1.1532560106305527e-08
+  },
+  "vlm.text.L09": {
+   "fisher": 0.10986522793769836,
+   "taylor": 31.609559574127193,
+   "numel": 9832320,
+   "taylor_per_param": 3.214862776448203e-06,
+   "fisher_per_param": 1.1173886522987286e-08
+  },
+  "vlm.text.L10": {
+   "fisher": 0.09257391780614853,
+   "taylor": 27.11102342605591,
+   "numel": 9832320,
+   "taylor_per_param": 2.7573373757216924e-06,
+   "fisher_per_param": 9.415266977290052e-09
+  },
+  "vlm.text.L11": {
+   "fisher": 0.14633817255496978,
+   "taylor": 24.690898342132567,
+   "numel": 9832320,
+   "taylor_per_param": 2.5111975954945085e-06,
+   "fisher_per_param": 1.488338180154529e-08
+  },
+  "vlm.text.L12": {
+   "fisher": 0.04394610270857811,
+   "taylor": 18.516098833084108,
+   "numel": 9832320,
+   "taylor_per_param": 1.8831871657029172e-06,
+   "fisher_per_param": 4.469555782213974e-09
+  },
+  "vlm.text.L13": {
+   "fisher": 0.033740955963730807,
+   "taylor": 15.57440375328064,
+   "numel": 9832320,
+   "taylor_per_param": 1.584000902460522e-06,
+   "fisher_per_param": 3.4316372904595055e-09
+  },
+  "vlm.text.L14": {
+   "fisher": 0.027918328791856767,
+   "taylor": 12.981285247802735,
+   "numel": 9832320,
+   "taylor_per_param": 1.3202667577746386e-06,
+   "fisher_per_param": 2.8394446877091844e-09
+  },
+  "expert.L00.self_attn": {
+   "fisher": 0.30847097635269166,
+   "taylor": 4.590828247070313,
+   "numel": 1843200,
+   "taylor_per_param": 2.4906837277942235e-06,
+   "fisher_per_param": 1.6735621546912525e-07
+  },
+  "expert.L00.mlp_shared": {
+   "fisher": 0.13716863333014773,
+   "taylor": 7.050044337294994,
+   "numel": 4432324,
+   "taylor_per_param": 1.5905976948650402e-06,
+   "fisher_per_param": 3.094733898743587e-08
+  },
+  "expert.L00.moe.e0": {
+   "fisher": 0.0009620427340269089,
+   "taylor": 0.3926518630981446,
+   "numel": 4423680,
+   "taylor_per_param": 8.876136228166246e-08,
+   "fisher_per_param": 2.1747566144633177e-10
+  },
+  "expert.L00.moe.e1": {
+   "fisher": 0.0009620427340269089,
+   "taylor": 0.3926518630981446,
+   "numel": 4423680,
+   "taylor_per_param": 8.876136228166246e-08,
+   "fisher_per_param": 2.1747566144633177e-10
+  },
+  "expert.L00.moe.e2": {
+   "fisher": 0.0008117940649390221,
+   "taylor": 0.3749925422668457,
+   "numel": 4423680,
+   "taylor_per_param": 8.476936448089502e-08,
+   "fisher_per_param": 1.835110281347254e-10
+  },
+  "expert.L00.moe.e3": {
+   "fisher": 0.0008117940649390221,
+   "taylor": 0.3749925422668457,
+   "numel": 4423680,
+   "taylor_per_param": 8.476936448089502e-08,
+   "fisher_per_param": 1.835110281347254e-10
+  },
+  "expert.L00.norm": {
+   "fisher": 0.00012761841528117658,
+   "taylor": 0.2711579704284668,
+   "numel": 1440,
+   "taylor_per_param": 0.00018830414613087973,
+   "fisher_per_param": 8.862389950081706e-08
+  },
+  "expert.L01.cross_attn": {
+   "fisher": 0.17118532478809356,
+   "taylor": 5.454945983886719,
+   "numel": 1587200,
+   "taylor_per_param": 3.4368359273479834e-06,
+   "fisher_per_param": 1.0785365725056298e-07
+  },
+  "expert.L01.mlp_shared": {
+   "fisher": 0.12613067110272824,
+   "taylor": 7.458108601965509,
+   "numel": 4432324,
+   "taylor_per_param": 1.6826632263267553e-06,
+   "fisher_per_param": 2.8457006099447657e-08
+  },
+  "expert.L01.moe.e0": {
+   "fisher": 0.0023000758886337277,
+   "taylor": 0.7037404727935791,
+   "numel": 4423680,
+   "taylor_per_param": 1.590848508014999e-07,
+   "fisher_per_param": 5.19946263887471e-10
+  },
+  "expert.L01.moe.e1": {
+   "fisher": 0.0023000758886337277,
+   "taylor": 0.7037404727935791,
+   "numel": 4423680,
+   "taylor_per_param": 1.590848508014999e-07,
+   "fisher_per_param": 5.19946263887471e-10
+  },
+  "expert.L01.moe.e2": {
+   "fisher": 0.001723964437842369,
+   "taylor": 0.6100503063201905,
+   "numel": 4423680,
+   "taylor_per_param": 1.3790561395041924e-07,
+   "fisher_per_param": 3.89712736419083e-10
+  },
+  "expert.L01.moe.e3": {
+   "fisher": 0.001723964437842369,
+   "taylor": 0.6100503063201905,
+   "numel": 4423680,
+   "taylor_per_param": 1.3790561395041924e-07,
+   "fisher_per_param": 3.89712736419083e-10
+  },
+  "expert.L01.norm": {
+   "fisher": 4.9496951251057906e-05,
+   "taylor": 0.15190274715423582,
+   "numel": 1440,
+   "taylor_per_param": 0.00010548801885710821,
+   "fisher_per_param": 3.437288281323466e-08
+  },
+  "expert.L02.self_attn": {
+   "fisher": 0.23842429459095,
+   "taylor": 5.748721122741699,
+   "numel": 1843200,
+   "taylor_per_param": 3.118880817459689e-06,
+   "fisher_per_param": 1.2935345843693033e-07
+  },
+  "expert.L02.mlp_shared": {
+   "fisher": 0.09938060239655898,
+   "taylor": 7.000265772654334,
+   "numel": 4432324,
+   "taylor_per_param": 1.5793668902937451e-06,
+   "fisher_per_param": 2.2421781980865788e-08
+  },
+  "expert.L02.moe.e0": {
+   "fisher": 0.002265729121863842,
+   "taylor": 0.6870187282562256,
+   "numel": 4423680,
+   "taylor_per_param": 1.5530479787331488e-07,
+   "fisher_per_param": 5.121819665671663e-10
+  },
+  "expert.L02.moe.e1": {
+   "fisher": 0.002265729121863842,
+   "taylor": 0.6870187282562256,
+   "numel": 4423680,
+   "taylor_per_param": 1.5530479787331488e-07,
+   "fisher_per_param": 5.121819665671663e-10
+  },
+  "expert.L02.moe.e2": {
+   "fisher": 0.0031115873157978057,
+   "taylor": 0.8448358535766601,
+   "numel": 4423680,
+   "taylor_per_param": 1.9098032714316138e-07,
+   "fisher_per_param": 7.033934000193969e-10
+  },
+  "expert.L02.moe.e3": {
+   "fisher": 0.0031115873157978057,
+   "taylor": 0.8448358535766601,
+   "numel": 4423680,
+   "taylor_per_param": 1.9098032714316138e-07,
+   "fisher_per_param": 7.033934000193969e-10
+  },
+  "expert.L02.norm": {
+   "fisher": 7.555540883913636e-05,
+   "taylor": 0.22668763160705568,
+   "numel": 1440,
+   "taylor_per_param": 0.00015742196639378868,
+   "fisher_per_param": 5.246903391606692e-08
+  },
+  "expert.L03.cross_attn": {
+   "fisher": 0.3118635833263397,
+   "taylor": 7.277889633178711,
+   "numel": 1587200,
+   "taylor_per_param": 4.585363932194249e-06,
+   "fisher_per_param": 1.9648663264008297e-07
+  },
+  "expert.L03.mlp_shared": {
+   "fisher": 0.12570334499992894,
+   "taylor": 7.967540463498343,
+   "numel": 4432324,
+   "taylor_per_param": 1.7975988360729818e-06,
+   "fisher_per_param": 2.836059480307147e-08
+  },
+  "expert.L03.moe.e0": {
+   "fisher": 0.0037317286431789395,
+   "taylor": 0.8937701606750488,
+   "numel": 4423680,
+   "taylor_per_param": 2.0204222743847855e-07,
+   "fisher_per_param": 8.435801511815817e-10
+  },
+  "expert.L03.moe.e1": {
+   "fisher": 0.0037317286431789395,
+   "taylor": 0.8937701606750488,
+   "numel": 4423680,
+   "taylor_per_param": 2.0204222743847855e-07,
+   "fisher_per_param": 8.435801511815817e-10
+  },
+  "expert.L03.moe.e2": {
+   "fisher": 0.004006544128060341,
+   "taylor": 0.9339586448669435,
+   "numel": 4423680,
+   "taylor_per_param": 2.111270808166376e-07,
+   "fisher_per_param": 9.057038773284552e-10
+  },
+  "expert.L03.moe.e3": {
+   "fisher": 0.004006544128060341,
+   "taylor": 0.9339586448669435,
+   "numel": 4423680,
+   "taylor_per_param": 2.111270808166376e-07,
+   "fisher_per_param": 9.057038773284552e-10
+  },
+  "expert.L03.norm": {
+   "fisher": 5.7025831774808464e-05,
+   "taylor": 0.18629199028015136,
+   "numel": 1440,
+   "taylor_per_param": 0.00012936943769454955,
+   "fisher_per_param": 3.960127206583921e-08
+  },
+  "expert.L04.self_attn": {
+   "fisher": 0.20308308720588683,
+   "taylor": 5.531852741241455,
+   "numel": 1843200,
+   "taylor_per_param": 3.0012221903436713e-06,
+   "fisher_per_param": 1.1017962630527714e-07
+  },
+  "expert.L04.mlp_shared": {
+   "fisher": 0.13028093526023438,
+   "taylor": 8.135354390154722,
+   "numel": 4432324,
+   "taylor_per_param": 1.8354602213544683e-06,
+   "fisher_per_param": 2.9393369090399164e-08
+  },
+  "expert.L04.moe.e0": {
+   "fisher": 0.004121025949716568,
+   "taylor": 0.9353090286254883,
+   "numel": 4423680,
+   "taylor_per_param": 2.1143234334886075e-07,
+   "fisher_per_param": 9.3158319537502e-10
+  },
+  "expert.L04.moe.e1": {
+   "fisher": 0.004121025949716568,
+   "taylor": 0.9353090286254883,
+   "numel": 4423680,
+   "taylor_per_param": 2.1143234334886075e-07,
+   "fisher_per_param": 9.3158319537502e-10
+  },
+  "expert.L04.moe.e2": {
+   "fisher": 0.003802059590816498,
+   "taylor": 0.9156863021850586,
+   "numel": 4423680,
+   "taylor_per_param": 2.0699650566611027e-07,
+   "fisher_per_param": 8.594788933233186e-10
+  },
+  "expert.L04.moe.e3": {
+   "fisher": 0.003802059590816498,
+   "taylor": 0.9156863021850586,
+   "numel": 4423680,
+   "taylor_per_param": 2.0699650566611027e-07,
+   "fisher_per_param": 8.594788933233186e-10
+  },
+  "expert.L04.norm": {
+   "fisher": 7.831367664039135e-05,
+   "taylor": 0.23718585014343263,
+   "numel": 1440,
+   "taylor_per_param": 0.00016471239593293934,
+   "fisher_per_param": 5.438449766693844e-08
+  },
+  "expert.L05.cross_attn": {
+   "fisher": 0.24899767398834227,
+   "taylor": 7.112672729492187,
+   "numel": 1587200,
+   "taylor_per_param": 4.481270620899815e-06,
+   "fisher_per_param": 1.568785748414455e-07
+  },
+  "expert.L05.mlp_shared": {
+   "fisher": 0.14242561595718142,
+   "taylor": 8.461571097448468,
+   "numel": 4432324,
+   "taylor_per_param": 1.9090596936163667e-06,
+   "fisher_per_param": 3.213339457069957e-08
+  },
+  "expert.L05.moe.e0": {
+   "fisher": 0.005113279148936271,
+   "taylor": 1.0615925216674804,
+   "numel": 4423680,
+   "taylor_per_param": 2.3997950160668957e-07,
+   "fisher_per_param": 1.1558881177970087e-09
+  },
+  "expert.L05.moe.e1": {
+   "fisher": 0.005113279148936271,
+   "taylor": 1.0615925216674804,
+   "numel": 4423680,
+   "taylor_per_param": 2.3997950160668957e-07,
+   "fisher_per_param": 1.1558881177970087e-09
+  },
+  "expert.L05.moe.e2": {
+   "fisher": 0.003945395573973656,
+   "taylor": 0.9426214408874513,
+   "numel": 4423680,
+   "taylor_per_param": 2.130853589969101e-07,
+   "fisher_per_param": 8.91880871576076e-10
+  },
+  "expert.L05.moe.e3": {
+   "fisher": 0.003945395573973656,
+   "taylor": 0.9426214408874513,
+   "numel": 4423680,
+   "taylor_per_param": 2.130853589969101e-07,
+   "fisher_per_param": 8.91880871576076e-10
+  },
+  "expert.L05.norm": {
+   "fisher": 7.518101949244738e-05,
+   "taylor": 0.22354763507843017,
+   "numel": 1440,
+   "taylor_per_param": 0.00015524141324890984,
+   "fisher_per_param": 5.220904131419957e-08
+  },
+  "expert.L06.self_attn": {
+   "fisher": 0.14118290483951568,
+   "taylor": 5.052571849822998,
+   "numel": 1843200,
+   "taylor_per_param": 2.74119566505154e-06,
+   "fisher_per_param": 7.659662805963307e-08
+  },
+  "expert.L06.mlp_shared": {
+   "fisher": 0.11756105824635597,
+   "taylor": 7.851825131782152,
+   "numel": 4432324,
+   "taylor_per_param": 1.7714916896377954e-06,
+   "fisher_per_param": 2.6523570534635098e-08
+  },
+  "expert.L06.moe.e0": {
+   "fisher": 0.004920913279056549,
+   "taylor": 1.0826366996765135,
+   "numel": 4423680,
+   "taylor_per_param": 2.447366671360753e-07,
+   "fisher_per_param": 1.1124026328885792e-09
+  },
+  "expert.L06.moe.e1": {
+   "fisher": 0.004920913279056549,
+   "taylor": 1.0826366996765135,
+   "numel": 4423680,
+   "taylor_per_param": 2.447366671360753e-07,
+   "fisher_per_param": 1.1124026328885792e-09
+  },
+  "expert.L06.moe.e2": {
+   "fisher": 0.003243083730340004,
+   "taylor": 0.846262149810791,
+   "numel": 4423680,
+   "taylor_per_param": 1.9130275015615753e-07,
+   "fisher_per_param": 7.331189711597593e-10
+  },
+  "expert.L06.moe.e3": {
+   "fisher": 0.003243083730340004,
+   "taylor": 0.846262149810791,
+   "numel": 4423680,
+   "taylor_per_param": 1.9130275015615753e-07,
+   "fisher_per_param": 7.331189711597593e-10
+  },
+  "expert.L06.norm": {
+   "fisher": 7.854612777009607e-05,
+   "taylor": 0.24210485458374023,
+   "numel": 1440,
+   "taylor_per_param": 0.0001681283712387085,
+   "fisher_per_param": 5.4545922062566716e-08
+  },
+  "expert.L07.cross_attn": {
+   "fisher": 0.06993845432996751,
+   "taylor": 3.651128044128418,
+   "numel": 1587200,
+   "taylor_per_param": 2.3003578907059087e-06,
+   "fisher_per_param": 4.406404632684445e-08
+  },
+  "expert.L07.mlp_shared": {
+   "fisher": 0.10092759497521911,
+   "taylor": 7.325020422508386,
+   "numel": 4432324,
+   "taylor_per_param": 1.6526365000637106e-06,
+   "fisher_per_param": 2.2770807137569166e-08
+  },
+  "expert.L07.moe.e0": {
+   "fisher": 0.004050831943750381,
+   "taylor": 1.0006648063659669,
+   "numel": 4423680,
+   "taylor_per_param": 2.262064178163807e-07,
+   "fisher_per_param": 9.157154097381323e-10
+  },
+  "expert.L07.moe.e1": {
+   "fisher": 0.004050831943750381,
+   "taylor": 1.0006648063659669,
+   "numel": 4423680,
+   "taylor_per_param": 2.262064178163807e-07,
+   "fisher_per_param": 9.157154097381323e-10
+  },
+  "expert.L07.moe.e2": {
+   "fisher": 0.003359898626804352,
+   "taylor": 0.9027531051635742,
+   "numel": 4423680,
+   "taylor_per_param": 2.0407287714382011e-07,
+   "fisher_per_param": 7.595256950783854e-10
+  },
+  "expert.L07.moe.e3": {
+   "fisher": 0.003359898626804352,
+   "taylor": 0.9027531051635742,
+   "numel": 4423680,
+   "taylor_per_param": 2.0407287714382011e-07,
+   "fisher_per_param": 7.595256950783854e-10
+  },
+  "expert.L07.norm": {
+   "fisher": 5.4450626485049725e-05,
+   "taylor": 0.1930433654785156,
+   "numel": 1440,
+   "taylor_per_param": 0.0001340578926934136,
+   "fisher_per_param": 3.781293505906231e-08
+  },
+  "expert.L08.self_attn": {
+   "fisher": 0.10646949231624603,
+   "taylor": 4.608769187927246,
+   "numel": 1843200,
+   "taylor_per_param": 2.500417311158445e-06,
+   "fisher_per_param": 5.776339643893556e-08
+  },
+  "expert.L08.mlp_shared": {
+   "fisher": 0.08163653710362269,
+   "taylor": 6.666953246266695,
+   "numel": 4432324,
+   "taylor_per_param": 1.504166492852665e-06,
+   "fisher_per_param": 1.8418449802772244e-08
+  },
+  "expert.L08.moe.e0": {
+   "fisher": 0.0029812613874673844,
+   "taylor": 0.8684172248840333,
+   "numel": 4423680,
+   "taylor_per_param": 1.9631104078143837e-07,
+   "fisher_per_param": 6.739324244672725e-10
+  },
+  "expert.L08.moe.e1": {
+   "fisher": 0.0029812613874673844,
+   "taylor": 0.8684172248840333,
+   "numel": 4423680,
+   "taylor_per_param": 1.9631104078143837e-07,
+   "fisher_per_param": 6.739324244672725e-10
+  },
+  "expert.L08.moe.e2": {
+   "fisher": 0.0036053261905908585,
+   "taylor": 0.9756698799133301,
+   "numel": 4423680,
+   "taylor_per_param": 2.2055616136640311e-07,
+   "fisher_per_param": 8.150061013886309e-10
+  },
+  "expert.L08.moe.e3": {
+   "fisher": 0.0036053261905908585,
+   "taylor": 0.9756698799133301,
+   "numel": 4423680,
+   "taylor_per_param": 2.2055616136640311e-07,
+   "fisher_per_param": 8.150061013886309e-10
+  },
+  "expert.L08.norm": {
+   "fisher": 6.607088493183256e-05,
+   "taylor": 0.22550297737121583,
+   "numel": 1440,
+   "taylor_per_param": 0.0001565992898411221,
+   "fisher_per_param": 4.588255898043928e-08
+  },
+  "expert.L09.cross_attn": {
+   "fisher": 0.03821037329733372,
+   "taylor": 2.789035234451294,
+   "numel": 1587200,
+   "taylor_per_param": 1.7572046588024786e-06,
+   "fisher_per_param": 2.4074075918179005e-08
+  },
+  "expert.L09.mlp_shared": {
+   "fisher": 0.06956398620677645,
+   "taylor": 6.181682495491405,
+   "numel": 4432324,
+   "taylor_per_param": 1.3946819987643965e-06,
+   "fisher_per_param": 1.5694697907187393e-08
+  },
+  "expert.L09.moe.e0": {
+   "fisher": 0.0029712816327810286,
+   "taylor": 0.8966041564941407,
+   "numel": 4423680,
+   "taylor_per_param": 2.0268286957784936e-07,
+   "fisher_per_param": 6.716764397020193e-10
+  },
+  "expert.L09.moe.e1": {
+   "fisher": 0.0029712816327810286,
+   "taylor": 0.8966041564941407,
+   "numel": 4423680,
+   "taylor_per_param": 2.0268286957784936e-07,
+   "fisher_per_param": 6.716764397020193e-10
+  },
+  "expert.L09.moe.e2": {
+   "fisher": 0.003330960050225258,
+   "taylor": 0.9506947326660157,
+   "numel": 4423680,
+   "taylor_per_param": 2.1491037612711942e-07,
+   "fisher_per_param": 7.529839523259499e-10
+  },
+  "expert.L09.moe.e3": {
+   "fisher": 0.003330960050225258,
+   "taylor": 0.9506947326660157,
+   "numel": 4423680,
+   "taylor_per_param": 2.1491037612711942e-07,
+   "fisher_per_param": 7.529839523259499e-10
+  },
+  "expert.L09.norm": {
+   "fisher": 3.6647139349952337e-05,
+   "taylor": 0.148938729763031,
+   "numel": 1440,
+   "taylor_per_param": 0.0001034296734465493,
+   "fisher_per_param": 2.544940232635579e-08
+  },
+  "expert.L10.self_attn": {
+   "fisher": 0.05961685433983803,
+   "taylor": 3.447374839782715,
+   "numel": 1843200,
+   "taylor_per_param": 1.8703205510973931e-06,
+   "fisher_per_param": 3.2344213509026706e-08
+  },
+  "expert.L10.mlp_shared": {
+   "fisher": 0.05757279308163561,
+   "taylor": 5.620796713162872,
+   "numel": 4432324,
+   "taylor_per_param": 1.2681375985065333e-06,
+   "fisher_per_param": 1.2989301567673214e-08
+  },
+  "expert.L10.moe.e0": {
+   "fisher": 0.003047566413879394,
+   "taylor": 0.9424762344360351,
+   "numel": 4423680,
+   "taylor_per_param": 2.1305253418783347e-07,
+   "fisher_per_param": 6.889210824199296e-10
+  },
+  "expert.L10.moe.e1": {
+   "fisher": 0.003047566413879394,
+   "taylor": 0.9424762344360351,
+   "numel": 4423680,
+   "taylor_per_param": 2.1305253418783347e-07,
+   "fisher_per_param": 6.889210824199296e-10
+  },
+  "expert.L10.moe.e2": {
+   "fisher": 0.0023837920278310773,
+   "taylor": 0.8272515678405762,
+   "numel": 4423680,
+   "taylor_per_param": 1.87005291485952e-07,
+   "fisher_per_param": 5.388708106895339e-10
+  },
+  "expert.L10.moe.e3": {
+   "fisher": 0.0023837920278310773,
+   "taylor": 0.8272515678405762,
+   "numel": 4423680,
+   "taylor_per_param": 1.87005291485952e-07,
+   "fisher_per_param": 5.388708106895339e-10
+  },
+  "expert.L10.norm": {
+   "fisher": 4.553927225060761e-05,
+   "taylor": 0.18695813655853272,
+   "numel": 1440,
+   "taylor_per_param": 0.00012983203927675882,
+   "fisher_per_param": 3.162449461847751e-08
+  },
+  "expert.L11.cross_attn": {
+   "fisher": 0.027515794672071936,
+   "taylor": 2.391694316864014,
+   "numel": 1587200,
+   "taylor_per_param": 1.5068638589112991e-06,
+   "fisher_per_param": 1.7336060151255e-08
+  },
+  "expert.L11.mlp_shared": {
+   "fisher": 0.05145187437825371,
+   "taylor": 5.28772958420539,
+   "numel": 4432324,
+   "taylor_per_param": 1.1929925664742448e-06,
+   "fisher_per_param": 1.160832880860102e-08
+  },
+  "expert.L11.moe.e0": {
+   "fisher": 0.0024182335287332535,
+   "taylor": 0.8496753311157226,
+   "numel": 4423680,
+   "taylor_per_param": 1.9207432072747634e-07,
+   "fisher_per_param": 5.466565232415666e-10
+  },
+  "expert.L11.moe.e1": {
+   "fisher": 0.0024182335287332535,
+   "taylor": 0.8496753311157226,
+   "numel": 4423680,
+   "taylor_per_param": 1.9207432072747634e-07,
+   "fisher_per_param": 5.466565232415666e-10
+  },
+  "expert.L11.moe.e2": {
+   "fisher": 0.0025815996527671814,
+   "taylor": 0.884161024093628,
+   "numel": 4423680,
+   "taylor_per_param": 1.9987002316931332e-07,
+   "fisher_per_param": 5.83586437709595e-10
+  },
+  "expert.L11.moe.e3": {
+   "fisher": 0.0025815996527671814,
+   "taylor": 0.884161024093628,
+   "numel": 4423680,
+   "taylor_per_param": 1.9987002316931332e-07,
+   "fisher_per_param": 5.83586437709595e-10
+  },
+  "expert.L11.norm": {
+   "fisher": 3.5019227507291365e-05,
+   "taylor": 0.14543607473373413,
+   "numel": 1440,
+   "taylor_per_param": 0.0001009972741206487,
+   "fisher_per_param": 2.431890799117456e-08
+  },
+  "expert.L12.self_attn": {
+   "fisher": 0.09307196438312532,
+   "taylor": 3.9610955810546877,
+   "numel": 1843200,
+   "taylor_per_param": 2.149031890763177e-06,
+   "fisher_per_param": 5.049477234327545e-08
+  },
+  "expert.L12.mlp_shared": {
+   "fisher": 0.03841206329292618,
+   "taylor": 4.479092617204232,
+   "numel": 4432324,
+   "taylor_per_param": 1.0105517144514329e-06,
+   "fisher_per_param": 8.66634823919149e-09
+  },
+  "expert.L12.moe.e0": {
+   "fisher": 0.0018616745993494986,
+   "taylor": 0.7406513690948486,
+   "numel": 4423680,
+   "taylor_per_param": 1.674287853314093e-07,
+   "fisher_per_param": 4.2084296317760297e-10
+  },
+  "expert.L12.moe.e1": {
+   "fisher": 0.0018616745993494986,
+   "taylor": 0.7406513690948486,
+   "numel": 4423680,
+   "taylor_per_param": 1.674287853314093e-07,
+   "fisher_per_param": 4.2084296317760297e-10
+  },
+  "expert.L12.moe.e2": {
+   "fisher": 0.0023210675641894343,
+   "taylor": 0.8419971370697021,
+   "numel": 4423680,
+   "taylor_per_param": 1.903386178633405e-07,
+   "fisher_per_param": 5.246915609152186e-10
+  },
+  "expert.L12.moe.e3": {
+   "fisher": 0.0023210675641894343,
+   "taylor": 0.8419971370697021,
+   "numel": 4423680,
+   "taylor_per_param": 1.903386178633405e-07,
+   "fisher_per_param": 5.246915609152186e-10
+  },
+  "expert.L12.norm": {
+   "fisher": 7.768614683300256e-05,
+   "taylor": 0.24896142959594728,
+   "numel": 1440,
+   "taylor_per_param": 0.00017288988166385227,
+   "fisher_per_param": 5.3948713078473996e-08
+  },
+  "expert.L13.cross_attn": {
+   "fisher": 0.01801030956208706,
+   "taylor": 1.9614907836914064,
+   "numel": 1587200,
+   "taylor_per_param": 1.2358182860958961e-06,
+   "fisher_per_param": 1.134722124627461e-08
+  },
+  "expert.L13.mlp_shared": {
+   "fisher": 0.034503023370052684,
+   "taylor": 4.165419087421942,
+   "numel": 4432324,
+   "taylor_per_param": 9.397821746383933e-07,
+   "fisher_per_param": 7.784409120374026e-09
+  },
+  "expert.L13.moe.e0": {
+   "fisher": 0.0021332572773098946,
+   "taylor": 0.8128564643859864,
+   "numel": 4423680,
+   "taylor_per_param": 1.8375119004674533e-07,
+   "fisher_per_param": 4.822358934891074e-10
+  },
+  "expert.L13.moe.e1": {
+   "fisher": 0.0021332572773098946,
+   "taylor": 0.8128564643859864,
+   "numel": 4423680,
+   "taylor_per_param": 1.8375119004674533e-07,
+   "fisher_per_param": 4.822358934891074e-10
+  },
+  "expert.L13.moe.e2": {
+   "fisher": 0.002071627750992775,
+   "taylor": 0.8004163885116576,
+   "numel": 4423680,
+   "taylor_per_param": 1.809390345847027e-07,
+   "fisher_per_param": 4.683041610136301e-10
+  },
+  "expert.L13.moe.e3": {
+   "fisher": 0.002071627750992775,
+   "taylor": 0.8004163885116576,
+   "numel": 4423680,
+   "taylor_per_param": 1.809390345847027e-07,
+   "fisher_per_param": 4.683041610136301e-10
+  },
+  "expert.L13.norm": {
+   "fisher": 3.4704669378697875e-05,
+   "taylor": 0.1467980670928955,
+   "numel": 1440,
+   "taylor_per_param": 0.0001019431021478441,
+   "fisher_per_param": 2.410046484631797e-08
+  },
+  "expert.L14.self_attn": {
+   "fisher": 0.06579828321933746,
+   "taylor": 3.4457273483276367,
+   "numel": 1843200,
+   "taylor_per_param": 1.8694267297784488e-06,
+   "fisher_per_param": 3.5697853309102356e-08
+  },
+  "expert.L14.mlp_shared": {
+   "fisher": 0.025560245709493754,
+   "taylor": 3.3366295511060002,
+   "numel": 4432324,
+   "taylor_per_param": 7.527945951392543e-07,
+   "fisher_per_param": 5.76678187548874e-09
+  },
+  "expert.L14.moe.e0": {
+   "fisher": 0.002045469284057617,
+   "taylor": 0.7905983638763429,
+   "numel": 4423680,
+   "taylor_per_param": 1.7871960988958128e-07,
+   "fisher_per_param": 4.623908791001196e-10
+  },
+  "expert.L14.moe.e1": {
+   "fisher": 0.002045469284057617,
+   "taylor": 0.7905983638763429,
+   "numel": 4423680,
+   "taylor_per_param": 1.7871960988958128e-07,
+   "fisher_per_param": 4.623908791001196e-10
+  },
+  "expert.L14.moe.e2": {
+   "fisher": 0.0014169205538928508,
+   "taylor": 0.6453778028488159,
+   "numel": 4423680,
+   "taylor_per_param": 1.4589161124873767e-07,
+   "fisher_per_param": 3.203035829655063e-10
+  },
+  "expert.L14.moe.e3": {
+   "fisher": 0.0014169205538928508,
+   "taylor": 0.6453778028488159,
+   "numel": 4423680,
+   "taylor_per_param": 1.4589161124873767e-07,
+   "fisher_per_param": 3.203035829655063e-10
+  },
+  "expert.L14.norm": {
+   "fisher": 5.856663919985295e-05,
+   "taylor": 0.213111572265625,
+   "numel": 1440,
+   "taylor_per_param": 0.00014799414740668403,
+   "fisher_per_param": 4.06712772221201e-08
+  },
+  "expert.L15.cross_attn": {
+   "fisher": 0.08168827176094054,
+   "taylor": 3.70711051940918,
+   "numel": 1587200,
+   "taylor_per_param": 2.335629107490663e-06,
+   "fisher_per_param": 5.1466905091318384e-08
+  },
+  "expert.L15.mlp_shared": {
+   "fisher": 0.018807064104476013,
+   "taylor": 2.6660854357383643,
+   "numel": 4432324,
+   "taylor_per_param": 6.0150959987094e-07,
+   "fisher_per_param": 4.243160947727651e-09
+  },
+  "expert.L15.moe.e0": {
+   "fisher": 0.00152275157161057,
+   "taylor": 0.6662329721450806,
+   "numel": 4423680,
+   "taylor_per_param": 1.5060605019917367e-07,
+   "fisher_per_param": 3.4422733371549705e-10
+  },
+  "expert.L15.moe.e1": {
+   "fisher": 0.00152275157161057,
+   "taylor": 0.6662329721450806,
+   "numel": 4423680,
+   "taylor_per_param": 1.5060605019917367e-07,
+   "fisher_per_param": 3.4422733371549705e-10
+  },
+  "expert.L15.moe.e2": {
+   "fisher": 0.001966260187327862,
+   "taylor": 0.7683302068710327,
+   "numel": 4423680,
+   "taylor_per_param": 1.736857563998826e-07,
+   "fisher_per_param": 4.4448517689522344e-10
+  },
+  "expert.L15.moe.e3": {
+   "fisher": 0.001966260187327862,
+   "taylor": 0.7683302068710327,
+   "numel": 4423680,
+   "taylor_per_param": 1.736857563998826e-07,
+   "fisher_per_param": 4.4448517689522344e-10
+  },
+  "expert.L15.norm": {
+   "fisher": 3.7205455591902136e-05,
+   "taylor": 0.16596515655517577,
+   "numel": 1440,
+   "taylor_per_param": 0.00011525358094109428,
+   "fisher_per_param": 2.583712193882093e-08
+  },
+  "other.vlm_with_expert": {
+   "fisher": 0.0002959582582116127,
+   "taylor": 0.32985862731933596,
+   "numel": 720,
+   "taylor_per_param": 0.0004581369823879666,
+   "fisher_per_param": 4.1105313640501766e-07
+  },
+  "other.state_proj": {
+   "fisher": 0.43579461097717287,
+   "taylor": 1.6388220596313476,
+   "numel": 31680,
+   "taylor_per_param": 5.1730494306545065e-05,
+   "fisher_per_param": 1.3756143023269345e-05
+  },
+  "other.action_in_proj": {
+   "fisher": 0.0037399139627814293,
+   "taylor": 0.5023299980163574,
+   "numel": 23760,
+   "taylor_per_param": 2.1141834933348374e-05,
+   "fisher_per_param": 1.5740378631234971e-07
+  },
+  "other.action_out_proj": {
+   "fisher": 0.8021366523206234,
+   "taylor": 0.7441743291169405,
+   "numel": 23072,
+   "taylor_per_param": 3.2254435207911775e-05,
+   "fisher_per_param": 3.476667182388277e-05
+  },
+  "other.action_time_mlp_in": {
+   "fisher": 0.10197250988334418,
+   "taylor": 2.4906461203098296,
+   "numel": 1037520,
+   "taylor_per_param": 2.4005764903903822e-06,
+   "fisher_per_param": 9.828486186612709e-08
+  },
+  "other.action_time_mlp_out": {
+   "fisher": 0.14576921135187149,
+   "taylor": 3.478841772079468,
+   "numel": 519120,
+   "taylor_per_param": 6.7014211975640854e-06,
+   "fisher_per_param": 2.808006074739395e-07
+  },
+  "adapter.objects": {
+   "fisher": 4.335695116221905,
+   "taylor": 24.764311731755733,
+   "numel": 2717760,
+   "taylor_per_param": 9.112030397001844e-06,
+   "fisher_per_param": 1.5953193498402749e-06
+  },
+  "other.phase_proj": {
+   "fisher": 0.09388856548815964,
+   "taylor": 1.8474710828065872,
+   "numel": 691920,
+   "taylor_per_param": 2.6700645779954147e-06,
+   "fisher_per_param": 1.3569280478691126e-07
+  },
+  "other.phase_head": {
+   "fisher": 0.017679761610925198,
+   "taylor": 0.08510990142822265,
+   "numel": 2884,
+   "taylor_per_param": 2.9511061521575123e-05,
+   "fisher_per_param": 6.130291820709153e-06
+  },
+  "adapter.aux_heads": {
+   "fisher": 0.0043448317111324285,
+   "taylor": 0.5234845540265087,
+   "numel": 832391,
+   "taylor_per_param": 6.288926166026648e-07,
+   "fisher_per_param": 5.219700490673768e-09
+  },
+  "adapter.latent": {
+   "fisher": 0.012321897933719513,
+   "taylor": 0.0527112796739675,
+   "numel": 1848960,
+   "taylor_per_param": 2.8508610069426866e-08,
+   "fisher_per_param": 6.6642317485070056e-09
+  }
+ }
+}

@@ -1,0 +1,30 @@
+{
+ "time": "2026-12-03T16:26:17",
+ "volumes": {
+  "/": {
+   "total": 982820896768,
+   "used": 961942392832,
+   "free": 10865065984,
+   "free_frac": 0.011054980637601112,
+   "ok": false,
+   "to_reclaim": 87417023692
+  },
+  "/media/protomate/Volume": {
+   "total": 1000186310656,
+   "used": 955072995328,
+   "free": 45113315328,
+   "free_frac": 0.04510491180229329,
+   "ok": false,
+   "to_reclaim": 54905315737
+  },
+  "/media/protomate/Seagate": {
+   "total": 1000170586112,
+   "used": 906785849344,
+   "free": 93384736768,
+   "free_frac": 0.09336880934583162,
+   "ok": false,
+   "to_reclaim": 6632321843
+  }
+ },
+ "dirs": {}
+}

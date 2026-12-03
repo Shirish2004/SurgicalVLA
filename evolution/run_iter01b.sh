@@ -11,7 +11,7 @@ say "→ importance probe: 200 steps, lr 0, whole model trainable, batch 4"
 SVLA_IMPORTANCE_OUT=analysis/iter01/importance.json pixi run -e dev python scripts/train.py \
   --config evolution/configs/full_25k.yaml --repo_id lerobot/libero --pretrained "$CKPT" \
   run.steps=200 run.ckpt_dir=outputs/evo/importance_probe run.batch_size=4 run.grad_accum=1 \
-  model.train_expert_only=false model.freeze_vision_encoder=false model.optimizer_lr=0.0 \
+  model.train_expert_only=false model.freeze_vision_encoder=false model.optimizer_lr=1.0e-12 model.scheduler_decay_lr=1.0e-13 \
   project.save_every=1000000 project.val_every=1000000 project.run_name=iter01_importance_probe \
   project.wandb_project=surgicalvla-evolution >> "$LOG" 2>&1 || { say "⚠ importance probe failed"; exit 1; }
 rm -rf outputs/evo/importance_probe/checkpoints

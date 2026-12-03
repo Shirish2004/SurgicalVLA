@@ -14,7 +14,7 @@ train() {
   say "→ train $name ($STEPS steps, seed $SEED)"
   pixi run -e dev python scripts/train.py --config evolution/configs/full_25k.yaml --repo_id lerobot/libero --pretrained "$CKPT" \
     run.steps=$STEPS run.seed=$SEED run.ckpt_dir=outputs/evo/$name/seed$SEED run.keep_last=1 \
-    model.scheduler_decay_steps=$STEPS model.scheduler_warmup_steps=50 model.optimizer_lr=2e-5 model.scheduler_decay_lr=2e-6 \
+    model.scheduler_decay_steps=$STEPS model.scheduler_warmup_steps=50 model.optimizer_lr=2.0e-5 model.scheduler_decay_lr=2.0e-6 \
     dataset.val_fraction=0.02 project.save_every=$STEPS project.val_every=$((STEPS / 2)) project.run_name=${name}_s$SEED \
     project.wandb_project=surgicalvla-evolution "$@" >> "$LOG" 2>&1 && say "✓ trained $name" || { say "⚠ train $name failed"; return 1; }
 }

@@ -6,10 +6,15 @@
 set -u
 cd "$(dirname "$0")/.."
 WHICH=${WHICH:-"full smolvla"}
-STEPS=30000
-COMMON=(run.seed=0 run.steps=$STEPS model.scheduler_decay_steps=$STEPS run.batch_size=16 run.grad_accum=2
+STEPS=${STEPS:-30000}
+BATCH=${BATCH:-64}            # per step; effective batch = BATCH x ACCUM (identical for both models)
+ACCUM=${ACCUM:-1}
+TRAIN_VLM=${TRAIN_VLM:-1}     # 1: fine-tune the whole VLM (SigLIP + decoder), no LoRA; 0: frozen backbone
+if [ "$TRAIN_VLM" = 1 ]; then VLM=(model.freeze_vision_encoder=false model.train_expert_only=false)
+else VLM=(model.freeze_vision_encoder=true model.train_expert_only=true); fi
+COMMON=(run.seed=0 run.steps=$STEPS model.scheduler_decay_steps=$STEPS run.batch_size=$BATCH run.grad_accum=$ACCUM "${VLM[@]}"
     dataset.episodes=configs/data/libero_libero_spatial_episodes.json dataset.val_fraction=0.0
-    aux.sidecar_root=pseudolabels project.save_every=5000 smolvla_moe.vlm_lora_rank=0
+    aux.sidecar_root=pseudolabels project.save_every=5000 run.keep_last=${KEEP_LAST:-2} smolvla_moe.vlm_lora_rank=0
     "smolvla_moe.vlm_lora_parts=['text']" smolvla_moe.moe_symmetry_break=none project.job_type=sft)
 FULL=(smolvla_moe.moe_variant=upcycled smolvla_moe.object_input=objects smolvla_moe.aux_vision=true
     smolvla_moe.use_cot=true smolvla_moe.latent_cot=true smolvla_moe.cot_curriculum_steps=15000 aux.cot_traces=true

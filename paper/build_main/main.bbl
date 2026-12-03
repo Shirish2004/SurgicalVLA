@@ -1,0 +1,212 @@
+\begin{thebibliography}{37}
+\providecommand{\natexlab}[1]{#1}
+\providecommand{\url}[1]{\texttt{#1}}
+\expandafter\ifx\csname urlstyle\endcsname\relax
+  \providecommand{\doi}[1]{doi: #1}\else
+  \providecommand{\doi}{doi: \begingroup \urlstyle{rm}\Url}\fi
+
+\bibitem[Andrychowicz et~al.(2017)]{andrychowicz2017her}
+Marcin Andrychowicz et~al.
+\newblock Hindsight experience replay.
+\newblock \emph{arXiv:1707.01495}, 2017.
+
+\bibitem[Bjorck et~al.(2025)]{nvidia2025gr00t}
+Johan Bjorck et~al.
+\newblock {GR00T N1}: An open foundation model for generalist humanoid robots.
+\newblock \emph{arXiv:2503.14734}, 2025.
+
+\bibitem[Black et~al.(2023)]{black2023susie}
+Kevin Black et~al.
+\newblock Zero-shot robotic manipulation with pretrained image-editing
+  diffusion models.
+\newblock \emph{arXiv:2310.10639}, 2023.
+
+\bibitem[Black et~al.(2025)]{black2024pi0}
+Kevin Black et~al.
+\newblock $\pi_0$: A vision-language-action flow model for general robot
+  control.
+\newblock In \emph{Robotics: Science and Systems}, 2025.
+
+\bibitem[Brohan et~al.(2022)]{brohan2022rt1}
+Anthony Brohan et~al.
+\newblock {RT-1}: Robotics transformer for real-world control at scale.
+\newblock \emph{arXiv:2212.06817}, 2022.
+
+\bibitem[Brohan et~al.(2023)]{brohan2023rt2}
+Anthony Brohan et~al.
+\newblock {RT-2}: Vision-language-action models transfer web knowledge to
+  robotic control.
+\newblock \emph{arXiv:2307.15818}, 2023.
+
+\bibitem[Carion et~al.(2025)]{carion2025sam3}
+Nicolas Carion et~al.
+\newblock {SAM} 3: Segment anything with concepts.
+\newblock \emph{arXiv:2511.16719}, 2025.
+
+\bibitem[Chi et~al.(2023)]{chi2023diffusion}
+Cheng Chi et~al.
+\newblock Diffusion policy: Visuomotor policy learning via action diffusion.
+\newblock In \emph{Robotics: Science and Systems}, 2023.
+
+\bibitem[Deng et~al.(2020)]{deng2020bingham}
+Haowen Deng et~al.
+\newblock Deep {Bingham} networks: Dealing with uncertainty and ambiguity in
+  pose estimation.
+\newblock \emph{arXiv:2012.11002}, 2020.
+
+\bibitem[Du et~al.(2023)]{du2023unipi}
+Yilun Du et~al.
+\newblock Learning universal policies via text-guided video generation.
+\newblock In \emph{Advances in Neural Information Processing Systems}, 2023.
+
+\bibitem[Fedus et~al.(2022)]{fedus2021switch}
+William Fedus et~al.
+\newblock Switch transformers: Scaling to trillion parameter models with simple
+  and efficient sparsity.
+\newblock \emph{Journal of Machine Learning Research}, 2022.
+
+\bibitem[Fei et~al.(2025)]{fei2025liberoplus}
+Senyu Fei et~al.
+\newblock {LIBERO-Plus}: In-depth robustness analysis of vision-language-action
+  models.
+\newblock \emph{arXiv:2510.13626}, 2025.
+
+\bibitem[James et~al.(2022)]{james2022c2farm}
+Stephen James et~al.
+\newblock Coarse-to-fine {Q}-attention: Efficient learning for visual robotic
+  manipulation via discretisation.
+\newblock In \emph{IEEE/CVF Conference on Computer Vision and Pattern
+  Recognition}, 2022.
+
+\bibitem[Kim et~al.(2024)]{kim2024openvla}
+Moo~Jin Kim et~al.
+\newblock {OpenVLA}: An open-source vision-language-action model.
+\newblock \emph{arXiv:2406.09246}, 2024.
+
+\bibitem[Kim et~al.(2025)]{kim2025oft}
+Moo~Jin Kim et~al.
+\newblock Fine-tuning vision-language-action models: Optimizing speed and
+  success.
+\newblock In \emph{Robotics: Science and Systems}, 2025.
+
+\bibitem[Komatsuzaki et~al.(2022)]{komatsuzaki2022upcycling}
+Aran Komatsuzaki et~al.
+\newblock Sparse upcycling: Training mixture-of-experts from dense checkpoints.
+\newblock \emph{arXiv:2212.05055}, 2022.
+
+\bibitem[Lipman et~al.(2022)]{lipman2022flow}
+Yaron Lipman et~al.
+\newblock Flow matching for generative modeling.
+\newblock \emph{arXiv:2210.02747}, 2022.
+
+\bibitem[Liu et~al.(2023)]{liu2023libero}
+Bo~Liu et~al.
+\newblock {LIBERO}: Benchmarking knowledge transfer for lifelong robot
+  learning.
+\newblock \emph{arXiv:2306.03310}, 2023.
+
+\bibitem[Murphy et~al.(2021)]{murphy2021ipdf}
+Kieran Murphy et~al.
+\newblock Implicit-{PDF}: Non-parametric representation of probability
+  distributions on the rotation manifold.
+\newblock \emph{arXiv:2106.05965}, 2021.
+
+\bibitem[{Octo Model Team} et~al.(2024)]{octo2024}
+{Octo Model Team} et~al.
+\newblock Octo: An open-source generalist robot policy.
+\newblock \emph{arXiv:2405.12213}, 2024.
+
+\bibitem[Oquab et~al.(2023)]{oquab2023dinov2}
+Maxime Oquab et~al.
+\newblock {DINOv2}: Learning robust visual features without supervision.
+\newblock \emph{arXiv:2304.07193}, 2023.
+
+\bibitem[Perez et~al.(2018)]{perez2018film}
+Ethan Perez et~al.
+\newblock {FiLM}: Visual reasoning with a general conditioning layer.
+\newblock In \emph{AAAI Conference on Artificial Intelligence}, 2018.
+
+\bibitem[{Physical Intelligence} et~al.(2025)]{black2025pi05}
+{Physical Intelligence} et~al.
+\newblock $\pi_{0.5}$: a vision-language-action model with open-world
+  generalization.
+\newblock \emph{arXiv:2504.16054}, 2025.
+
+\bibitem[Qu et~al.(2025)]{qu2025spatialvla}
+Delin Qu et~al.
+\newblock {SpatialVLA}: Exploring spatial representations for
+  visual-language-action model.
+\newblock In \emph{Robotics: Science and Systems}, 2025.
+
+\bibitem[Shridhar et~al.(2022)]{shridhar2022peract}
+Mohit Shridhar et~al.
+\newblock Perceiver-actor: A multi-task transformer for robotic manipulation.
+\newblock In \emph{Conference on Robot Learning}, 2022.
+
+\bibitem[Shukor et~al.(2025)]{shukor2025smolvla}
+Mustafa Shukor et~al.
+\newblock {SmolVLA}: A vision-language-action model for affordable and
+  efficient robotics.
+\newblock \emph{arXiv:2506.01844}, 2025.
+
+\bibitem[Tian et~al.(2024)]{tian2024seer}
+Yang Tian et~al.
+\newblock Predictive inverse dynamics models are scalable learners for robotic
+  manipulation.
+\newblock \emph{arXiv:2412.15109}, 2024.
+
+\bibitem[Wang et~al.(2024)]{wang2024equidiff}
+Dian Wang et~al.
+\newblock Equivariant diffusion policy.
+\newblock In \emph{Conference on Robot Learning}, 2024.
+
+\bibitem[Wu et~al.(2023)]{wu2023gr1}
+Hongtao Wu et~al.
+\newblock Unleashing large-scale video generative pre-training for visual robot
+  manipulation.
+\newblock \emph{arXiv:2312.13139}, 2023.
+
+\bibitem[Yang et~al.(2024)]{yang2024dav2}
+Lihe Yang et~al.
+\newblock Depth anything {V2}.
+\newblock In \emph{Advances in Neural Information Processing Systems}, 2024.
+
+\bibitem[Yu et~al.(2025)]{yu2025forcevla}
+Jiawen Yu et~al.
+\newblock {ForceVLA}: Enhancing {VLA} models with a force-aware {MoE} for
+  contact-rich manipulation.
+\newblock In \emph{Advances in Neural Information Processing Systems}, 2025.
+
+\bibitem[Zawalski et~al.(2024)]{zawalski2024ecot}
+Micha{\l} Zawalski et~al.
+\newblock Robotic control via embodied chain-of-thought reasoning.
+\newblock \emph{arXiv:2407.08693}, 2024.
+
+\bibitem[Zhang et~al.(2025)]{zhang2025dreamvla}
+Wenyao Zhang et~al.
+\newblock {DreamVLA}: A vision-language-action model dreamed with comprehensive
+  world knowledge.
+\newblock \emph{arXiv:2507.04447}, 2025.
+
+\bibitem[Zhao et~al.(2023)]{zhao2023act}
+Tony~Z. Zhao et~al.
+\newblock Learning fine-grained bimanual manipulation with low-cost hardware.
+\newblock \emph{arXiv:2304.13705}, 2023.
+
+\bibitem[Zholus et~al.(2025)]{zholus2025tapnext}
+Artem Zholus et~al.
+\newblock {TAPNext}: Tracking any point ({TAP}) as next token prediction.
+\newblock \emph{arXiv:2504.05579}, 2025.
+
+\bibitem[Zhou et~al.(2018)]{zhou2019continuity}
+Yi~Zhou et~al.
+\newblock On the continuity of rotation representations in neural networks.
+\newblock \emph{arXiv:1812.07035}, 2018.
+
+\bibitem[Zhu et~al.(2022)]{zhu2022viola}
+Yifeng Zhu et~al.
+\newblock {VIOLA}: Imitation learning for vision-based manipulation with object
+  proposal priors.
+\newblock In \emph{Conference on Robot Learning}, 2022.
+
+\end{thebibliography}

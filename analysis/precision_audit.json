@@ -1,0 +1,20 @@
+{
+ "checkpoint": "outputs/libero_spatial/full_25k/seed0/checkpoints/step_25000/model.safetensors",
+ "groups": {
+  "decoder_l0_3": {
+   "n": 39329280,
+   "lost_at_2e-05": 0.9437386598483369,
+   "lost_at_0.0001": 0.7846850488999544
+  },
+  "siglip_l3_6": {
+   "n": 28351488,
+   "lost_at_2e-05": 0.6433624577306136,
+   "lost_at_0.0001": 0.08119499759589338
+  },
+  "expert": {
+   "n": 379722960,
+   "lost_at_2e-05": 0.6208617092840528,
+   "lost_at_0.0001": 0.088948569241112
+  }
+ }
+}

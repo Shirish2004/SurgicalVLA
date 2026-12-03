@@ -41,3 +41,6 @@ deng2020bingham,2012.11002,"Deep Bingham Networks: Dealing with Uncertainty and 
 murphy2021ipdf,2106.05965,"Implicit-PDF: Non-Parametric Representation of Probability Distributions on the Rotation Manifold",Kieran Murphy,5,2021,none,2026-11-29,arxiv.org/abs
 zhu2022viola,2210.11339,"VIOLA: Imitation Learning for Vision-Based Manipulation with Object Proposal Priors",Yifeng Zhu,4,2022,CoRL 2022,2026-11-29,arxiv.org/abs
 nvidia2025gr00t,2503.14734,"GR00T N1: An Open Foundation Model for Generalist Humanoid Robots",Johan Bjorck,41,2025,none,2026-11-29,arxiv.org/abs
+kornblith2019cka,1905.00414,"Similarity of Neural Network Representations Revisited",Simon Kornblith,4,2019,none,2026-12-04,arxiv.org/abs
+alain2016probes,1610.01644,"Understanding intermediate layers using linear classifier probes",Guillaume Alain,2,2016,none,2026-12-04,arxiv.org/abs
+micikevicius2018mixed,1710.03740,"Mixed Precision Training",Paulius Micikevicius,11,2017,none,2026-12-04,arxiv.org/abs

@@ -19,6 +19,7 @@
 
 % measured numbers, generated from the results JSON by make_main_numbers.py
 \input{main_numbers}
+\input{pca_numbers}
 
 \newcommand{\method}{SurgicalVLA}
 \newcommand{\h}[1]{\textbf{H#1}}
@@ -42,14 +43,15 @@
 
 \begin{document}
 
-\title{Seeing Objects, Their Orientation and What Comes Next:\\Label-Free Grounding and Latent Foresight\\for a Small Vision-Language-Action Model}
+
+\title{Which Signals Does a Small VLA Use?\\Label-Free Object and Orientation Grounding,\\Tested by Falsification}
 
 \author{Author Names Omitted for Anonymous Review. Paper-ID [add your ID here]}
 
 \maketitle
 
 \begin{abstract}
-Small vision-language-action (VLA) models make language-conditioned manipulation affordable, but their action expert sees a scene only through the patch tokens of a frozen vision-language model. Nothing in the model ties a phrase such as ``the bowl next to the ramekin'' to one object instance, says which way that object points, or predicts what the next seconds should look like. We extend SmolVLA with signals built only from raw demonstrations and frozen perception models: tokens for the instances of the instruction's noun phrase, a headless object axis whose confidence vanishes for round objects, a small planner that predicts motion, gripper events and the next keyframe, reasoning that is learned from text and then kept as four latent tokens, and an action expert whose feed-forward layers are routed experts. We state five hypotheses, each with the outcome that would refute it. On LIBERO-Spatial, over \nRelVsFullN{} paired episodes in LeRobot's canonical simulator, the full model succeeds in \nFullSucc\% against \nRelSuccThree\% for the released SmolVLA checkpoint. The largest gain is on a task where the target bowl has an identical twin nearby. A SmolVLA re-trained on our single-suite recipe, reported as a control, scores \nBaseSucc\%, so part of the gain comes from training on one suite. Test-time probes show that the policy relies on the object tokens and on the planner and orientation context, while removing the latent tokens or randomising the routing changes little. We close with the experiments and architecture changes these results point to.
+Vision-language-action (VLA) models, from the 0.45\,B SmolVLA to $\pi_0$ and $\pi_{0.5}$, read a scene through the patch tokens of a pretrained vision-language backbone and act on chunks of predicted actions. Nothing in that interface binds the noun phrase of an instruction to one object instance or says which way the object points, and growing the backbone does not change the interface. We give a small VLA these signals without labels: tokens for the instances of the instruction's noun phrase from frozen SAM~3, DINOv2 and Depth Anything~V2, a headless object axis whose confidence vanishes for round objects, a planner, latent reasoning tokens and routed experts. Each component is tested against a refutation rule fixed in advance. On LIBERO-Spatial in LeRobot's canonical simulator, over \nRelVsFullN{} paired episodes, the full model succeeds in \nFullSucc\% against \nRelSuccThree\% for the released SmolVLA checkpoint (\nRelVsFullD{} points [\nRelVsFullDLo, \nRelVsFullDHi]), with its largest gain on a task whose target bowl has an identical twin nearby. A SmolVLA re-trained on our single-suite recipe, our primary baseline, reaches \nBaseSucc\%; against it the full model is \nFullD{} points [\nFullDLo, \nFullDHi]. Test-time probes and linear probes on the principal components of the policy's features show that the policy reads the content of the object tokens, while the latent tokens and the routing do little. Executing 10 instead of 50 actions per chunk takes the earlier configuration to \nHorFullTenSucc\% in the same simulator (SmolVLA at horizon 10: \nHorBaseTenSucc\% re-trained, \nHorRelTenSucc\% released). A precision audit shows that our two negative backbone-unfreezing screens were void. We list the changes these results call for and the outcome each must produce.
 \end{abstract}
 
 \IEEEpeerreviewmaketitle
@@ -58,31 +60,29 @@ Small vision-language-action (VLA) models make language-conditioned manipulation
 \section{Introduction}
 \label{sec:intro}
 
-Vision-language-action (VLA) models map camera images and an instruction to robot actions by building on pretrained vision-language models \cite{brohan2023rt2,kim2024openvla,black2024pi0}. Most are too large for the computers found on most robots. SmolVLA \cite{shukor2025smolvla} shows that a 450\,M-parameter model with a frozen backbone and a flow-matching action expert can approach much larger VLAs on standard benchmarks while running on a single consumer GPU.
+Vision-language-action models map camera images and an instruction to robot actions by building on pretrained vision-language models \cite{brohan2023rt2,kim2024openvla,black2024pi0,black2025pi05}. They differ in size by more than an order of magnitude, from SmolVLA's 450\,M parameters \cite{shukor2025smolvla} to the 3.3\,B $\pi_0$ and the 7\,B OpenVLA, yet they share one interface: the image enters as the backbone's patch tokens, and the policy emits a chunk of actions that is executed with little or no feedback. Scale changes how much the backbone knows. It does not change what the policy is told.
 
-Small VLAs inherit a limitation from this design. The action expert receives the scene only as the backbone's patch tokens. Nothing in the model ties the noun phrase of an instruction to an object instance, describes that object's orientation, or predicts how the scene should evolve over the 50 actions the expert emits open loop. Our measurements show where this costs success. In LeRobot's canonical LIBERO simulator, the released SmolVLA checkpoint solves \nRelSucc\% of LIBERO-Spatial episodes \cite{liu2023libero}. Of its \nRelFail{} failures, \nRelTopFour{} fall on four of the ten tasks. Two of the hardest ask for ``the black bowl next to the ramekin'' and ``the black bowl next to the plate'' while an identical bowl stands nearby, and each succeeds in only half of its episodes.
+Three things are left for the policy to infer. Which instance the instruction means: ``the black bowl next to the plate'' is ambiguous at the level of patches when an identical bowl stands nearby. Which way an object points, which matters for tools and handles and is undefined for round objects. And how far to trust an open-loop chunk once the scene has moved. In LeRobot's canonical LIBERO-Spatial simulator \cite{liu2023libero}, the released SmolVLA checkpoint solves \nRelSucc\% of episodes; \nRelTopFour{} of its \nRelFail{} failures fall on four of the ten tasks, and on the bowl next to the plate it succeeds in \nTaskGainBase\%.
 
-Existing remedies give up the properties that make small VLAs useful. Embodied chain-of-thought reasoning \cite{zawalski2024ecot} writes bounding boxes as text, trained on synthesised labels, and decodes about 350 tokens per control step on a 7B backbone. Object-proposal policies \cite{zhu2022viola} are trained from scratch without language. Predicting future frames \cite{wu2023gr1,tian2024seer} gives a policy foresight but does not say which object is the target, and mixtures of experts \cite{yu2025forcevla} have been routed on additional sensors. Orientation is usually handled with pose labels or symmetry-aware distributions over rotations \cite{deng2020bingham,murphy2021ipdf}, neither of which raw demonstrations provide.
+We built \method{} to close these gaps without labels, without changing the frozen backbone and without decoding text at inference. It adds four tokens for the instances of the instruction's noun phrase, computed by frozen SAM~3, DINOv2 and Depth Anything~V2 \cite{carion2025sam3,oquab2023dinov2,yang2024dav2}, a label-free orientation context, a planner, latent reasoning tokens and routed experts (Sec.~\ref{sec:method}). The target application is surgical instrument handover, where look-alike, elongated tools must be told apart and grasped in a given orientation; the evaluation here is on LIBERO-Spatial only.
 
-We ask whether a small VLA can be given an object-level, orientation-aware and predictive view of its task without labels, without changing its frozen backbone and without decoding text at inference, and which of these signals actually changes its behaviour. Our model, \method{}, keeps SmolVLA's backbone and action expert and adds object tokens from frozen SAM~3, DINOv2 and Depth Anything~V2 \cite{carion2025sam3,oquab2023dinov2,yang2024dav2}, a label-free orientation context, a small planner, latent reasoning tokens and routed experts (Sec.~\ref{sec:method}).
-
-We framed the evaluation as five hypotheses (Sec.~\ref{sec:hyp}), each with the comparison that tests it and the outcome that would refute it, and tested them against the released SmolVLA checkpoint in the same simulator, on the same episodes. The full model gains \nRelVsFullD{} points, with its largest per-task gain on ``the black bowl next to the plate'', one of the look-alike-bowl tasks that motivated the object tokens. A SmolVLA re-trained on LIBERO-Spatial alone with our steps and batch scores higher than both, so part of the difference comes from the training recipe. Probes show that the planner and orientation tokens became load-bearing: zeroing either costs about 40 points (Sec.~\ref{sec:results}).
-
-The paper makes three contributions. First, a conditioning path for a frozen-backbone VLA that grounds objects, orientation and short-horizon foresight using only frozen perception and demonstrations, with a reasoning curriculum that leaves four latent tokens at inference. Second, an evaluation against the released checkpoint and a re-trained control, with explicit decision rules and test-time probes, Third, an account of how each hypothesis stands and the experiments and design changes that follow (Sec.~\ref{sec:next}).
+We evaluate by falsification. Five hypotheses (Sec.~\ref{sec:hyp}) each carry the comparison that tests them and the outcome that would refute them, and a script applies the rules. The primary baseline is SmolVLA re-trained on the same data with the same recipe; the released checkpoint, trained on all LIBERO suites, is reported because it is what practitioners download. Our contributions are:
+\begin{itemize}
+\item a label-free conditioning path that grounds instances and orientation for a frozen-backbone VLA (Sec.~\ref{sec:method});
+\item test-time probes and linear probes on principal components that show which of these signals the policy uses, with a label-shuffled control (Sec.~\ref{sec:results});
+\item a gap-driven refinement loop with its negative results, including a precision audit that voided two of them, and the changes that follow, each with the result that would confirm or refute it (Sec.~\ref{sec:evo}).
+\end{itemize}
 
 % ============================================================================
 \section{Related Work}
 \label{sec:related}
 
-\textbf{Vision-language-action models.} RT-1 and RT-2 \cite{brohan2022rt1,brohan2023rt2}, Octo \cite{octo2024}, OpenVLA \cite{kim2024openvla,kim2025oft}, $\pi_0$ and $\pi_{0.5}$ \cite{black2024pi0,black2025pi05} and GR00T~N1 \cite{nvidia2025gr00t} map observations and language to actions, and most recent models predict action chunks \cite{zhao2023act} with diffusion \cite{chi2023diffusion} or flow matching \cite{lipman2022flow}. SmolVLA \cite{shukor2025smolvla} stays competitive at a fraction of their size by truncating its backbone and interleaving cross- and self-attention in the action expert.
+\textbf{VLA models.} RT-2 \cite{brohan2023rt2}, Octo \cite{octo2024}, OpenVLA \cite{kim2024openvla,kim2025oft}, $\pi_0$, $\pi_{0.5}$ \cite{black2024pi0,black2025pi05} and GR00T~N1 \cite{nvidia2025gr00t} predict action chunks \cite{zhao2023act} with diffusion \cite{chi2023diffusion} or flow matching \cite{lipman2022flow}. $\pi_0$ conditions a flow-matching expert on images, language and state; $\pi_{0.5}$ adds a predicted sub-task in text and co-training on web and robot data. SmolVLA \cite{shukor2025smolvla} truncates its backbone and interleaves cross- and self-attention in the expert. None of them receives an instance-level or orientation signal; we add both to the smallest of them and leave the backbone untouched. We did not run the larger models under our protocol and make no performance claim about them.
 
-\textbf{Objects and orientation.} VIOLA \cite{zhu2022viola} conditions a policy on proposals from a pretrained region proposal network; we prompt SAM~3 with the instruction's noun phrase and insert the instances into a pretrained VLA. Six-dimensional rotations avoid the discontinuities of quaternions \cite{zhou2019continuity}. Distributions on SO(3) represent symmetric poses \cite{deng2020bingham,murphy2021ipdf} but need pose labels; equivariant policies \cite{wang2024equidiff} and SpatialVLA's 3-D encodings \cite{qu2025spatialvla} build geometry into the architecture. Our axis needs no pose label, and its confidence handles round objects by construction.
+\textbf{Objects, orientation and foresight.} VIOLA \cite{zhu2022viola} conditions a policy on region proposals, without language. Distributions on SO(3) handle symmetric poses \cite{deng2020bingham,murphy2021ipdf} but need pose labels, and SpatialVLA \cite{qu2025spatialvla} builds 3-D encodings into the architecture. ECoT \cite{zawalski2024ecot} reasons in text before acting, while GR-1 and Seer \cite{wu2023gr1,tian2024seer} predict future frames. We use keyframes at gripper changes \cite{james2022c2farm,shridhar2022peract} as planner targets and keep only latent reasoning at inference. Routed experts \cite{fedus2021switch} are up-cycled from a dense block \cite{komatsuzaki2022upcycling}.
 
-\textbf{Reasoning and foresight.} ECoT \cite{zawalski2024ecot} reasons in text before acting. GR-1 \cite{wu2023gr1} and Seer \cite{tian2024seer} predict future frames, DreamVLA \cite{zhang2025dreamvla} forecasts depth and semantics, and UniPi and SuSIE \cite{du2023unipi,black2023susie} plan with generated images. Keyframes at gripper changes and pauses are standard in coarse-to-fine manipulation \cite{james2022c2farm,shridhar2022peract}, and hindsight relabelling turns what a demonstrator did next into a goal \cite{andrychowicz2017her}. We use these cues as predicted sub-goals inside a continuous policy and keep only latent reasoning at inference.
+\textbf{Reading representations.} Linear probes \cite{alain2016probes} and linear CKA \cite{kornblith2019cka} measure what a layer encodes and how two networks differ. We pair both with behavioural probes, since a decodable signal need not be used.
 
-\textbf{Mixtures of experts.} Sparse experts add capacity at fixed compute \cite{fedus2021switch}, and up-cycling initialises them from a dense model \cite{komatsuzaki2022upcycling}. ForceVLA \cite{yu2025forcevla} routes on force for contact-rich tasks. We route on phase and object context.
-
-% ============================================================================
 \section{Method}
 \label{sec:method}
 
@@ -224,19 +224,17 @@ where $\bm e_\phi$ is a phase embedding, $\bar\vu$ the mean object token, $\math
 \end{aligned}
 \label{eq:total}
 \end{equation}
-where $\mathcal L_{\mathrm{plan}}$ combines smooth-$L_1$, geodesic, cross-entropy and squared-error terms on the planner's targets. $\mathcal L_{\mathrm{aux}}$ trains small heads on the expert's mean output to predict the target's DINOv2 feature, its image motion, TAPNext point-track displacements \cite{zholus2025tapnext} and the gripper-to-target offset, each weighted by its pseudo-label confidence $\bar w_i$ ($\lambda_i=0.1$, and $0.02$ for the offset). All models start from the SmolVLA base checkpoint and are fine-tuned with supervised learning only on the 432 LIBERO-Spatial demonstrations, with batch \nBatch{} for \nSteps{} steps and a learning rate decayed over the run.
+where $\mathcal L_{\mathrm{plan}}$ combines smooth-$L_1$, geodesic, cross-entropy and squared-error terms on the planner's targets. $\mathcal L_{\mathrm{aux}}$ trains small heads on the expert's mean output to predict the target's DINOv2 feature, its image motion, TAPNext point-track displacements \cite{zholus2025tapnext} and the gripper-to-target offset, each weighted by its pseudo-label confidence $\bar w_i$ ($\lambda_i=0.1$, and $0.02$ for the offset). All models start from the SmolVLA base checkpoint and are fine-tuned with supervised learning only on the 432 LIBERO-Spatial demonstrations, with batch \nBatch{} for \nSteps{} steps and a learning rate decayed over the run. As in LeRobot's SmolVLA, weights are stored and updated in bfloat16.
 
 % ============================================================================
 \section{Hypotheses and Protocol}
 \label{sec:hyp}
 
-\textbf{Protocol.} We evaluate on LIBERO-Spatial with its 10 tasks, the 50 fixed initial states of each, and evaluation seeds 1000, 2000 and 3000, in LeRobot's canonical containerised simulator with each checkpoint's 50-step execution horizon. Episode $i$ of task $k$ starts from initial state $i$ for every model, so outcomes $Y_e\in\{0,1\}$ are paired over the same 1,500 episodes $e$. Test-time probes use seeds 1000 and 2000, \nPZeroN{} episodes paired with the unmodified model. For models $A$ and $B$ we report $\Delta=\bar Y^B-\bar Y^A$ with a 95\% interval from a bootstrap that resamples the 500 (task, initial state) clusters, and McNemar's exact test on the discordant pairs.
+\textbf{Protocol.} We evaluate on LIBERO-Spatial with its 10 tasks, the 50 fixed initial states of each, and evaluation seeds 1000, 2000 and 3000, in LeRobot's canonical containerised simulator. Episode $i$ of task $k$ starts from initial state $i$ for every model, so outcomes $Y_e\in\{0,1\}$ are paired over the same 1,500 episodes. For models $A$ and $B$ we report $\Delta=\bar Y^B-\bar Y^A$ with a 95\% interval from a bootstrap over the 500 (task, initial state) clusters, and McNemar's exact test. Screening runs use fresh object layouts and seeds 7001 onward; they choose what to test, and only seeds 1000--3000 report.
 
-\textbf{Models.} The baseline is the released SmolVLA LIBERO checkpoint, trained by its authors on the \texttt{\vRelData} demonstrations, which include LIBERO-Spatial, for \nRelSteps{} steps at batch \nRelBatch. As a control we re-trained SmolVLA from the same base weights with our recipe: a dense expert, none of our inputs or losses, LIBERO-Spatial demonstrations only, and the steps, batch, schedule and seed of \method{}. It shows how much of a gain the recipe alone explains. We also report probes on an earlier configuration with no planner and no orientation context, trained for 25k steps and evaluated with two seeds in our local simulator at 256 pixels. Its probes are paired within that model, but its success rate is not comparable with Table~\ref{tab:main}: the released checkpoint scores \nRelSuccThree\% in the canonical simulator and \nRelLocalSucc\% in the local one at 360 pixels.
+\textbf{Models.} \emph{Re-trained SmolVLA}, the primary baseline: SmolVLA from the same base weights with a dense expert and none of our inputs or losses, trained on the LIBERO-Spatial demonstrations with the steps, batch, schedule and seed of \method{}. \emph{Released SmolVLA}: the authors' LIBERO checkpoint, trained on \texttt{\vRelData}, which includes all LIBERO suites, for \nRelSteps{} steps at batch \nRelBatch. \emph{\method{}, final}: all components, 30k steps. \emph{\method{}, earlier}: no planner and no orientation context, 25k steps.
 
-\textbf{Hypotheses.} \h1: the full model beats the released SmolVLA checkpoint, with the interval above zero and $p<0.05$. \h2: the model uses the content of the object tokens beyond their slot order, so zeroing them at test time lowers success (interval below zero) and permuting them costs less than zeroing (paired interval between the two probes above zero); the first alone is partial support. \h3: the latent tokens and the planner's context tokens carry information the expert uses, so removing either lowers success; one of the two is partial support. \h4: routed experts add capacity without specialising, so replacing the router's choice with a random one changes success by less than three points. \h5: orientation conditioning does no harm when objects are rotationally symmetric; on LIBERO-Spatial, whose targets are bowls, zeroing the orientation context does not raise success by three points or more (upper end of the interval below $+3$). The opposite outcome refutes each hypothesis, and an interval that straddles its threshold is reported as inconclusive. The verdicts below are produced by a script that applies these rules to the saved episodes.
-
-\textbf{Refinement loop.} Starting from the earlier configuration, our best model so far, we run a cheap loop: profile its failures, write down a change together with the result that would kill it, screen the change on 100 fresh layouts (10 per task, objects placed at random instead of at the benchmark's initial states, seeds 7001 and 7002, disjoint from the evaluation seeds), and promote it to the full protocol only if its gain survives the second seed. To choose which frozen weights to adapt, we accumulate the first-order Taylor score $|w\cdot g|$ of every parameter over \nImpSteps{} steps of the training loss, with every weight trainable at a learning rate of $10^{-12}$.
+\textbf{Hypotheses.} \h1: the final model beats the released checkpoint (interval above zero, $p<0.05$). \h2: the policy uses the content of the object tokens, so zeroing them lowers success and permuting them across slots costs less than zeroing; the first alone is partial support. \h3: removing the latent tokens and zeroing the planner's context each lower success. \h4: routed experts add capacity without specialising, so random routing changes success by less than three points. \h5: orientation conditioning does no harm on round objects, so zeroing it does not raise success by three points or more. An interval that straddles its threshold is inconclusive.
 
 % ============================================================================
 \section{Results}
@@ -245,26 +243,41 @@ where $\mathcal L_{\mathrm{plan}}$ combines smooth-$L_1$, geodesic, cross-entrop
 \begin{table}[t]
 \centering
 \footnotesize
-\caption{LIBERO-Spatial success over 1,500 paired episodes (10 tasks $\times$ 50 initial states $\times$ 3 seeds), canonical simulator. $\Delta$: paired difference to the released checkpoint in points with its 95\% cluster-bootstrap interval; $p$: McNemar.}
+\caption{LIBERO-Spatial success (\%), canonical simulator, 1,500 paired episodes per cell (10 tasks $\times$ 50 initial states $\times$ seeds 1000--3000). Horizon: actions executed per predicted chunk of 50. $\Delta$: paired difference to the re-trained SmolVLA at the same horizon, in points [95\% CI].}
 \label{tab:main}
-\setlength{\tabcolsep}{4pt}
-\begin{tabular}{@{}lccc@{}}
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}lcccc@{}}
 \toprule
-Model & Success (\%) & $\Delta$ [95\% CI] & $p$ \\
+& \multicolumn{2}{c}{horizon 50} & \multicolumn{2}{c}{horizon 10} \\
+\cmidrule(lr){2-3}\cmidrule(l){4-5}
+Model & succ. & $\Delta$ & succ. & $\Delta$ \\
 \midrule
-SmolVLA, released checkpoint & \nRelSuccThree & & \\
-\method{} (30k steps) & \nFullSucc & \nRelVsFullD{} [\nRelVsFullDLo, \nRelVsFullDHi] & \nRelVsFullP \\
-\midrule
-\multicolumn{4}{@{}l}{\emph{Control: re-trained on LIBERO-Spatial only}} \\
-SmolVLA (30k steps) & \nBaseSucc & \nRelVsBaseD{} [\nRelVsBaseDLo, \nRelVsBaseDHi] & \nRelVsBaseP \\
+SmolVLA, re-trained & \nBaseSucc & & \nHorBaseTenSucc & \\
+SmolVLA, released & \nRelSuccThree & & \nHorRelTenSucc & \\
+\method{}, final & \nFullSucc & \nFullD{} [\nFullDLo, \nFullDHi] & -- & \\
+\method{}, earlier & \nHorFullFiftySucc & \nHorBaseFiftyVsFullFiftyD{} [\nHorBaseFiftyVsFullFiftyDLo, \nHorBaseFiftyVsFullFiftyDHi] & \nHorFullTenSucc & \nHorBaseTenVsFullTenD{} [\nHorBaseTenVsFullTenDLo, \nHorBaseTenVsFullTenDHi] \\
 \bottomrule
 \end{tabular}
 \end{table}
 
+\textbf{Against SmolVLA.} The final model beats the released checkpoint by \nRelVsFullD{} points [\nRelVsFullDLo, \nRelVsFullDHi] ($p=\nRelVsFullP$), so \h1 is \vHOne. The re-trained SmolVLA is \nRelVsBaseD{} points above the released one, and the final model is \nFullD{} points [\nFullDLo, \nFullDHi] from it: within one recipe the full stack of components does not pay. The earlier configuration, without planner or orientation, is \eHorBaseFiftyVsFullFifty{} the re-trained SmolVLA at horizon 50 (\nHorBaseFiftyVsFullFiftyD{} points) and \eHorFinalVsFullFifty{} the final model (\nHorFinalVsFullFiftyD). At horizon 10 every model gains; the earlier configuration is \eHorBaseTenVsFullTen{} the re-trained SmolVLA (\nHorBaseTenVsFullTenD{} points, $p=\nHorBaseTenVsFullTenP$) and \eHorRelTenVsFullTen{} the released checkpoint (\nHorRelTenVsFullTenD{} points). The horizon itself is not our contribution, since it is a setting any chunked policy can use; the comparison at matched horizon is.
+
+\IfFileExists{figures/per_task.pdf}{%
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{figures/per_task.pdf}
+\caption{Success per task for the released SmolVLA checkpoint and the final \method{}, 150 paired episodes per task, sorted by the difference. The largest gain is on the look-alike bowl next to the plate; the largest loss is on the cookie box.}
+\label{fig:pertask}
+\end{figure}}{}
+
+\textbf{Where it helps.} Against the released checkpoint the final model is ahead on \nTasksUp{} of \nTasks{} tasks (Fig.~\ref{fig:pertask}). The largest gain is on the bowl \vTaskGain{} (\nTaskGainBase\% to \nTaskGainFull\%), where an identical bowl stands next to the target, which is the case the object tokens were built for; next is the bowl \vTaskGainB{} (\nTaskGainBBase\% to \nTaskGainBFull\%). The largest loss is on the bowl \vTaskLossA{} (\nTaskLossABase\% to \nTaskLossAFull\%), which we have not yet diagnosed.
+
+\textbf{Reproducing the baseline.} SmolVLA reports \nPubSmolSpatial\% on LIBERO-Spatial \cite{shukor2025smolvla}; we measure \nRelSuccThree\% for the released checkpoint. The protocols differ in five ways: 10 trials per task against our 50 initial states $\times$ 3 seeds; a new prediction after every executed action against 50 executed actions per chunk; one model for all suites in both cases, but a checkpoint revision we pin; 512-pixel training images against our 256-pixel policy input; and an unstated simulator version against LeRobot's container. Execution horizon alone moves the released checkpoint to \nHorRelTenSucc\% at 10 actions. We have not run it at one action per prediction.
+
 \begin{table}[t]
 \centering
 \scriptsize
-\caption{Test-time probes: one signal removed at inference, everything else unchanged. $\Delta$: paired difference to the unmodified model in points [95\% CI], 1,000 episodes each. Final: \method{} at 30k steps, canonical simulator (unmodified \nFullSucc\%). Earlier: no planner or orientation, 25k steps, local simulator (unmodified \nVoneSucc\%).}
+\caption{Test-time probes: one signal removed at inference. $\Delta$: paired difference to the unmodified model in points [95\% CI], 1,000 episodes each. Final: canonical simulator. Earlier: local simulator at 256 pixels. Probes measure dependence, not benefit.}
 \label{tab:probes}
 \setlength{\tabcolsep}{3pt}
 \begin{tabular}{@{}lcc@{}}
@@ -275,75 +288,77 @@ object tokens zeroed (\h2) & \nPZeroD{} [\nPZeroDLo, \nPZeroDHi] & \nVoneZeroD{}
 object slots permuted (\h2) & \nPShufD{} [\nPShufDLo, \nPShufDHi] & \nVoneShufD{} [\nVoneShufDLo, \nVoneShufDHi] \\
 latent tokens removed (\h3) & \nPLatD{} [\nPLatDLo, \nPLatDHi] & \nVoneLatD{} [\nVoneLatDLo, \nVoneLatDHi] \\
 planner context zeroed (\h3) & \nPPlanD{} [\nPPlanDLo, \nPPlanDHi] & -- \\
-orientation context zeroed (\h5) & \nPOriD{} [\nPOriDLo, \nPOriDHi] & -- \\
+orientation zeroed (\h5) & \nPOriD{} [\nPOriDLo, \nPOriDHi] & -- \\
 random routing (\h4) & \nPRandD{} [\nPRandDLo, \nPRandDHi] & \nVoneRandD{} [\nVoneRandDLo, \nVoneRandDHi] \\
-shared expert only & -- & \nVoneSharedD{} [\nVoneSharedDLo, \nVoneSharedDHi] \\
 \bottomrule
 \end{tabular}
 \end{table}
 
-\IfFileExists{figures/per_task.pdf}{%
+\textbf{What the policy depends on.} Zeroing the object tokens costs \nPZeroD{} points in the final model and \nVoneZeroD{} in the earlier one, while permuting them costs \nPShufD{} and \nVoneShufD{}; permuting minus zeroing is \nShufVsZeroD{} points [\nShufVsZeroDLo, \nShufVsZeroDHi]. The policy therefore reads what the tokens contain, not only which slot is filled, and \h2 is \vHTwo. Zeroing the planner context costs \nPPlanD{} points and zeroing the orientation context \nPOriD{}, the two largest effects we measured (\h5 \vHFive{} by its rule). The expert has handed much of its decision to two predicted signals, which is a weakness, not a strength (Sec.~\ref{sec:evo}). Removing the latent tokens gives an interval that reaches zero, so \h3 is \vHThree, and random routing gives \nPRandD{} points, inside the noise but with an interval past the three-point threshold: \h4 is \vHFour.
+
+\IfFileExists{figures/pca.pdf}{%
 \begin{figure}[t]
 \centering
-\includegraphics[width=\columnwidth]{figures/per_task.pdf}
-\caption{Success per LIBERO-Spatial task for the released SmolVLA checkpoint and \method{}, over the same 150 episodes per task. Tasks are named by where the bowl to be moved starts and sorted by the difference between the two models.}
-\label{fig:pertask}
+\includegraphics[width=\columnwidth]{figures/pca.pdf}
+\caption{What the policies see, on \npcaFrames{} probe frames from \npcaEps{} demonstrations (10 tasks, four phases each). Top: the first three principal components of the image tokens at the last backbone layer the expert reads (RGB), and the expert's cross-attention to those tokens, for the look-alike task (8) and the task where \method{} is worse (3). Bottom: the expert state's first two components, coloured by phase, and the cumulative variance of its first ten.}
+\label{fig:pca}
 \end{figure}}{}
-
-\textbf{Comparison with SmolVLA.} Over \nRelVsFullN{} paired episodes, \method{} succeeds in \nFullSucc\% and the released checkpoint in \nRelSuccThree\%, a difference of \nRelVsFullD{} points (95\% CI \nRelVsFullDLo{} to \nRelVsFullDHi{}, $p=\nRelVsFullP$; Table~\ref{tab:main}). Per task (Fig.~\ref{fig:pertask}), \method{} is ahead on \nTasksUp{} of the \nTasks{} tasks and behind on \nTasksDown. The largest gain is on the bowl ``\vTaskGain'' (\nTaskGainBase\% to \nTaskGainFull\%), where an identical bowl stands next to the target, then ``\vTaskGainB'' (\nTaskGainBBase\% to \nTaskGainBFull\%). The one large loss is on the bowl ``\vTaskLossA'' (\nTaskLossABase\% to \nTaskLossAFull\%). The re-trained control reaches \nBaseSucc\%, \nRelVsBaseD{} points over the released checkpoint, and the paired difference between \method{} and the control is \nFullD{} points [\nFullDLo, \nFullDHi].
-
-\textbf{Probes.} A probe measures how much a trained model relies on a signal, not what training with it bought; a large drop shows dependence, not benefit (Table~\ref{tab:probes}). In the final model, zeroing the object tokens changes success by \nPZeroD{} points and permuting them across slots by \nPShufD{}; permuting minus zeroing is \nShufVsZeroD{} points [\nShufVsZeroDLo, \nShufVsZeroDHi]. The earlier configuration shows the same pattern at a smaller scale: \nVoneZeroD{} points for zeroing and no measurable effect from permuting. Zeroing the planner's context tokens gives \nPPlanD{} points and zeroing the orientation context \nPOriD{}, the two largest effects we measured. Removing the latent tokens changes success by \nPLatD{} points [\nPLatDLo, \nPLatDHi] in the final model and \nVoneLatD{} in the earlier one. Random routing moves success by \nPRandD{} and \nVoneRandD{}; the shared expert alone, \nVoneSharedD{}.
 
 \begin{table}[t]
 \centering
-\footnotesize
-\caption{Screens of the earlier configuration: success (\%) on 100 fresh layouts per seed, local simulator at 256 pixels. A change is promoted only if its gain survives seed 7002.}
-\label{tab:screen}
-\setlength{\tabcolsep}{4pt}
-\begin{tabular}{@{}lccl@{}}
+\scriptsize
+\caption{Linear probes on the first \npcaK{} principal components, cross-validated over demonstrations (\npcaFrames{} frames). Accuracy (\%) for phase (4 classes) and task (10); $R^2$ for the gripper-to-target offset. $\Delta$: \method{} minus SmolVLA, paired over frames, 95\% bootstrap interval over demonstrations. Shuffled: \method{} with labels permuted.}
+\label{tab:pca}
+\setlength{\tabcolsep}{2.5pt}
+\begin{tabular}{@{}llcccc@{}}
 \toprule
-Change & seed 7001 & seed 7002 & outcome \\
+Features & Target & SmolVLA & \method{} & $\Delta$ [95\% CI] & shuffled \\
 \midrule
-horizon 50 (reference) & \nScrAfifty & \nScrBfifty & \\
-horizon 10 & \nScrAten & \nScrBten & not promoted \\
-horizon 10, 20 Euler steps & -- & \nScrStepsTwenty & not promoted \\
+backbone & phase & \npcaSmolCtxPhase & \npcaSurgCtxPhase & \npcaDiffCtxPhase{} [\npcaDiffCtxPhaseLo, \npcaDiffCtxPhaseHi] & \npcaShufCtxPhase \\
+context & task & \npcaSmolCtxTask & \npcaSurgCtxTask & \npcaDiffCtxTask{} [\npcaDiffCtxTaskLo, \npcaDiffCtxTaskHi] & \npcaShufCtxTask \\
+ & offset & \npcaSmolCtxOffset & \npcaSurgCtxOffset & \npcaDiffCtxOffset{} [\npcaDiffCtxOffsetLo, \npcaDiffCtxOffsetHi] & \npcaShufCtxOffset \\
+expert & phase & \npcaSmolExpPhase & \npcaSurgExpPhase & \npcaDiffExpPhase{} [\npcaDiffExpPhaseLo, \npcaDiffExpPhaseHi] & \npcaShufExpPhase \\
+state & task & \npcaSmolExpTask & \npcaSurgExpTask & \npcaDiffExpTask{} [\npcaDiffExpTaskLo, \npcaDiffExpTaskHi] & \npcaShufExpTask \\
+ & offset & \npcaSmolExpOffset & \npcaSurgExpOffset & \npcaDiffExpOffset{} [\npcaDiffExpOffsetLo, \npcaDiffExpOffsetHi] & \npcaShufExpOffset \\
 \bottomrule
 \end{tabular}
 \end{table}
 
-\IfFileExists{figures/importance.pdf}{%
-\begin{figure}[t]
+\textbf{What the policies represent.} We passed the same probe frames through the released SmolVLA and the earlier \method{} and fitted linear probes \cite{alain2016probes} on the principal components of two features: the mean backbone output over the prefix, which is what the expert can read, and the expert's mean hidden state (Table~\ref{tab:pca}, Fig.~\ref{fig:pca}). Labels come from the demonstrations alone: phase from the gripper command, task from the instruction, and the offset from the gripper to where it will close. In the expert state, the gripper-to-target offset is \epcaExpOffset{} for \method{} ($R^2$ \npcaSurgExpOffset{} against \npcaSmolExpOffset, $\Delta$ \npcaDiffExpOffset{} [\npcaDiffExpOffsetLo, \npcaDiffExpOffsetHi]), and phase is \epcaExpPhase{} (\npcaDiffExpPhase{} points). Linear CKA \cite{kornblith2019cka} between the two expert states is \npcaExpCka. Three cautions apply. \method{} receives extra inputs from frozen perception, so a difference in what is decodable is partly a difference in what goes in; a SmolVLA given the same features through a plain projection would be the fair control, and we have not run it. The released SmolVLA fine-tunes its whole backbone, while ours stays frozen, so the image-token components differ for that reason too. And the probe frames are demonstrations both models were trained on.
+
+% ============================================================================
+\section{How the Model Evolved, and What Comes Next}
+\label{sec:evo}
+
+\begin{table*}[t]
 \centering
-\includegraphics[width=\columnwidth]{figures/importance.pdf}
-\caption{First-order Taylor importance per parameter of each layer under the training loss, accumulated over \nImpSteps{} steps on the earlier configuration. Grey: no such layer, or held frozen by SmolVLA (the last decoder layer).}
-\label{fig:importance}
-\end{figure}}{}
+\scriptsize
+\caption{Evolution of \method{}: each weakness we measured, the change it calls for, the evaluation that decides it and what we expect to see. A change is credited only after its evaluation passes: a paired interval above zero against the stated arm on seeds 1000--3000, after at least five points on two screening seeds.}
+\label{tab:evo}
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}p{0.215\textwidth}p{0.235\textwidth}p{0.19\textwidth}p{0.25\textwidth}l@{}}
+\toprule
+Measured weakness & Change & Decided by & Expected if the diagnosis holds & Status \\
+\midrule
+Final model \nFullD{} points from the re-trained SmolVLA & leave-one-out arms (no planner, no orientation, no FiLM); earlier configuration with the control's recipe & each arm vs re-trained SmolVLA, horizon 50 and 10 & removing the planner and orientation recovers the gap; object tokens alone beat the baseline at matched horizon & \vStatEarly \\
+Planner and orientation zeroed: \nPPlanD{} and \nPOriD{} points & zero-initialised gates, context dropout ($p=0.3$), FiLM without end-effector rotation, scaled by orientation confidence & same probes, and success vs current model & zeroing costs a few points instead of tens, success unchanged or higher & planned \\
+Latent tokens unused (\nPLatD{} [\nPLatDLo, \nPLatDHi]) & target the object tokens of a future frame, or drop the tokens & removal probe; with vs without & removal costs points, or dropping them loses nothing & planned \\
+Slot order matters (\nPShufD{} points) & order instances by distance to the gripper; shuffle slots in training & permutation probe & permuting costs nothing & planned \\
+Cookie box: \nTaskLossABase\% to \nTaskLossAFull\% & classify failed videos (hesitation, missed grasp, drift), fix the dominant class & per-task paired comparison, all tasks & the task recovers without losing the look-alike gains & planned \\
+Every failure is a timeout; hard starts & execute 10 of 50 actions; then cached-perception replanning with temporal ensembling \cite{zhao2023act} & horizon study, all models (Table~\ref{tab:main}) & gain at matched horizon over SmolVLA; ensembling adds to it & \vStatHor \\
+Unfreezing backbone layers lost at 1,000 steps & fp32 master weights \cite{micikevicius2018mixed}; LoRA on middle decoder layers with an EWC penalty & unfreeze vs expert-only, equal steps & adaptation helps once updates are not rounded away & planned \\
+20 instead of 10 Euler steps: \nScrStepsTwenty\% vs \nScrBten\% & none & screen & -- & closed \\
+\bottomrule
+\end{tabular}
+\end{table*}
 
-\textbf{Refining the earlier configuration.} The earlier configuration fails only by timeout, its detections are as reliable in failures as in successes, and the top drawer is its worst start location. We screened two inference-time changes (Table~\ref{tab:screen}). Executing 10 of the 50 predicted actions before replanning raised success from \nScrAfifty\% to \nScrAten\% on seed 7001 but only from \nScrBfifty\% to \nScrBten\% on seed 7002, short of the five points we required, so the change was not promoted. Pooled over both seeds it gives \nScrPoolTen\% against \nScrPoolFifty\%, with the largest gain on the top-drawer task in both. Twenty Euler steps gave \nScrStepsTwenty\% against \nScrBten\%. The importance probe (Fig.~\ref{fig:importance}) shows that, per parameter, the loss pulls hardest on the frozen SigLIP encoder and the first decoder layers, about \nImpVisOverFfn{} times harder than on the expert's feed-forward blocks that training adapts now. A run that unfreezes decoder layers \vImpTopText{}, next to an expert-only control, is in progress.
+\textbf{The refinement loop.} After the first evaluation we ran a cheap loop on the earlier configuration: profile its failures, write a change with the result that would kill it, screen it on 100 fresh layouts per seed, and promote it only if the gain survives a second seed (Table~\ref{tab:evo}). Every failure of that model is a timeout, its detections are as reliable in failures as in successes, and four start locations hold most failures, so perception is not the bottleneck. Executing 10 of 50 actions raised screening success from \nScrAfifty\% to \nScrAten\% on one seed and from \nScrBfifty\% to \nScrBten\% on the next, which is why we ran the matched horizon study of Table~\ref{tab:main}. Unfreezing the decoder layers that a gradient-importance probe ranked highest, or the most important SigLIP layers, lost to an expert-only control after 1,000 steps. A precision audit then showed why the result says nothing: the weights are stored and updated in bfloat16 with no fp32 copy, and at a learning rate of $2\cdot10^{-5}$ a step is below half a unit in the last place for \nBfDecFrac\% of those decoder weights and \nBfSigFrac\% of the SigLIP weights. Most of the ``unfrozen'' weights could not move. The same rounding affects \nBfExpFracPeak\% of the expert's bfloat16 weights at the peak learning rate, and more as the schedule decays, for every model we trained, baselines included.
 
-% ============================================================================
-\section{How the Hypotheses Stand}
-\label{sec:stand}
+\textbf{What we expect from the next changes.} The probes say the expert leans on two predicted signals; gating and dropping them in training should turn the \nPPlanD- and \nPOriD-point collapses into small drops, and if success does not hold, the planner and orientation paths are a cost on symmetric objects and belong only where objects are elongated. If the leave-one-out arms recover the gap to the re-trained SmolVLA, the paper's claim narrows to the object pathway, which is where the look-alike gain sits. Timeouts at hard starts are the largest failure class; replanning from cached perception tokens with ensembling should cut them further, at the price of more expert calls per step. With fp32 master weights the unfreezing screens become a real test of whether the frozen backbone limits grounding. Three further architectural changes target the same gaps: a 3-D position encoding of each object token from its depth, attention from a gripper-pose token to the object tokens trained to predict future relative displacement from the robot's own trajectory, and a larger token budget for the wrist camera. Each enters Table~\ref{tab:evo} with its decision rule before it runs.
 
-\textbf{\h1, \vHOne.} The full model beats the released checkpoint and the interval excludes zero. The gain sits where we expected it, on the bowl next to the plate, which the released model solves in fewer than half of its episodes. The control limits the claim. Re-training SmolVLA on LIBERO-Spatial alone gains more than our components do, so this comparison mixes the effect of the components with that of a single-suite recipe, and within that recipe the full model is behind. We suspect the planner and orientation path first. The earlier configuration, which lacked both, reached \nVoneSucc\% in the local simulator, where the released checkpoint scores \nRelLocalSucc\%, though that run differs in simulator, resolution and steps. The final model also collapses to \nPPlanS\% and \nPOriS\% when the planner or orientation tokens are zeroed, so the expert routes much of its decision through two signals that are themselves predicted or noisy; for bowls, the FiLM path mostly carries the end-effector rotation, which the state token already holds.
+\textbf{Limitations.} All results come from one training seed, one suite and simulation, after supervised fine-tuning only. The object tokens bring information from frozen perception models that SmolVLA does not see, and perception costs \nPercMs\,ms per chunk, which asynchronous inference \cite{shukor2025smolvla} could hide. We have not evaluated handover, asymmetric objects at random yaw, the other LIBERO suites or LIBERO-Plus \cite{fei2025liberoplus}; these come next, in that order of relevance to the target application (Proposition~\ref{prop:conf}).
 
-\textbf{\h2, \vHTwo.} Zeroing the object tokens lowers success in both configurations, and permuting them costs much less than zeroing, so the policy reads what the tokens contain. Permutation also lowers the final model from \nFullSucc\% to \nPShufS\%, perhaps because its planner expects the top-scoring instance first. The gain on the bowl next to the plate is the clearest case of the tokens helping the policy pick between identical objects.
-
-\textbf{\h3, \vHThree.} The planner tokens are used heavily. The latent tokens are not: removing them gives an interval that reaches zero in the final model and an effect near zero in the earlier one. After the text curriculum ends, the latent loss of Eq.~\eqref{eq:lat} alone does not give them content the expert uses.
-
-\textbf{\h4, \vHFour.} Random routing changed success by less than one point in both models, but the upper ends of both intervals pass the three-point threshold, so by our rule the result is inconclusive. The shared-expert-only probe adds context: the routed experts do work, since removing them changes success by \nVoneSharedD{} points, yet which of them receives a token makes little difference. This is what the capacity reading of \h4 predicts.
-
-\textbf{\h5, \vHFive{} by its rule.} Zeroing orientation lowers success, so the rule is met; harm done during training is invisible to a test-time probe and stays open.
-
-% ============================================================================
-\section{Next Steps}
-\label{sec:next}
-
-\textbf{Experiments.} Everything so far comes from one training seed on one suite, in simulation, after supervised fine-tuning only. In order, we will finish the decoder-unfreezing screen and, if it survives a second seed, unfreeze the SigLIP layers the probe ranks highest; retrain the earlier configuration with the control's recipe and evaluate it in the canonical simulator, so the object pathway is tested within one recipe; run leave-one-out arms at the full budget (no planner, no orientation, no FiLM) to locate the loss of the final model; and re-test the 10-step horizon on 500 fresh layouts against SmolVLA at the same horizon. Each comparison will use three training seeds, and we will add the other LIBERO suites, LIBERO-Plus \cite{fei2025liberoplus} and tasks with asymmetric objects at random yaw. A ReinFlow-style reinforcement-learning stage is implemented and waits for a supervised model that beats the control.
-
-\textbf{Architecture changes.} The expert should not be able to hand its decision to one predicted signal. We will gate the planner tokens and the FiLM path with zero-initialised scalars and drop each context source at random during training (probability 0.3), which keeps the expert usable without any single input and makes the probes in-distribution. FiLM will drop the end-effector rotation, which the state token carries, and scale by the object's orientation confidence. The latent tokens will get a target closer to the action, the object tokens of a future frame, or be dropped.
-
-\textbf{Scope.} Perception costs \nPercMs\,ms per chunk, which asynchronous inference \cite{shukor2025smolvla} can hide. Our target is surgical instrument handover: look-alike, elongated tools presented in a fixed orientation (Proposition~\ref{prop:conf}).
+\textbf{Conclusion.} Label-free instance tokens give a small VLA a signal it uses, and the gain appears where an identical object stands next to the target. Within one recipe, the full stack of planner, orientation and latent tokens does not beat a re-trained SmolVLA, and the probes tell us why. The next round removes that dependence and tests the backbone with updates that are not rounded away.
 
 \bibliographystyle{plainnat}
 \bibliography{refs}

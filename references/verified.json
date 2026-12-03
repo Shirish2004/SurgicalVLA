@@ -4,7 +4,26 @@
   "title": "SmolVLA: A Vision-Language-Action Model for Affordable and Efficient Robotics",
   "first_author": "Mustafa Shukor",
   "verified_on": "2026-11-29",
-  "source": "paper/refs_verified.csv (arxiv.org/abs)"
+  "source": "paper/refs_verified.csv (arxiv.org/abs)",
+  "libero_table2": {
+   "checked_on": "2026-12-04",
+   "SmolVLA_0.45B": {
+    "Spatial": 90,
+    "Object": 96,
+    "Goal": 92,
+    "Long": 71,
+    "Avg": 87.3
+   },
+   "pi0_3.3B": {
+    "Spatial": 90,
+    "Avg": 86.0
+   },
+   "OpenVLA_7B": {
+    "Spatial": 84.7,
+    "Avg": 76.5
+   },
+   "protocol": "10 trials per task; new prediction after each executed action in simulation; multi-task over LIBERO suites (1,693 episodes); images resized to 512x512; simulator version not stated"
+  }
  },
  "R16": {
   "arxiv": "2410.24164",
@@ -61,5 +80,26 @@
   "first_author": "Senyu Fei",
   "verified_on": "2026-11-29",
   "source": "paper/refs_verified.csv (arxiv.org/abs)"
+ },
+ "R34": {
+  "arxiv": "1905.00414",
+  "title": "Similarity of Neural Network Representations Revisited",
+  "first_author": "Simon Kornblith",
+  "verified_on": "2026-12-04",
+  "source": "arxiv.org/abs"
+ },
+ "R38": {
+  "arxiv": "1610.01644",
+  "title": "Understanding intermediate layers using linear classifier probes",
+  "first_author": "Guillaume Alain",
+  "verified_on": "2026-12-04",
+  "source": "arxiv.org/abs"
+ },
+ "MixedPrecision": {
+  "arxiv": "1710.03740",
+  "title": "Mixed Precision Training",
+  "first_author": "Paulius Micikevicius",
+  "verified_on": "2026-12-04",
+  "source": "arxiv.org/abs"
  }
 }

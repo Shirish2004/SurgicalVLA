@@ -22,3 +22,11 @@ Deadline: 2026-12-04 evening. User away; act without asking; rewrite paper/main.
 - Never use pgrep -f on script names in wait loops; wait on PIDs. YAML floats need a dot (1.0e-5).
 ## Notes
 - Partial copy /media/protomate/Seagate/shirish/hf_cache (24 GB) left after aborted move; deletion was blocked, user to remove.
+
+## 2026-12-04 01:30 IST
+- PAPER.md (repo root) now governs paper writing. Paper rewritten to it (paper/CHANGELOG.md); backup of the previous text at paper/main_v1_backup.tex.
+- Queue (one GPU job at a time): iter04 (full_25k h10 s3000, released h10 x3, full_25k h50 x3, H006) -> iter05 (smolvla_30k control h10 x3) -> iter06 (PCA features on GPU, then fig_pca with /usr/bin/python3).
+- Any new python process on the NTFS/FUSE volume stalls for tens of minutes while an eval runs (page faults on HDD); do not run CPU jobs alongside evals.
+- After the queue: python3 paper/make_main_numbers.py; /usr/bin/python3 paper/fig_pca.py; python3 tools/make_claims.py; latexmk in paper/ (outdir build_main); bash paper/check_submission.sh paper/build_main/main.pdf; review the outcome-dependent sentences (abstract, Against SmolVLA, What the policies represent), then commit.
+- Precision audit: H002/H005 void (bf16, no fp32 master). Card H007 (fp32 master weights) pre-registered.
+- Deadline: RSS Stage 1, 2026-12-04 AoE = 2026-12-05 17:30 IST.

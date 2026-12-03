@@ -87,6 +87,18 @@ for p, d in PROBES.items():
     pr[p] = paired(f"n{p}", FULL, R / "probes" / d)
 shuf_vs_zero = paired("nShufVsZero", R / "probes/obj_zero", R / "probes/obj_shuffle")
 
+# earlier configuration (objects, latent reasoning, routed expert; no planner, no orientation), 25k steps,
+# evaluated in the local simulator at 256 px with seeds 1000 and 2000: probes are paired within that model only
+V1 = ROOT / "results/libero/spatial_full25k_eval"
+success("nVoneSucc", V1 / "full")
+success("nRelLocalSucc", ROOT / "results/baselines/smolvla_libero")  # released checkpoint, local simulator
+m = V1 / "full/metrics_summary.json"
+macros["nPercMs"] = f"{json.loads(m.read_text())['latency']['perception_ms_per_env']:.0f}" if m.exists() else DASH
+for p, d in {"Zero": "obj_zero", "Shuf": "obj_shuffle", "Lat": "latent_drop", "Rand": "moe_random",
+             "Shared": "moe_shared"}.items():
+    success(f"nVone{p}S", V1 / d)
+    paired(f"nVone{p}", V1 / "full", V1 / d)
+
 # H1: interval above zero and p < 0.05; refuted by the mirror image
 verdict("vHOne", None if h1 is None else "supported" if h1["lo"] > 0 and h1["p"] < 0.05
         else "refuted" if h1["hi"] < 0 and h1["p"] < 0.05 else "inconclusive")
@@ -125,6 +137,11 @@ if keys and h1 is not None:
     gains = [rate["full"][t] - rate["base"][t] for t in tasks]
     macros.update({"nTasks": str(len(tasks)), "nTasksUp": str(sum(g > 0 for g in gains)),
                    "nTasksDown": str(sum(g < 0 for g in gains))})
+    order = sorted(range(len(tasks)), key=lambda i: gains[i])
+    for tag, i in (("LossA", order[0]), ("LossB", order[1]), ("Gain", order[-1])):
+        t = tasks[i]
+        macros.update({f"nTask{tag}Base": f"{rate['base'][t]:.1f}", f"nTask{tag}Full": f"{rate['full'][t]:.1f}",
+                       f"nTask{tag}Id": t.split(":")[-1]})
     (ROOT / "paper/per_task.json").write_text(json.dumps(rate, indent=1))
 else:
     macros.update({"nTasksUp": DASH, "nTasksDown": DASH, "nTasks": DASH})

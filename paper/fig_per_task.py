@@ -32,7 +32,7 @@ def main() -> None:
     rate = json.loads(SRC.read_text())
     tasks = sorted(rate["base"], key=lambda t: rate["full"][t] - rate["base"][t])
     y = range(len(tasks))
-    plt.rcParams.update({"font.size": 7, "font.family": "serif", "axes.linewidth": 0.5})
+    plt.rcParams.update({"font.size": 7, "font.family": "serif", "axes.linewidth": 0.5, "pdf.fonttype": 42})
     fig, ax = plt.subplots(figsize=(3.4, 2.3))
     for i, t in enumerate(tasks):
         b, f = rate["base"][t], rate["full"][t]

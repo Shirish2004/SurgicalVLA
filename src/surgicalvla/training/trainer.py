@@ -429,6 +429,8 @@ class Trainer:
                 with self._amp():
                     loss, loss_dict = self.policy.forward(batch)
                 (loss / self.grad_accum).backward()
+                if gov is not None:
+                    gov.throttle()
                 micro.append({k: float(v) for k, v in loss_dict.items()})
             loss_dict = average_micro_metrics(micro)
             if importance is not None:

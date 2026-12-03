@@ -14,6 +14,7 @@ Deadline: 2026-12-04 evening. User away; act without asking; rewrite paper/main.
 ## Running (18:00)
 - iter01b (pid 1173732): H002 control (expert-only, 1000 steps) then screen; then H002 unfreeze VLM text layers 0-3, then screen. Logs evolution/logs/h002_s0.log.
 - iter03 (waits on H005 run_arm pid): H006 horizon retest seeds 7003-7005, then canonical confirm full_25k h50. GPU jobs strictly sequential (concurrent eval OOMed).
+- iter04 (running, evolution/run_iter04.sh): canonical full_25k h10 seeds 1000/2000/3000 (83.4, 84.6, running), then smolvla_released h10 x3, full_25k h50 x3, H006 7003-7005. Then matched 2x2 table into paper via make_main_numbers.py.
 - Paper rebuilt with screening table + importance figure (commit 50331b9); user pushes.
 
 ## Decision rules

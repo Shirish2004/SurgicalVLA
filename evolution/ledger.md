@@ -19,3 +19,4 @@
 - Concurrent eval + training OOMed the eval (training held 10.5 GB). Rule: GPU jobs run strictly one at a time. iter02 stopped; iter03 queues H006 then the canonical confirm after H005.
 - H005 unfreeze SigLIP layers 3-6: 75% vs control 78%, val FM loss 0.1953 vs 0.1949 → killed. Adapting frozen VLM weights for 1,000 steps does not help at this data scale.
 - Canonical confirm full_25k h10, seed 1000: 83.4% (500 episodes); governor max streak 3.
+- Canonical confirm full_25k h10, seed 2000: 84.6% (500 episodes). Governor max streak 4 (one over the 3-sample limit, peak util 100% while the docker simulator rendered). Emergency pause now fires on the first breaching sample; applies from the next eval process.

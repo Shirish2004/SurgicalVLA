@@ -17,3 +17,4 @@
 - Governor in training after per-micro-batch throttle: max streak 3 (within limit).
 - H005 first attempt OOM at batch 16 (SigLIP activations); rerun at batch 8 x accum 4 (same effective batch 32), concurrent with the canonical baseline confirm.
 - Concurrent eval + training OOMed the eval (training held 10.5 GB). Rule: GPU jobs run strictly one at a time. iter02 stopped; iter03 queues H006 then the canonical confirm after H005.
+- H005 unfreeze SigLIP layers 3-6: 75% vs control 78%, val FM loss 0.1953 vs 0.1949 → killed. Adapting frozen VLM weights for 1,000 steps does not help at this data scale.

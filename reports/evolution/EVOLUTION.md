@@ -30,3 +30,8 @@ Each entry follows gap → hypothesis → change → evidence → outcome. Numbe
 - Change: 1,000-step continuation with decoder layers 0-3 trainable, against an expert-only continuation.
 - Evidence: control 78%, unfreeze 74% on seed 7002 (baseline 80%); validation FM loss 0.1949 vs 0.1948.
 - Outcome: killed. Gradient importance marks where the loss pulls, not where a short adaptation pays off.
+
+### H005 unfreeze the SigLIP layers with the highest importance (gaps G2, G3)
+- Change: SigLIP layers 3-6 trainable for 1,000 steps.
+- Evidence: 75% vs control 78% (seed 7002); validation FM loss 0.1953 vs 0.1949.
+- Outcome: killed. Neither decoder nor encoder adaptation helps at this budget, so the remaining lever is execution (G1).

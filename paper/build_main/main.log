@@ -1,4 +1,4 @@
-This is pdfTeX, Version 3.141592653-2.6-1.40.22 (TeX Live 2022/dev/Debian) (preloaded format=pdflatex 2026.1.30)  3 DEC 2026 16:17
+This is pdfTeX, Version 3.141592653-2.6-1.40.22 (TeX Live 2022/dev/Debian) (preloaded format=pdflatex 2026.1.30)  3 DEC 2026 17:55
 entering extended mode
  restricted \write18 enabled.
  %&-line parsing enabled.
@@ -873,34 +873,27 @@ Underfull \hbox (badness 1721) in paragraph at lines 163--164
 
 ** ATTENTION: \proof is deprecated (line 190). Use \IEEEproof instead.
 [2]
-Underfull \hbox (badness 2521) in paragraph at lines 226--228
-\OT1/ptm/m/n/10 where $\OMS/cmsy/m/n/10 L[]$ \OT1/ptm/m/n/10 sums smooth-$\OML/
-cmm/m/it/10 L[]$ \OT1/ptm/m/n/10 losses on dis-place-ments,
- []
-
-[3]
 LaTeX Font Info:    Trying to load font information for OT1+pcr on input line 2
 35.
  (/usr/share/texlive/texmf-dist/tex/latex/psnfss/ot1pcr.fd
 File: ot1pcr.fd 2001/06/04 font definitions for OT1/pcr.
-)
+) [3]
 Underfull \hbox (badness 3364) in paragraph at lines 237--238
 []\OT1/ptm/b/n/10 Hypotheses. H1\OT1/ptm/m/n/10 : the full model beats the re-l
 eased
  []
 
-<figures/per_task.pdf, id=174, 245.718pt x 166.22101pt>
+<figures/per_task.pdf, id=176, 245.718pt x 133.6995pt>
 File: figures/per_task.pdf Graphic file (type pdf)
 <use figures/per_task.pdf>
-Package pdftex.def Info: figures/per_task.pdf  used on input line 289.
-(pdftex.def)             Requested size: 252.0pt x 170.47906pt.
-[4]
-Underfull \hbox (badness 7667) in paragraph at lines 317--318
-[]\OT1/ptm/b/n/10 Scope. \OT1/ptm/m/n/10 Per-cep-tion costs 243ms per chunk, wh
-ich
- []
-
-(build_main/main.bbl [5 <./figures/per_task.pdf>]
+Package pdftex.def Info: figures/per_task.pdf  used on input line 291.
+(pdftex.def)             Requested size: 252.0pt x 137.12445pt.
+<figures/importance.pdf, id=180, 245.718pt x 79.497pt>
+File: figures/importance.pdf Graphic file (type pdf)
+<use figures/importance.pdf>
+Package pdftex.def Info: figures/importance.pdf  used on input line 320.
+(pdftex.def)             Requested size: 252.0pt x 81.53346pt.
+[4 <./figures/per_task.pdf>] (build_main/main.bbl
 Underfull \hbox (badness 10000) in paragraph at lines 14--17
 []\OT1/ptm/m/n/10 Johan Bjorck et al.  GR00T N1: An open
  []
@@ -910,7 +903,7 @@ Underfull \hbox (badness 4391) in paragraph at lines 14--17
 \OT1/ptm/m/n/10 foun-da-tion model for gen-er-al-ist hu-manoid robots.
  []
 
-
+[5 <./figures/importance.pdf>]
 Underfull \hbox (badness 2556) in paragraph at lines 19--23
 []\OT1/ptm/m/n/10 Kevin Black et al.  Zero-shot robotic ma-nip-u-la-
  []
@@ -977,10 +970,10 @@ Package rerunfilecheck Info: File `main.out' has not changed.
 (rerunfilecheck)             Checksum: 58CC2CCDA38FD42510ADFCEFCEF23612;792.
  ) 
 Here is how much of TeX's memory you used:
- 22493 strings out of 478287
- 419245 string characters out of 5849289
- 739404 words of memory out of 5000000
- 40223 multiletter control sequences out of 15000+600000
+ 22514 strings out of 478287
+ 419598 string characters out of 5849289
+ 739304 words of memory out of 5000000
+ 40241 multiletter control sequences out of 15000+600000
  514698 words of font info for 119 fonts, out of 8000000 for 9000
  1141 hyphenation exceptions out of 8191
  100i,11n,104p,1586b,912s stack positions out of 5000i,500n,10000p,200000b,80000s
@@ -1006,10 +999,10 @@ w/courier/ucrr8a.pfb></usr/share/texlive/texmf-dist/fonts/type1/urw/times/utmb8
 a.pfb></usr/share/texlive/texmf-dist/fonts/type1/urw/times/utmbi8a.pfb></usr/sh
 are/texlive/texmf-dist/fonts/type1/urw/times/utmr8a.pfb></usr/share/texlive/tex
 mf-dist/fonts/type1/urw/times/utmri8a.pfb>
-Output written on build_main/main.pdf (6 pages, 307787 bytes).
+Output written on build_main/main.pdf (6 pages, 332318 bytes).
 PDF statistics:
- 325 PDF objects out of 1000 (max. 8388607)
- 262 compressed objects within 3 object streams
- 64 named destinations out of 1000 (max. 500000)
- 74 words of extra memory for PDF output out of 10000 (max. 10000000)
+ 371 PDF objects out of 1000 (max. 8388607)
+ 290 compressed objects within 3 object streams
+ 66 named destinations out of 1000 (max. 500000)
+ 79 words of extra memory for PDF output out of 10000 (max. 10000000)
 

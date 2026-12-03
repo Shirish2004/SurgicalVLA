@@ -57,6 +57,7 @@
 \citation{yang2024dav2}
 \citation{zhou2019continuity}
 \citation{perez2018film}
+\citation{james2022c2farm,shridhar2022peract}
 \@writefile{toc}{\contentsline {section}{\numberline {II}Related Work}{2}{section.2}\protected@file@percent }
 \newlabel{sec:related}{{II}{2}{Related Work}{section.2}{}}
 \@writefile{toc}{\contentsline {section}{\numberline {III}Method}{2}{section.3}\protected@file@percent }
@@ -65,36 +66,39 @@
 \newlabel{eq:obj}{{2}{2}{Method}{equation.3.2}{}}
 \newlabel{eq:conf}{{3}{2}{Method}{equation.3.3}{}}
 \newlabel{prop:conf}{{1}{2}{}{proposition.1}{}}
-\citation{james2022c2farm,shridhar2022peract}
+\newlabel{eq:film}{{4}{2}{Method}{equation.3.4}{}}
 \citation{komatsuzaki2022upcycling}
 \citation{fedus2021switch}
 \citation{zholus2025tapnext}
 \@writefile{lof}{\contentsline {figure}{\numberline {1}{\ignorespaces SurgicalVLA{} at inference (solid) and its training-only targets (dashed). Frozen perception turns frame $t$ into four object tokens in SmolVLA's prefix. A planner reads the frozen prefix and the orientation context and passes six context tokens to the action expert, whose feed-forward layers are routed mixtures and whose layer norms are modulated by the orientation context. Reasoning text is fed only early in training; at inference four latent tokens remain. Shapes are per sample; LIBERO actions are 7-D, padded to 32.}}{3}{figure.1}\protected@file@percent }
 \newlabel{fig:arch}{{1}{3}{\method {} at inference (solid) and its training-only targets (dashed). Frozen perception turns frame $t$ into four object tokens in SmolVLA's prefix. A planner reads the frozen prefix and the orientation context and passes six context tokens to the action expert, whose feed-forward layers are routed mixtures and whose layer norms are modulated by the orientation context. Reasoning text is fed only early in training; at inference four latent tokens remain. Shapes are per sample; LIBERO actions are 7-D, padded to 32}{figure.1}{}}
-\newlabel{eq:film}{{4}{3}{Method}{equation.3.4}{}}
 \newlabel{eq:lat}{{5}{3}{Method}{equation.3.5}{}}
 \newlabel{eq:moe}{{6}{3}{Method}{equation.3.6}{}}
 \newlabel{eq:total}{{7}{3}{Method}{equation.3.7}{}}
-\@writefile{toc}{\contentsline {section}{\numberline {IV}Hypotheses and Protocol}{4}{section.4}\protected@file@percent }
-\newlabel{sec:hyp}{{IV}{4}{Hypotheses and Protocol}{section.4}{}}
-\@writefile{toc}{\contentsline {section}{\numberline {V}Results}{4}{section.5}\protected@file@percent }
-\newlabel{sec:results}{{V}{4}{Results}{section.5}{}}
+\@writefile{toc}{\contentsline {section}{\numberline {IV}Hypotheses and Protocol}{3}{section.4}\protected@file@percent }
+\newlabel{sec:hyp}{{IV}{3}{Hypotheses and Protocol}{section.4}{}}
 \@writefile{lot}{\contentsline {table}{\numberline {I}{\ignorespaces LIBERO-Spatial success over 1,500 paired episodes (10 tasks $\times $ 50 initial states $\times $ 3 seeds), canonical simulator. $\Delta $: paired difference to the released checkpoint in points with its 95\% cluster-bootstrap interval; $p$: McNemar.}}{4}{table.1}\protected@file@percent }
 \newlabel{tab:main}{{I}{4}{LIBERO-Spatial success over 1,500 paired episodes (10 tasks $\times $ 50 initial states $\times $ 3 seeds), canonical simulator. $\Delta $: paired difference to the released checkpoint in points with its 95\% cluster-bootstrap interval; $p$: McNemar}{table.1}{}}
-\@writefile{lot}{\contentsline {table}{\numberline {II}{\ignorespaces Test-time probes: one signal removed at inference, everything else unchanged. $\Delta $: paired difference to the unmodified model in points [95\% CI], 1,000 episodes each. Final: SurgicalVLA{} at 30k steps, canonical simulator (unmodified 68.9\%). Earlier: no planner and no orientation, 25k steps, local simulator (unmodified 76.8\%). --: component absent or probe not run.}}{4}{table.2}\protected@file@percent }
-\newlabel{tab:probes}{{II}{4}{Test-time probes: one signal removed at inference, everything else unchanged. $\Delta $: paired difference to the unmodified model in points [95\% CI], 1,000 episodes each. Final: \method {} at 30k steps, canonical simulator (unmodified \nFullSucc \%). Earlier: no planner and no orientation, 25k steps, local simulator (unmodified \nVoneSucc \%). --: component absent or probe not run}{table.2}{}}
-\@writefile{toc}{\contentsline {section}{\numberline {VI}How the Hypotheses Stand}{4}{section.6}\protected@file@percent }
-\newlabel{sec:stand}{{VI}{4}{How the Hypotheses Stand}{section.6}{}}
+\@writefile{toc}{\contentsline {section}{\numberline {V}Results}{4}{section.5}\protected@file@percent }
+\newlabel{sec:results}{{V}{4}{Results}{section.5}{}}
+\@writefile{lot}{\contentsline {table}{\numberline {II}{\ignorespaces Test-time probes: one signal removed at inference, everything else unchanged. $\Delta $: paired difference to the unmodified model in points [95\% CI], 1,000 episodes each. Final: SurgicalVLA{} at 30k steps, canonical simulator (unmodified 68.9\%). Earlier: no planner or orientation, 25k steps, local simulator (unmodified 76.8\%).}}{4}{table.2}\protected@file@percent }
+\newlabel{tab:probes}{{II}{4}{Test-time probes: one signal removed at inference, everything else unchanged. $\Delta $: paired difference to the unmodified model in points [95\% CI], 1,000 episodes each. Final: \method {} at 30k steps, canonical simulator (unmodified \nFullSucc \%). Earlier: no planner or orientation, 25k steps, local simulator (unmodified \nVoneSucc \%)}{table.2}{}}
+\@writefile{lof}{\contentsline {figure}{\numberline {2}{\ignorespaces Success per LIBERO-Spatial task for the released SmolVLA checkpoint and SurgicalVLA{}, over the same 150 episodes per task. Tasks are named by where the bowl to be moved starts and sorted by the difference between the two models.}}{4}{figure.2}\protected@file@percent }
+\newlabel{fig:pertask}{{2}{4}{Success per LIBERO-Spatial task for the released SmolVLA checkpoint and \method {}, over the same 150 episodes per task. Tasks are named by where the bowl to be moved starts and sorted by the difference between the two models}{figure.2}{}}
 \citation{fei2025liberoplus}
 \citation{shukor2025smolvla}
 \bibstyle{plainnat}
 \bibdata{refs}
 \bibcite{andrychowicz2017her}{{1}{2017}{{Andrychowicz et~al.}}{{}}}
-\@writefile{lof}{\contentsline {figure}{\numberline {2}{\ignorespaces Success per LIBERO-Spatial task for the released SmolVLA checkpoint and SurgicalVLA{}, over the same 150 episodes per task. Tasks are named by where the bowl to be moved starts and sorted by the difference between the two models.}}{5}{figure.2}\protected@file@percent }
-\newlabel{fig:pertask}{{2}{5}{Success per LIBERO-Spatial task for the released SmolVLA checkpoint and \method {}, over the same 150 episodes per task. Tasks are named by where the bowl to be moved starts and sorted by the difference between the two models}{figure.2}{}}
+\bibcite{nvidia2025gr00t}{{2}{2025}{{Bjorck et~al.}}{{}}}
+\@writefile{lot}{\contentsline {table}{\numberline {III}{\ignorespaces Screens of the earlier configuration: success (\%) on 100 fresh layouts per seed, local simulator at 256 pixels. A change is promoted only if its gain survives seed 7002.}}{5}{table.3}\protected@file@percent }
+\newlabel{tab:screen}{{III}{5}{Screens of the earlier configuration: success (\%) on 100 fresh layouts per seed, local simulator at 256 pixels. A change is promoted only if its gain survives seed 7002}{table.3}{}}
+\@writefile{lof}{\contentsline {figure}{\numberline {3}{\ignorespaces First-order Taylor importance per parameter of each layer under the training loss, accumulated over 200{} steps on the earlier configuration. Grey: no such layer, or held frozen by SmolVLA (the last decoder layer).}}{5}{figure.3}\protected@file@percent }
+\newlabel{fig:importance}{{3}{5}{First-order Taylor importance per parameter of each layer under the training loss, accumulated over \nImpSteps {} steps on the earlier configuration. Grey: no such layer, or held frozen by SmolVLA (the last decoder layer)}{figure.3}{}}
+\@writefile{toc}{\contentsline {section}{\numberline {VI}How the Hypotheses Stand}{5}{section.6}\protected@file@percent }
+\newlabel{sec:stand}{{VI}{5}{How the Hypotheses Stand}{section.6}{}}
 \@writefile{toc}{\contentsline {section}{\numberline {VII}Next Steps}{5}{section.7}\protected@file@percent }
 \newlabel{sec:next}{{VII}{5}{Next Steps}{section.7}{}}
-\bibcite{nvidia2025gr00t}{{2}{2025}{{Bjorck et~al.}}{{}}}
 \bibcite{black2023susie}{{3}{2023}{{Black et~al.}}{{}}}
 \bibcite{black2024pi0}{{4}{2025}{{Black et~al.}}{{}}}
 \bibcite{brohan2022rt1}{{5}{2022}{{Brohan et~al.}}{{}}}

@@ -111,6 +111,34 @@ for p, d in {"Zero": "obj_zero", "Shuf": "obj_shuffle", "Lat": "latent_drop", "R
     success(f"nVone{p}S", V1 / d)
     paired(f"nVone{p}", V1 / "full", V1 / d)
 
+# iteration-1 screens on fresh layouts (results/horizon_sweep) and the gradient-importance probe
+def sweep(name: str) -> dict:
+    f = ROOT / "results/horizon_sweep" / name / "selection.json"
+    return json.loads(f.read_text())["rates"] if f.exists() else {}
+
+
+s1, s2, s4 = sweep("full"), sweep("full_s7002"), sweep("h004_steps20_s7002")
+for key, src, h in (("nScrAten", s1, "10"), ("nScrAfifty", s1, "50"), ("nScrBten", s2, "10"), ("nScrBfifty", s2, "50"),
+                    ("nScrStepsTwenty", s4, "10")):
+    macros[key] = pct(src[h]) if h in src else DASH
+if all(h in d for d in (s1, s2) for h in ("10", "50")):
+    macros["nScrPoolTen"] = pct((s1["10"] + s2["10"]) / 2)
+    macros["nScrPoolFifty"] = pct((s1["50"] + s2["50"]) / 2)
+else:
+    macros.update({"nScrPoolTen": DASH, "nScrPoolFifty": DASH})
+imp = ROOT / "analysis/iter01/importance_groups.json"
+if imp.exists():
+    gi = json.loads(imp.read_text())
+    text = [k for k in gi["ranked"] if k.startswith("vlm.text.L")][:4]
+    macros["vImpTopText"] = ", ".join(str(int(k[-2:])) for k in sorted(text))
+    def mean_pp(prefix):
+        ks = [k for k in gi["groups"] if k.startswith(prefix)]
+        return sum(gi["groups"][k]["taylor"] for k in ks) / max(sum(gi["groups"][k]["numel"] for k in ks), 1)
+    macros["nImpVisOverFfn"] = f"{mean_pp('vlm.vision.L') / ((sum(gi['groups'][k]['taylor'] for k in gi['groups'] if '.moe.' in k or k.endswith('mlp_shared'))) / max(sum(gi['groups'][k]['numel'] for k in gi['groups'] if '.moe.' in k or k.endswith('mlp_shared')), 1)):.0f}"
+    macros["nImpSteps"] = str(gi["steps"])
+else:
+    macros.update({"vImpTopText": DASH, "nImpVisOverFfn": DASH, "nImpSteps": DASH})
+
 # H1: interval above zero and p < 0.05; refuted by the mirror image
 verdict("vHOne", None if h1 is None else "supported" if h1["lo"] > 0 and h1["p"] < 0.05
         else "refuted" if h1["hi"] < 0 and h1["p"] < 0.05 else "inconclusive")

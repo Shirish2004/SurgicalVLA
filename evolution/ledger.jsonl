@@ -4,3 +4,4 @@
 {"iter": 2, "time": "2026-12-03T18:33", "card": "H002", "arm": "control_expert_only_1000", "seed": 7002, "h50": 0.78, "val_fm_loss": 0.1949, "baseline_h50": 0.80}
 {"iter": 2, "time": "2026-12-03T19:25", "card": "H002", "arm": "unfreeze_text_0_3", "seed": 7002, "h50": 0.74, "val_fm_loss": 0.19485, "control_h50": 0.78, "control_val_fm_loss": 0.19493, "verdict": "killed"}
 {"iter": 2, "time": "2026-12-03T20:35", "card": "H005", "arm": "unfreeze_siglip_3_6", "seed": 7002, "h50": 0.75, "val_fm_loss": 0.19527, "control_h50": 0.78, "verdict": "killed"}
+{"iter": 3, "time": "2026-12-03T22:08", "kind": "confirm_partial", "model": "full_25k", "horizon": 10, "sim": "canonical-360", "seed": 1000, "success": 0.834, "per_task": [100, 92, 100, 84, 72, 78, 90, 78, 88, 52], "governor_max_streak": 3}

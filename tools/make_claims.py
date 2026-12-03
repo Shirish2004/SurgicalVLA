@@ -17,7 +17,7 @@ STATUS = [
     ("Full model vs re-trained control", "VERIFIED", ["nFullD"]),
     ("Test-time probes, one training seed", "VERIFIED", ["nPZeroD", "nPShufD", "nPPlanD", "nPOriD", "nPLatD", "nPRandD"]),
     ("Earlier configuration probes, local simulator", "VERIFIED", ["nVoneZeroD"]),
-    ("Horizon 10 vs 50, matched across models, canonical simulator", "RUNNING", ["nHorFullTenSucc", "nHorRelTenSucc"]),
+    ("Horizon 10 vs 50, matched across models, canonical simulator", "RUNNING", ["nHorFullTenSucc", "nHorRelTenSucc", "nHorBaseTenSucc", "nHorFullFiftySucc"]),
     ("Linear probes on principal components of policy features", "VERIFIED", ["npcaSmolExpPhase", "npcaSurgExpPhase"]),
     ("H002/H005 unfreezing at 1,000 steps (bf16 weights, invalid)", "VERIFIED", ["nBfDecFrac", "nBfSigFrac"]),
     ("Architecture changes F2-F10", "PLANNED", []),
@@ -66,7 +66,7 @@ def main() -> None:
             values.update({k: {"value": v, "source": tex} for k, v in macros(PAPER / tex).items()})
     claims = []
     for text, status, keys in STATUS:
-        present = [k for k in keys if k in values]
+        present = [k for k in keys if k in values and values[k]["value"] != "--"]
         if status == "VERIFIED" and keys and len(present) < len(keys):
             status = "RUNNING" if present else "PLANNED"
         if status == "RUNNING" and keys and len(present) == len(keys):

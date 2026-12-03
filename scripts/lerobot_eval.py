@@ -33,6 +33,7 @@ _lengths: list[int] = []
 _lock = threading.Lock()
 _rollout = _le.rollout
 _make_policy = _le.make_policy
+_make_env = _le.make_env
 _instrument = None
 
 
@@ -82,6 +83,16 @@ def _make_policy_with_perception(*args, **kwargs):
     return policy
 
 
+def _make_env_governed(*args, **kwargs):
+    envs = _make_env(*args, **kwargs)
+    groups = envs.values() if isinstance(envs, dict) else [envs]
+    for tasks in groups:
+        for env in tasks.values() if isinstance(tasks, dict) else [tasks]:
+            if hasattr(env, "step"):
+                env.step = _governed(env.step)
+    return envs
+
+
 def _output_dir(argv: list[str]) -> Path | None:
     for a in argv:
         if a.startswith("--output_dir="):
@@ -92,6 +103,7 @@ def _output_dir(argv: list[str]) -> Path | None:
 def main() -> None:
     _le.rollout = _recording_rollout
     _le.make_policy = _make_policy_with_perception
+    _le.make_env = _make_env_governed
     try:
         _le.main()
     finally:

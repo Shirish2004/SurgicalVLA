@@ -11,16 +11,13 @@ Deadline: 2026-12-04 evening. User away; act without asking; rewrite paper/main.
 - H001 horizon 10: killed on seed 7002 (+4 < 5-point criterion); pooled +8 over seeds 7001/7002 noted as trend.
 - H003: deferred on cost.
 
-## Running (17:25)
-- evolution/run_iter01_queue.sh (pid 1064385): H004 20 denoise steps at horizon 10, seed 7002 (compare with h10 = 84%).
-- evolution/run_iter01b.sh (waits on 1064385): importance probe batch 4 -> tools/importance_report.py -> evolution/run_h002.sh (control vs top-4 VLM text layers unfrozen, 1000 steps, screen seed 7002 h50 vs baseline 80%).
-- Never use pgrep -f on script names in wait loops: the wait loop matches itself. Wait on PIDs.
+## Running (18:00)
+- iter01b (pid 1173732): H002 control (expert-only, 1000 steps) then screen; then H002 unfreeze VLM text layers 0-3, then screen. Logs evolution/logs/h002_s0.log.
+- iter02 (waits on 1173732): H005 SigLIP layers 3-6 unfreeze (run_arm.sh), canonical confirm of full_25k h50 (run_confirm.sh), horizon retest seeds 7003-7005.
+- Paper rebuilt with screening table + importance figure (commit 50331b9); user pushes.
 
-## Next
-1. If H001 survives seed 7002: confirmed canonical eval of full_25k at the selected horizon (seeds 1000/2000/3000) and released SmolVLA at the same horizon.
-2. H004 screen (20 denoise steps) on seed 7002 at selected horizon.
-3. H002 importance probe and short unfreeze runs.
-4. Rewrite paper with confirmed numbers.
-
+## Decision rules
+- H002/H005 promote only if screen >= control + 5 points AND val fm_loss lower; then second seed (SCREEN_SEEDS=7001) before a longer run.
+- Never use pgrep -f on script names in wait loops; wait on PIDs. YAML floats need a dot (1.0e-5).
 ## Notes
 - Partial copy /media/protomate/Seagate/shirish/hf_cache (24 GB) left after aborted move; deletion was blocked, user to remove.

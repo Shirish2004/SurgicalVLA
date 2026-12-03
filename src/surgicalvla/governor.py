@@ -32,6 +32,9 @@ class GpuGovernor:
         self.peak_util = 0.0
         self.peak_mem = 0.0
         self._lock = threading.Lock()
+        self._main = threading.main_thread().ident
+        self._trace = os.environ.get("SVLA_GOV_TRACE", "evolution/logs/gov_trace.log")
+        self._traced = 0
         self._stop = threading.Event()
         self._thread = threading.Thread(target=self._run, daemon=True)
         self._thread.start()
@@ -57,7 +60,24 @@ class GpuGovernor:
                 if over:
                     err = max(err, self.ceiling - self.target)
                 self.sleep = min(self.max_sleep, max(0.0, self.sleep + self.gain * err))
+            if self.streak >= 2 and self._traced < 300 and self._trace:
+                self._dump(u, m)
             self._stop.wait(self.period)
+
+    def _dump(self, u: float, m: float) -> None:
+        import sys
+        import traceback
+
+        frame = sys._current_frames().get(self._main)
+        if frame is None:
+            return
+        stack = "".join(traceback.format_stack(frame, limit=12)[-8:])
+        try:
+            with open(self._trace, "a") as f:
+                f.write(f"--- {datetime.now():%H:%M:%S} pid {os.getpid()} streak {self.streak} util {u:.0f} mem {m:.0f}\n{stack}")
+            self._traced += 1
+        except OSError:
+            self._trace = ""
 
     def mean_util(self) -> float:
         return sum(self.util) / len(self.util) if self.util else 0.0

@@ -1,0 +1,9 @@
+{
+ "analysis": "iter00 phase A baseline profiling",
+ "time": "2026-12-03T16:23:04+05:30",
+ "checkpoints": {
+  "baseline": "/media/protomate/Seagate/shirish/surgicalvla_outputs/libero_spatial/full_25k/seed0/checkpoints/step_25000",
+  "previous_best": "/media/protomate/Seagate/shirish/surgicalvla_outputs/libero_spatial/full_25k/seed0/checkpoints/step_25000",
+  "candidates": []
+ }
+}

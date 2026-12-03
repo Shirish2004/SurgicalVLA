@@ -40,6 +40,7 @@ surgicalvla = { path = ".", editable = true, extras = ["main"] }
 # fails on labmaze's undeclared @bazel_skylib dependency. The other envs don't
 # need those packages, so don't resolve/build them here.
 lerobot = { path = "./lerobot", editable = true, extras = ["dataset", "smolvla"] }
+nvidia-ml-py = ">=13.615.71, <14"
 
 [feature.dev.pypi-dependencies]
 pytest = ">=8.0"

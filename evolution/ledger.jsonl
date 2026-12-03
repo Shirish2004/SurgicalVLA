@@ -1,0 +1,1 @@
+{"iter": 0, "time": "2026-12-03T16:40", "kind": "baseline", "checkpoint": "outputs/libero_spatial/full_25k/seed0/checkpoints/step_25000", "success": 0.768, "episodes": 1000, "sim": "local-256", "horizon": 50}

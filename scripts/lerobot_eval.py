@@ -52,8 +52,20 @@ def _recording_rollout(*args, **kwargs):
     return out
 
 
+def _governed(fn):
+    from surgicalvla.governor import throttle
+
+    def call(*args, **kwargs):
+        out = fn(*args, **kwargs)
+        throttle()
+        return out
+
+    return call
+
+
 def _make_policy_with_perception(*args, **kwargs):
     policy = _make_policy(*args, **kwargs)
+    policy.select_action = _governed(policy.select_action)
     cfg = getattr(policy, "config", None)
     if getattr(cfg, "object_input", "none") != "none" and hasattr(policy, "attach_live_perception"):
         from surgicalvla.perception.object_inputs import ObjectInputConfig, ObjectInputExtractor
@@ -87,6 +99,11 @@ def main() -> None:
         if out is not None and _lengths:
             out.mkdir(parents=True, exist_ok=True)
             (out / "episode_lengths.json").write_text(json.dumps(_lengths))
+        from surgicalvla.governor import _GOVERNOR
+
+        if out is not None and _GOVERNOR is not None:
+            out.mkdir(parents=True, exist_ok=True)
+            (out / "governor.json").write_text(json.dumps(_GOVERNOR.close()))
 
 
 if __name__ == "__main__":

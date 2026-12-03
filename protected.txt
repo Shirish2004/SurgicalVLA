@@ -1,0 +1,9 @@
+# checkpoints behind the numbers in paper/main.tex
+/media/protomate/Seagate/shirish/surgicalvla_outputs/libero_spatial/full_30k/seed0/checkpoints/step_30000
+/media/protomate/Seagate/shirish/surgicalvla_outputs/libero_spatial/smolvla_30k/seed0/checkpoints/step_30000
+# final checkpoints of the 8k ablation arms (leave-one-out candidates, not yet evaluated)
+/media/protomate/Seagate/shirish/surgicalvla_outputs/ablations/libero_spatial/anticipate/seed0/checkpoints/step_8000
+/media/protomate/Seagate/shirish/surgicalvla_outputs/ablations/libero_spatial/full_dense_param_matched/seed0/checkpoints/step_6000
+/media/protomate/Seagate/shirish/surgicalvla_outputs/ablations/libero_spatial/full/seed0/checkpoints/step_8000
+/media/protomate/Seagate/shirish/surgicalvla_outputs/ablations/libero_spatial/orient_both/seed0/checkpoints/step_8000
+/media/protomate/Seagate/shirish/surgicalvla_outputs/ablations/libero_spatial/subgoal/seed0/checkpoints/step_8000

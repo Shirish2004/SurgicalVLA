@@ -14,6 +14,7 @@ from lerobot.policies.smolvla.processor_smolvla import make_smolvla_pre_post_pro
 from lerobot.utils.constants import OBS_LANGUAGE_ATTENTION_MASK, OBS_LANGUAGE_TOKENS
 from torch.utils.data import DataLoader, IterableDataset
 
+from surgicalvla.governor import governor
 from surgicalvla.training.sampler import ResumableRandomSampler
 from surgicalvla.utils.ema import EMA
 from surgicalvla.utils.logrun import ExperimentLogger
@@ -358,6 +359,10 @@ class Trainer:
 
     def fit(self):
         self.policy.train()
+        gov = governor()
+        if gov is not None and torch.cuda.is_available():
+            free, total = torch.cuda.mem_get_info()
+            torch.cuda.set_per_process_memory_fraction(max(0.3, gov.target / 100.0 - (total - free) / total))
         if hasattr(self.policy, "fit_skills") and (self.rebase_skills or not bool(self.policy.model.skills.frozen)):
             self.policy.fit_skills(self._preprocessed(), max_batches=self.skill_fit_batches)
         
@@ -408,6 +413,8 @@ class Trainer:
                 self.ema.update()
             sync()
             window["step_s"] += time.perf_counter() - t_step
+            if gov is not None:
+                gov.throttle()
             window["steps"] += 1
             window["cache_s"] += self._cache_s
             self._cache_s = 0.0
@@ -428,6 +435,8 @@ class Trainer:
                 if torch.cuda.is_available():
                     loss_dict["gpu_mem_gb"] = torch.cuda.max_memory_allocated() / 1e9
                     torch.cuda.reset_peak_memory_stats()
+                if gov is not None:
+                    loss_dict.update(gov.stats())
                 self._safe_log_scalars(loss_dict, step)
                 usage = self.policy.expert_usage() if hasattr(self.policy, "expert_usage") else {}
                 if usage:

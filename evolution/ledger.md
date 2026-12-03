@@ -10,3 +10,5 @@
 - H001 horizon 10: replication seed 7002 +4 points (84% vs 80%), below the 5-point kill criterion → killed. Pooled +8 points over two seeds, noted as a trend.
 - H003 temporal ensembling: deferred on cost.
 - Governor: first eval breached the 90% ceiling for 7 consecutive samples (perception bursts). Fix: throttle per perception frame and a forced 1.5 s pause after 2 consecutive breaches.
+- H004 20 denoising steps: 85% vs 84% at horizon 10, seed 7002 → killed (+1 < 2 points).
+- Governor after the perception fix: max streak 5 (was 7), still above 3. Added a throttle point per denoising step.

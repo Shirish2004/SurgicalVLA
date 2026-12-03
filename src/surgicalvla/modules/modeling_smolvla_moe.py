@@ -21,6 +21,7 @@ from lerobot.utils.constants import ACTION, OBS_LANGUAGE_ATTENTION_MASK, OBS_LAN
 from lerobot.utils.import_utils import require_package
 from torch import Tensor, nn
 
+from surgicalvla.governor import throttle
 from surgicalvla.modules.configuration_smolvla_moe import SmolVLAMoEConfig
 from surgicalvla.modules.aux_heads import AuxVisionHeads
 from surgicalvla.modules.latent_cot import EMATargetEncoder, LatentReasoner
@@ -915,6 +916,7 @@ class SmolVLAMoEModel(nn.Module):
         steps = self.config.num_steps if num_steps is None else int(num_steps)
         x = noise
         for step in range(steps):
+            throttle()
             t = torch.full((state.shape[0],), 1.0 - step / steps, dtype=torch.float32, device=state.device)
             v = self.denoise_step(
                 prefix.pad_masks,

@@ -1,0 +1,24 @@
+# Evolution of SurgicalVLA
+
+Each entry follows gap → hypothesis → change → evidence → outcome. Numbers come from `evolution/ledger.jsonl`.
+
+## Iteration 0: baseline
+
+- Model: `full_25k` seed0 step 25000 (object tokens, auxiliary heads, explicit-to-latent reasoning, routed expert).
+- Success: 76.8% on LIBERO-Spatial (local simulator, 256 px, horizon 50, 1,000 episodes).
+- Profile: every failure is a timeout. Perception does not explain them (detection rate 0.999 on failed episodes, 1.000 on successful ones). Failures concentrate on four start locations: the top drawer (46 of 100 episodes fail), on the ramekin (36), next to the plate (34) and on the wooden cabinet (29).
+
+## Iteration 1: screening
+
+### H001 shorter execution horizon (gap G1)
+- Change: execute 10 of 50 predicted actions before replanning.
+- Evidence: seed 7001 +12 points (88% vs 76%); replication seed 7002 +4 points (84% vs 80%).
+- Outcome: killed by the pre-registered 5-point criterion on the replication seed. The pooled +8 points stays a trend to retest with more episodes.
+
+### H003 temporal ensembling (gap G1)
+- Outcome: deferred; one policy call per step costs about 10x the evaluation time with live perception.
+
+### H004 more flow-matching steps (gap G4)
+- Change: 20 Euler steps instead of 10.
+- Evidence: 85% vs 84% (seed 7002, horizon 10).
+- Outcome: killed; integration error is not the bottleneck.

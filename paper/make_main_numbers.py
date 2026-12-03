@@ -25,6 +25,10 @@ FULL = R / "full_30k"
 PROBES = {"PZero": "obj_zero", "PShuf": "obj_shuffle", "PLat": "latent_drop", "PPlan": "planner_zero",
           "POri": "orient_zero", "PRand": "moe_random"}
 DASH = "--"
+# where the bowl starts in each LIBERO-Spatial task, as in fig_per_task.py
+WHERE = {0: "between the plate and the ramekin", 1: "next to the ramekin", 2: "at the table centre",
+         3: "on the cookie box", 4: "in the top drawer", 5: "on the ramekin", 6: "next to the cookie box",
+         7: "on the stove", 8: "next to the plate", 9: "on the wooden cabinet"}
 macros: dict[str, str] = {}
 
 
@@ -75,10 +79,18 @@ fails = Counter(e["task"] for e in eps if not e["success"])
 macros["nRelFail"] = str(sum(fails.values())) if eps else DASH
 macros["nRelTopFour"] = str(sum(n for _, n in fails.most_common(4))) if eps else DASH
 
-# matched pair
+# primary comparison: the released checkpoint against the full model; the retrained SmolVLA is a control
 success("nBaseSucc", BASE, min_seeds=3)
 success("nFullSucc", FULL, min_seeds=3)
-h1 = paired("nFull", BASE, FULL)
+h1 = paired("nRelVsFull", RELEASED, FULL)
+paired("nFull", BASE, FULL)
+paired("nRelVsBase", RELEASED, BASE)
+cfg = sorted(Path.home().glob(".cache/huggingface/hub/models--lerobot--smolvla_libero/snapshots/*/train_config.json"))
+if cfg:
+    c = json.loads(cfg[-1].read_text())
+    macros.update({"nRelSteps": f"{c['steps']:,}", "nRelBatch": str(c["batch_size"]), "vRelData": c["dataset"]["repo_id"]})
+else:
+    macros.update({"nRelSteps": DASH, "nRelBatch": DASH, "vRelData": DASH})
 
 # probes on the full model
 pr = {}
@@ -128,7 +140,7 @@ def outcomes(root: Path) -> dict[tuple, bool]:
         return {}
 
 
-ob, of = outcomes(BASE), outcomes(FULL)
+ob, of = outcomes(RELEASED), outcomes(FULL)
 keys = sorted(set(ob) & set(of))
 if keys and h1 is not None:
     tasks = sorted({k[1] for k in keys}, key=lambda t: int(t.split(":")[-1]))
@@ -138,10 +150,10 @@ if keys and h1 is not None:
     macros.update({"nTasks": str(len(tasks)), "nTasksUp": str(sum(g > 0 for g in gains)),
                    "nTasksDown": str(sum(g < 0 for g in gains))})
     order = sorted(range(len(tasks)), key=lambda i: gains[i])
-    for tag, i in (("LossA", order[0]), ("LossB", order[1]), ("Gain", order[-1])):
+    for tag, i in (("LossA", order[0]), ("LossB", order[1]), ("Gain", order[-1]), ("GainB", order[-2])):
         t = tasks[i]
         macros.update({f"nTask{tag}Base": f"{rate['base'][t]:.1f}", f"nTask{tag}Full": f"{rate['full'][t]:.1f}",
-                       f"nTask{tag}Id": t.split(":")[-1]})
+                       f"nTask{tag}Id": t.split(":")[-1], f"vTask{tag}": WHERE[int(t.split(":")[-1])]})
     (ROOT / "paper/per_task.json").write_text(json.dumps(rate, indent=1))
 else:
     macros.update({"nTasksUp": DASH, "nTasksDown": DASH, "nTasks": DASH})

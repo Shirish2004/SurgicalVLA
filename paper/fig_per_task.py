@@ -1,4 +1,4 @@
-"""Per-task success of the matched pair on LIBERO-Spatial, all ten tasks, sorted by the paired gain.
+"""Per-task success of the released SmolVLA checkpoint and the full model on LIBERO-Spatial, all ten tasks, sorted by the paired gain.
 
     pixi run -e dev python paper/fig_per_task.py   # reads paper/per_task.json (make_main_numbers.py)
 
@@ -37,8 +37,8 @@ def main() -> None:
     for i, t in enumerate(tasks):
         b, f = rate["base"][t], rate["full"][t]
         ax.plot([b, f], [i, i], color="0.75", lw=1.2, zorder=1)
-    ax.scatter([rate["base"][t] for t in tasks], y, s=14, color=ORANGE, marker="s", label="SmolVLA, matched", zorder=2)
-    ax.scatter([rate["full"][t] for t in tasks], y, s=16, color=BLUE, marker="o", label="full model", zorder=3)
+    ax.scatter([rate["base"][t] for t in tasks], y, s=14, color=ORANGE, marker="s", label="SmolVLA, released", zorder=2)
+    ax.scatter([rate["full"][t] for t in tasks], y, s=16, color=BLUE, marker="o", label="SurgicalVLA", zorder=3)
     ax.set_yticks(list(y), [WHERE[int(t.split(":")[-1])] for t in tasks])
     ax.set_xlabel("success (%)")
     ax.set_xlim(0, 100)

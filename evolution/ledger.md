@@ -15,3 +15,5 @@
 - H002 control (expert-only, 1000 more steps at lr 2e-5): 78% on seed 7002 (baseline 80%), val FM loss 0.1949. Continuation alone adds nothing.
 - H002 unfreeze VLM decoder layers 0-3: 74% vs control 78%, val FM loss 0.1948 vs 0.1949 → killed.
 - Governor in training after per-micro-batch throttle: max streak 3 (within limit).
+- H005 first attempt OOM at batch 16 (SigLIP activations); rerun at batch 8 x accum 4 (same effective batch 32), concurrent with the canonical baseline confirm.
+- Concurrent eval + training OOMed the eval (training held 10.5 GB). Rule: GPU jobs run strictly one at a time. iter02 stopped; iter03 queues H006 then the canonical confirm after H005.

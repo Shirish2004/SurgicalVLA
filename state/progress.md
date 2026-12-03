@@ -13,7 +13,7 @@ Deadline: 2026-12-04 evening. User away; act without asking; rewrite paper/main.
 
 ## Running (18:00)
 - iter01b (pid 1173732): H002 control (expert-only, 1000 steps) then screen; then H002 unfreeze VLM text layers 0-3, then screen. Logs evolution/logs/h002_s0.log.
-- iter02 (waits on 1173732): H005 SigLIP layers 3-6 unfreeze (run_arm.sh), canonical confirm of full_25k h50 (run_confirm.sh), horizon retest seeds 7003-7005.
+- iter03 (waits on H005 run_arm pid): H006 horizon retest seeds 7003-7005, then canonical confirm full_25k h50. GPU jobs strictly sequential (concurrent eval OOMed).
 - Paper rebuilt with screening table + importance figure (commit 50331b9); user pushes.
 
 ## Decision rules

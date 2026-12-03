@@ -1,0 +1,1230 @@
+{
+ "generated": "2026-12-04T01:31:09",
+ "claims": [
+  {
+   "claim": "Full model vs released SmolVLA, horizon 50, 1,500 paired episodes",
+   "status": "VERIFIED",
+   "values": {
+    "nRelVsFullD": "+4.4"
+   }
+  },
+  {
+   "claim": "Re-trained SmolVLA control vs released SmolVLA",
+   "status": "VERIFIED",
+   "values": {
+    "nRelVsBaseD": "+9.3"
+   }
+  },
+  {
+   "claim": "Full model vs re-trained control",
+   "status": "VERIFIED",
+   "values": {
+    "nFullD": "-4.9"
+   }
+  },
+  {
+   "claim": "Test-time probes, one training seed",
+   "status": "VERIFIED",
+   "values": {
+    "nPZeroD": "-28.7",
+    "nPShufD": "-6.3",
+    "nPPlanD": "-39.8",
+    "nPOriD": "-45.0",
+    "nPLatD": "-3.1",
+    "nPRandD": "+0.1"
+   }
+  },
+  {
+   "claim": "Earlier configuration probes, local simulator",
+   "status": "VERIFIED",
+   "values": {
+    "nVoneZeroD": "-12.4"
+   }
+  },
+  {
+   "claim": "Horizon 10 vs 50, matched across models, canonical simulator",
+   "status": "RUNNING",
+   "values": {}
+  },
+  {
+   "claim": "Linear probes on principal components of policy features",
+   "status": "PLANNED",
+   "values": {}
+  },
+  {
+   "claim": "H002/H005 unfreezing at 1,000 steps (bf16 weights, invalid)",
+   "status": "VERIFIED",
+   "values": {
+    "nBfDecFrac": "94.4",
+    "nBfSigFrac": "64.3"
+   }
+  },
+  {
+   "claim": "Architecture changes F2-F10",
+   "status": "PLANNED",
+   "values": {}
+  }
+ ],
+ "numbers": {
+  "eHorBaseFiftyVsBaseTen": {
+   "value": "--",
+   "source": "main_numbers.tex"
+  },
+  "eHorBaseFiftyVsFullFifty": {
+   "value": "--",
+   "source": "main_numbers.tex"
+  },
+  "eHorBaseTenVsFullTen": {
+   "value": "--",
+   "source": "main_numbers.tex"
+  },
+  "eHorFinalVsFullFifty": {
+   "value": "--",
+   "source": "main_numbers.tex"
+  },
+  "eHorFullFiftyVsFullTen": {
+   "value": "--",
+   "source": "main_numbers.tex"
+  },
+  "eHorRelFiftyVsFullFifty": {
+   "value": "--",
+   "source": "main_numbers.tex"
+  },
+  "eHorRelFiftyVsRelTen": {
+   "value": "--",
+   "source": "main_numbers.tex"
+  },
+  "eHorRelTenVsFullTen": {
+   "value": "--",
+   "source": "main_numbers.tex"
+  },
+  "ePLat": {
+   "value": "did not measurably change",
+   "source": "main_numbers.tex"
+  },
+  "ePOri": {
+   "value": "lowered",
+   "source": "main_numbers.tex"
+  },
+  "ePPlan": {
+   "value": "lowered",
+   "source": "main_numbers.tex"
+  },
+  "ePShuf": {
+   "value": "lowered",
+   "source": "main_numbers.tex"
+  },
+  "ePZero": {
+   "value": "lowered",
+   "source": "main_numbers.tex"
+  },
+  "nBaseSucc": {
+   "value": "73.9",
+   "source": "main_numbers.tex"
+  },
+  "nBatch": {
+   "value": "32",
+   "source": "main_numbers.tex"
+  },
+  "nBfDecFrac": {
+   "value": "94.4",
+   "source": "main_numbers.tex"
+  },
+  "nBfExpFracPeak": {
+   "value": "8.9",
+   "source": "main_numbers.tex"
+  },
+  "nBfSigFrac": {
+   "value": "64.3",
+   "source": "main_numbers.tex"
+  },
+  "nFullD": {
+   "value": "-4.9",
+   "source": "main_numbers.tex"
+  },
+  "nFullDHi": {
+   "value": "-1.4",
+   "source": "main_numbers.tex"
+  },
+  "nFullDLo": {
+   "value": "-8.5",
+   "source": "main_numbers.tex"
+  },
+  "nFullN": {
+   "value": "1,500",
+   "source": "main_numbers.tex"
+  },
+  "nFullP": {
+   "value": "0.0012",
+   "source": "main_numbers.tex"
+  },
+  "nFullSucc": {
+   "value": "68.9",
+   "source": "main_numbers.tex"
+  },
+  "nHorBaseFiftySucc": {
+   "value": "73.9",
+   "source": "main_numbers.tex"
+  },
+  "nHorBaseFiftyVsBaseTenD": {
+   "value": "--",
+   "source": "main_numbers.tex"
+  },
+  "nHorBaseFiftyVsBaseTenDHi": {
+   "value": "--",
+   "source": "main_numbers.tex"
+  },
+  "nHorBaseFiftyVsBaseTenDLo": {
+   "value": "--",
+   "source": "main_numbers.tex"
+  },
+  "nHorBaseFiftyVsBaseTenN": {
+   "value": "--",
+   "source": "main_numbers.tex"
+  },
+  "nHorBaseFiftyVsBaseTenP": {
+   "value": "--",
+   "source": "main_numbers.tex"
+  },
+  "nHorBaseFiftyVsFullFiftyD": {
+   "value": "--",
+   "source": "main_numbers.tex"
+  },
+  "nHorBaseFiftyVsFullFiftyDHi": {
+   "value": "--",
+   "source": "main_numbers.tex"
+  },
+  "nHorBaseFiftyVsFullFiftyDLo": {
+   "value": "--",
+   "source": "main_numbers.tex"
+  },
+  "nHorBaseFiftyVsFullFiftyN": {
+   "value": "--",
+   "source": "main_numbers.tex"
+  },
+  "nHorBaseFiftyVsFullFiftyP": {
+   "value": "--",
+   "source": "main_numbers.tex"
+  },
+  "nHorBaseTenPartial": {
+   "value": "--",
+   "source": "main_numbers.tex"
+  },
+  "nHorBaseTenSeeds": {
+   "value": "0",
+   "source": "main_numbers.tex"
+  },
+  "nHorBaseTenSucc": {
+   "value": "--",
+   "source": "main_numbers.tex"
+  },
+  "nHorBaseTenVsFullTenD": {
+   "value": "--",
+   "source": "main_numbers.tex"
+  },
+  "nHorBaseTenVsFullTenDHi": {
+   "value": "--",
+   "source": "main_numbers.tex"
+  },
+  "nHorBaseTenVsFullTenDLo": {
+   "value": "--",
+   "source": "main_numbers.tex"
+  },
+  "nHorBaseTenVsFullTenN": {
+   "value": "--",
+   "source": "main_numbers.tex"
+  },
+  "nHorBaseTenVsFullTenP": {
+   "value": "--",
+   "source": "main_numbers.tex"
+  },
+  "nHorFinalSucc": {
+   "value": "68.9",
+   "source": "main_numbers.tex"
+  },
+  "nHorFinalVsFullFiftyD": {
+   "value": "--",
+   "source": "main_numbers.tex"
+  },
+  "nHorFinalVsFullFiftyDHi": {
+   "value": "--",
+   "source": "main_numbers.tex"
+  },
+  "nHorFinalVsFullFiftyDLo": {
+   "value": "--",
+   "source": "main_numbers.tex"
+  },
+  "nHorFinalVsFullFiftyN": {
+   "value": "--",
+   "source": "main_numbers.tex"
+  },
+  "nHorFinalVsFullFiftyP": {
+   "value": "--",
+   "source": "main_numbers.tex"
+  },
+  "nHorFullFiftyPartial": {
+   "value": "--",
+   "source": "main_numbers.tex"
+  },
+  "nHorFullFiftySeeds": {
+   "value": "0",
+   "source": "main_numbers.tex"
+  },
+  "nHorFullFiftySucc": {
+   "value": "--",
+   "source": "main_numbers.tex"
+  },
+  "nHorFullFiftyVsFullTenD": {
+   "value": "--",
+   "source": "main_numbers.tex"
+  },
+  "nHorFullFiftyVsFullTenDHi": {
+   "value": "--",
+   "source": "main_numbers.tex"
+  },
+  "nHorFullFiftyVsFullTenDLo": {
+   "value": "--",
+   "source": "main_numbers.tex"
+  },
+  "nHorFullFiftyVsFullTenN": {
+   "value": "--",
+   "source": "main_numbers.tex"
+  },
+  "nHorFullFiftyVsFullTenP": {
+   "value": "--",
+   "source": "main_numbers.tex"
+  },
+  "nHorFullTenPartial": {
+   "value": "84.0",
+   "source": "main_numbers.tex"
+  },
+  "nHorFullTenSeeds": {
+   "value": "2",
+   "source": "main_numbers.tex"
+  },
+  "nHorFullTenSucc": {
+   "value": "--",
+   "source": "main_numbers.tex"
+  },
+  "nHorRelFiftySucc": {
+   "value": "64.5",
+   "source": "main_numbers.tex"
+  },
+  "nHorRelFiftyVsFullFiftyD": {
+   "value": "--",
+   "source": "main_numbers.tex"
+  },
+  "nHorRelFiftyVsFullFiftyDHi": {
+   "value": "--",
+   "source": "main_numbers.tex"
+  },
+  "nHorRelFiftyVsFullFiftyDLo": {
+   "value": "--",
+   "source": "main_numbers.tex"
+  },
+  "nHorRelFiftyVsFullFiftyN": {
+   "value": "--",
+   "source": "main_numbers.tex"
+  },
+  "nHorRelFiftyVsFullFiftyP": {
+   "value": "--",
+   "source": "main_numbers.tex"
+  },
+  "nHorRelFiftyVsRelTenD": {
+   "value": "--",
+   "source": "main_numbers.tex"
+  },
+  "nHorRelFiftyVsRelTenDHi": {
+   "value": "--",
+   "source": "main_numbers.tex"
+  },
+  "nHorRelFiftyVsRelTenDLo": {
+   "value": "--",
+   "source": "main_numbers.tex"
+  },
+  "nHorRelFiftyVsRelTenN": {
+   "value": "--",
+   "source": "main_numbers.tex"
+  },
+  "nHorRelFiftyVsRelTenP": {
+   "value": "--",
+   "source": "main_numbers.tex"
+  },
+  "nHorRelTenPartial": {
+   "value": "--",
+   "source": "main_numbers.tex"
+  },
+  "nHorRelTenSeeds": {
+   "value": "0",
+   "source": "main_numbers.tex"
+  },
+  "nHorRelTenSucc": {
+   "value": "--",
+   "source": "main_numbers.tex"
+  },
+  "nHorRelTenVsFullTenD": {
+   "value": "--",
+   "source": "main_numbers.tex"
+  },
+  "nHorRelTenVsFullTenDHi": {
+   "value": "--",
+   "source": "main_numbers.tex"
+  },
+  "nHorRelTenVsFullTenDLo": {
+   "value": "--",
+   "source": "main_numbers.tex"
+  },
+  "nHorRelTenVsFullTenN": {
+   "value": "--",
+   "source": "main_numbers.tex"
+  },
+  "nHorRelTenVsFullTenP": {
+   "value": "--",
+   "source": "main_numbers.tex"
+  },
+  "nImpSteps": {
+   "value": "200",
+   "source": "main_numbers.tex"
+  },
+  "nImpVisOverFfn": {
+   "value": "17",
+   "source": "main_numbers.tex"
+  },
+  "nPLatD": {
+   "value": "-3.1",
+   "source": "main_numbers.tex"
+  },
+  "nPLatDHi": {
+   "value": "+0.0",
+   "source": "main_numbers.tex"
+  },
+  "nPLatDLo": {
+   "value": "-6.1",
+   "source": "main_numbers.tex"
+  },
+  "nPLatN": {
+   "value": "1,000",
+   "source": "main_numbers.tex"
+  },
+  "nPLatP": {
+   "value": "0.05",
+   "source": "main_numbers.tex"
+  },
+  "nPLatS": {
+   "value": "65.6",
+   "source": "main_numbers.tex"
+  },
+  "nPOriD": {
+   "value": "-45.0",
+   "source": "main_numbers.tex"
+  },
+  "nPOriDHi": {
+   "value": "-40.8",
+   "source": "main_numbers.tex"
+  },
+  "nPOriDLo": {
+   "value": "-49.1",
+   "source": "main_numbers.tex"
+  },
+  "nPOriN": {
+   "value": "1,000",
+   "source": "main_numbers.tex"
+  },
+  "nPOriP": {
+   "value": "7e-97",
+   "source": "main_numbers.tex"
+  },
+  "nPOriS": {
+   "value": "23.7",
+   "source": "main_numbers.tex"
+  },
+  "nPPlanD": {
+   "value": "-39.8",
+   "source": "main_numbers.tex"
+  },
+  "nPPlanDHi": {
+   "value": "-35.6",
+   "source": "main_numbers.tex"
+  },
+  "nPPlanDLo": {
+   "value": "-43.8",
+   "source": "main_numbers.tex"
+  },
+  "nPPlanN": {
+   "value": "1,000",
+   "source": "main_numbers.tex"
+  },
+  "nPPlanP": {
+   "value": "5.2e-81",
+   "source": "main_numbers.tex"
+  },
+  "nPPlanS": {
+   "value": "28.9",
+   "source": "main_numbers.tex"
+  },
+  "nPRandD": {
+   "value": "+0.1",
+   "source": "main_numbers.tex"
+  },
+  "nPRandDHi": {
+   "value": "+3.2",
+   "source": "main_numbers.tex"
+  },
+  "nPRandDLo": {
+   "value": "-3.0",
+   "source": "main_numbers.tex"
+  },
+  "nPRandN": {
+   "value": "1,000",
+   "source": "main_numbers.tex"
+  },
+  "nPRandP": {
+   "value": "1",
+   "source": "main_numbers.tex"
+  },
+  "nPRandS": {
+   "value": "68.8",
+   "source": "main_numbers.tex"
+  },
+  "nPShufD": {
+   "value": "-6.3",
+   "source": "main_numbers.tex"
+  },
+  "nPShufDHi": {
+   "value": "-2.7",
+   "source": "main_numbers.tex"
+  },
+  "nPShufDLo": {
+   "value": "-10.0",
+   "source": "main_numbers.tex"
+  },
+  "nPShufN": {
+   "value": "1,000",
+   "source": "main_numbers.tex"
+  },
+  "nPShufP": {
+   "value": "0.0005",
+   "source": "main_numbers.tex"
+  },
+  "nPShufS": {
+   "value": "62.4",
+   "source": "main_numbers.tex"
+  },
+  "nPZeroD": {
+   "value": "-28.7",
+   "source": "main_numbers.tex"
+  },
+  "nPZeroDHi": {
+   "value": "-24.5",
+   "source": "main_numbers.tex"
+  },
+  "nPZeroDLo": {
+   "value": "-32.9",
+   "source": "main_numbers.tex"
+  },
+  "nPZeroN": {
+   "value": "1,000",
+   "source": "main_numbers.tex"
+  },
+  "nPZeroP": {
+   "value": "3.3e-45",
+   "source": "main_numbers.tex"
+  },
+  "nPZeroS": {
+   "value": "40.0",
+   "source": "main_numbers.tex"
+  },
+  "nPercMs": {
+   "value": "243",
+   "source": "main_numbers.tex"
+  },
+  "nPubPiSpatial": {
+   "value": "90",
+   "source": "main_numbers.tex"
+  },
+  "nPubSmolAvg": {
+   "value": "87.3",
+   "source": "main_numbers.tex"
+  },
+  "nPubSmolSpatial": {
+   "value": "90",
+   "source": "main_numbers.tex"
+  },
+  "nRelBatch": {
+   "value": "32",
+   "source": "main_numbers.tex"
+  },
+  "nRelFail": {
+   "value": "532",
+   "source": "main_numbers.tex"
+  },
+  "nRelLocalSucc": {
+   "value": "58.5",
+   "source": "main_numbers.tex"
+  },
+  "nRelSteps": {
+   "value": "25,000",
+   "source": "main_numbers.tex"
+  },
+  "nRelSucc": {
+   "value": "64.5",
+   "source": "main_numbers.tex"
+  },
+  "nRelSuccThree": {
+   "value": "64.5",
+   "source": "main_numbers.tex"
+  },
+  "nRelTopFour": {
+   "value": "297",
+   "source": "main_numbers.tex"
+  },
+  "nRelVsBaseD": {
+   "value": "+9.3",
+   "source": "main_numbers.tex"
+  },
+  "nRelVsBaseDHi": {
+   "value": "+13.5",
+   "source": "main_numbers.tex"
+  },
+  "nRelVsBaseDLo": {
+   "value": "+5.1",
+   "source": "main_numbers.tex"
+  },
+  "nRelVsBaseN": {
+   "value": "1,500",
+   "source": "main_numbers.tex"
+  },
+  "nRelVsBaseP": {
+   "value": "1.3e-08",
+   "source": "main_numbers.tex"
+  },
+  "nRelVsFullD": {
+   "value": "+4.4",
+   "source": "main_numbers.tex"
+  },
+  "nRelVsFullDHi": {
+   "value": "+8.5",
+   "source": "main_numbers.tex"
+  },
+  "nRelVsFullDLo": {
+   "value": "+0.5",
+   "source": "main_numbers.tex"
+  },
+  "nRelVsFullN": {
+   "value": "1,500",
+   "source": "main_numbers.tex"
+  },
+  "nRelVsFullP": {
+   "value": "0.0058",
+   "source": "main_numbers.tex"
+  },
+  "nScrAfifty": {
+   "value": "76.0",
+   "source": "main_numbers.tex"
+  },
+  "nScrAten": {
+   "value": "88.0",
+   "source": "main_numbers.tex"
+  },
+  "nScrBfifty": {
+   "value": "80.0",
+   "source": "main_numbers.tex"
+  },
+  "nScrBten": {
+   "value": "84.0",
+   "source": "main_numbers.tex"
+  },
+  "nScrPoolFifty": {
+   "value": "78.0",
+   "source": "main_numbers.tex"
+  },
+  "nScrPoolTen": {
+   "value": "86.0",
+   "source": "main_numbers.tex"
+  },
+  "nScrStepsTwenty": {
+   "value": "85.0",
+   "source": "main_numbers.tex"
+  },
+  "nShufVsZeroD": {
+   "value": "+22.4",
+   "source": "main_numbers.tex"
+  },
+  "nShufVsZeroDHi": {
+   "value": "+26.3",
+   "source": "main_numbers.tex"
+  },
+  "nShufVsZeroDLo": {
+   "value": "+18.5",
+   "source": "main_numbers.tex"
+  },
+  "nShufVsZeroN": {
+   "value": "1,000",
+   "source": "main_numbers.tex"
+  },
+  "nShufVsZeroP": {
+   "value": "5.3e-30",
+   "source": "main_numbers.tex"
+  },
+  "nSteps": {
+   "value": "30,000",
+   "source": "main_numbers.tex"
+  },
+  "nTaskGainBBase": {
+   "value": "42.7",
+   "source": "main_numbers.tex"
+  },
+  "nTaskGainBFull": {
+   "value": "60.7",
+   "source": "main_numbers.tex"
+  },
+  "nTaskGainBId": {
+   "value": "4",
+   "source": "main_numbers.tex"
+  },
+  "nTaskGainBase": {
+   "value": "46.7",
+   "source": "main_numbers.tex"
+  },
+  "nTaskGainFull": {
+   "value": "76.0",
+   "source": "main_numbers.tex"
+  },
+  "nTaskGainId": {
+   "value": "8",
+   "source": "main_numbers.tex"
+  },
+  "nTaskLossABase": {
+   "value": "73.3",
+   "source": "main_numbers.tex"
+  },
+  "nTaskLossAFull": {
+   "value": "42.7",
+   "source": "main_numbers.tex"
+  },
+  "nTaskLossAId": {
+   "value": "3",
+   "source": "main_numbers.tex"
+  },
+  "nTaskLossBBase": {
+   "value": "86.7",
+   "source": "main_numbers.tex"
+  },
+  "nTaskLossBFull": {
+   "value": "86.0",
+   "source": "main_numbers.tex"
+  },
+  "nTaskLossBId": {
+   "value": "6",
+   "source": "main_numbers.tex"
+  },
+  "nTasks": {
+   "value": "10",
+   "source": "main_numbers.tex"
+  },
+  "nTasksDown": {
+   "value": "2",
+   "source": "main_numbers.tex"
+  },
+  "nTasksUp": {
+   "value": "7",
+   "source": "main_numbers.tex"
+  },
+  "nVoneLatD": {
+   "value": "+0.9",
+   "source": "main_numbers.tex"
+  },
+  "nVoneLatDHi": {
+   "value": "+3.7",
+   "source": "main_numbers.tex"
+  },
+  "nVoneLatDLo": {
+   "value": "-1.9",
+   "source": "main_numbers.tex"
+  },
+  "nVoneLatN": {
+   "value": "1,000",
+   "source": "main_numbers.tex"
+  },
+  "nVoneLatP": {
+   "value": "0.58",
+   "source": "main_numbers.tex"
+  },
+  "nVoneLatS": {
+   "value": "77.7",
+   "source": "main_numbers.tex"
+  },
+  "nVoneRandD": {
+   "value": "+0.9",
+   "source": "main_numbers.tex"
+  },
+  "nVoneRandDHi": {
+   "value": "+3.9",
+   "source": "main_numbers.tex"
+  },
+  "nVoneRandDLo": {
+   "value": "-2.2",
+   "source": "main_numbers.tex"
+  },
+  "nVoneRandN": {
+   "value": "1,000",
+   "source": "main_numbers.tex"
+  },
+  "nVoneRandP": {
+   "value": "0.6",
+   "source": "main_numbers.tex"
+  },
+  "nVoneRandS": {
+   "value": "77.7",
+   "source": "main_numbers.tex"
+  },
+  "nVoneSharedD": {
+   "value": "-7.3",
+   "source": "main_numbers.tex"
+  },
+  "nVoneSharedDHi": {
+   "value": "-4.0",
+   "source": "main_numbers.tex"
+  },
+  "nVoneSharedDLo": {
+   "value": "-10.6",
+   "source": "main_numbers.tex"
+  },
+  "nVoneSharedN": {
+   "value": "1,000",
+   "source": "main_numbers.tex"
+  },
+  "nVoneSharedP": {
+   "value": "1.1e-05",
+   "source": "main_numbers.tex"
+  },
+  "nVoneSharedS": {
+   "value": "69.5",
+   "source": "main_numbers.tex"
+  },
+  "nVoneShufD": {
+   "value": "-1.2",
+   "source": "main_numbers.tex"
+  },
+  "nVoneShufDHi": {
+   "value": "+1.9",
+   "source": "main_numbers.tex"
+  },
+  "nVoneShufDLo": {
+   "value": "-4.3",
+   "source": "main_numbers.tex"
+  },
+  "nVoneShufN": {
+   "value": "1,000",
+   "source": "main_numbers.tex"
+  },
+  "nVoneShufP": {
+   "value": "0.49",
+   "source": "main_numbers.tex"
+  },
+  "nVoneShufS": {
+   "value": "75.6",
+   "source": "main_numbers.tex"
+  },
+  "nVoneSucc": {
+   "value": "76.8",
+   "source": "main_numbers.tex"
+  },
+  "nVoneZeroD": {
+   "value": "-12.4",
+   "source": "main_numbers.tex"
+  },
+  "nVoneZeroDHi": {
+   "value": "-8.7",
+   "source": "main_numbers.tex"
+  },
+  "nVoneZeroDLo": {
+   "value": "-16.1",
+   "source": "main_numbers.tex"
+  },
+  "nVoneZeroN": {
+   "value": "1,000",
+   "source": "main_numbers.tex"
+  },
+  "nVoneZeroP": {
+   "value": "6.3e-12",
+   "source": "main_numbers.tex"
+  },
+  "nVoneZeroS": {
+   "value": "64.4",
+   "source": "main_numbers.tex"
+  },
+  "vBackbone": {
+   "value": "frozen",
+   "source": "main_numbers.tex"
+  },
+  "vHFive": {
+   "value": "supported",
+   "source": "main_numbers.tex"
+  },
+  "vHFour": {
+   "value": "inconclusive",
+   "source": "main_numbers.tex"
+  },
+  "vHOne": {
+   "value": "supported",
+   "source": "main_numbers.tex"
+  },
+  "vHThree": {
+   "value": "partly supported",
+   "source": "main_numbers.tex"
+  },
+  "vHTwo": {
+   "value": "supported",
+   "source": "main_numbers.tex"
+  },
+  "vImpTopText": {
+   "value": "0, 1, 2, 3",
+   "source": "main_numbers.tex"
+  },
+  "vRelData": {
+   "value": "lerobot/libero",
+   "source": "main_numbers.tex"
+  },
+  "vStatEarly": {
+   "value": "running",
+   "source": "main_numbers.tex"
+  },
+  "vStatHor": {
+   "value": "running",
+   "source": "main_numbers.tex"
+  },
+  "vTaskGain": {
+   "value": "next to the plate",
+   "source": "main_numbers.tex"
+  },
+  "vTaskGainB": {
+   "value": "in the top drawer",
+   "source": "main_numbers.tex"
+  },
+  "vTaskLossA": {
+   "value": "on the cookie box",
+   "source": "main_numbers.tex"
+  },
+  "vTaskLossB": {
+   "value": "next to the cookie box",
+   "source": "main_numbers.tex"
+  },
+  "npcaFrames": {
+   "value": "--",
+   "source": "pca_numbers.tex"
+  },
+  "npcaEps": {
+   "value": "--",
+   "source": "pca_numbers.tex"
+  },
+  "npcaK": {
+   "value": "--",
+   "source": "pca_numbers.tex"
+  },
+  "npcaSmolCtxPhase": {
+   "value": "--",
+   "source": "pca_numbers.tex"
+  },
+  "npcaSmolCtxPhaseLo": {
+   "value": "--",
+   "source": "pca_numbers.tex"
+  },
+  "npcaSmolCtxPhaseHi": {
+   "value": "--",
+   "source": "pca_numbers.tex"
+  },
+  "npcaSurgCtxPhase": {
+   "value": "--",
+   "source": "pca_numbers.tex"
+  },
+  "npcaSurgCtxPhaseLo": {
+   "value": "--",
+   "source": "pca_numbers.tex"
+  },
+  "npcaSurgCtxPhaseHi": {
+   "value": "--",
+   "source": "pca_numbers.tex"
+  },
+  "npcaShufCtxPhase": {
+   "value": "--",
+   "source": "pca_numbers.tex"
+  },
+  "npcaDiffCtxPhase": {
+   "value": "--",
+   "source": "pca_numbers.tex"
+  },
+  "npcaDiffCtxPhaseLo": {
+   "value": "--",
+   "source": "pca_numbers.tex"
+  },
+  "npcaDiffCtxPhaseHi": {
+   "value": "--",
+   "source": "pca_numbers.tex"
+  },
+  "epcaCtxPhase": {
+   "value": "--",
+   "source": "pca_numbers.tex"
+  },
+  "npcaSmolCtxTask": {
+   "value": "--",
+   "source": "pca_numbers.tex"
+  },
+  "npcaSmolCtxTaskLo": {
+   "value": "--",
+   "source": "pca_numbers.tex"
+  },
+  "npcaSmolCtxTaskHi": {
+   "value": "--",
+   "source": "pca_numbers.tex"
+  },
+  "npcaSurgCtxTask": {
+   "value": "--",
+   "source": "pca_numbers.tex"
+  },
+  "npcaSurgCtxTaskLo": {
+   "value": "--",
+   "source": "pca_numbers.tex"
+  },
+  "npcaSurgCtxTaskHi": {
+   "value": "--",
+   "source": "pca_numbers.tex"
+  },
+  "npcaShufCtxTask": {
+   "value": "--",
+   "source": "pca_numbers.tex"
+  },
+  "npcaDiffCtxTask": {
+   "value": "--",
+   "source": "pca_numbers.tex"
+  },
+  "npcaDiffCtxTaskLo": {
+   "value": "--",
+   "source": "pca_numbers.tex"
+  },
+  "npcaDiffCtxTaskHi": {
+   "value": "--",
+   "source": "pca_numbers.tex"
+  },
+  "epcaCtxTask": {
+   "value": "--",
+   "source": "pca_numbers.tex"
+  },
+  "npcaSmolCtxOffset": {
+   "value": "--",
+   "source": "pca_numbers.tex"
+  },
+  "npcaSmolCtxOffsetLo": {
+   "value": "--",
+   "source": "pca_numbers.tex"
+  },
+  "npcaSmolCtxOffsetHi": {
+   "value": "--",
+   "source": "pca_numbers.tex"
+  },
+  "npcaSurgCtxOffset": {
+   "value": "--",
+   "source": "pca_numbers.tex"
+  },
+  "npcaSurgCtxOffsetLo": {
+   "value": "--",
+   "source": "pca_numbers.tex"
+  },
+  "npcaSurgCtxOffsetHi": {
+   "value": "--",
+   "source": "pca_numbers.tex"
+  },
+  "npcaShufCtxOffset": {
+   "value": "--",
+   "source": "pca_numbers.tex"
+  },
+  "npcaDiffCtxOffset": {
+   "value": "--",
+   "source": "pca_numbers.tex"
+  },
+  "npcaDiffCtxOffsetLo": {
+   "value": "--",
+   "source": "pca_numbers.tex"
+  },
+  "npcaDiffCtxOffsetHi": {
+   "value": "--",
+   "source": "pca_numbers.tex"
+  },
+  "epcaCtxOffset": {
+   "value": "--",
+   "source": "pca_numbers.tex"
+  },
+  "npcaSmolCtxSil": {
+   "value": "--",
+   "source": "pca_numbers.tex"
+  },
+  "npcaSmolCtxTopThree": {
+   "value": "--",
+   "source": "pca_numbers.tex"
+  },
+  "npcaSurgCtxSil": {
+   "value": "--",
+   "source": "pca_numbers.tex"
+  },
+  "npcaSurgCtxTopThree": {
+   "value": "--",
+   "source": "pca_numbers.tex"
+  },
+  "npcaCtxCka": {
+   "value": "--",
+   "source": "pca_numbers.tex"
+  },
+  "npcaSmolExpPhase": {
+   "value": "--",
+   "source": "pca_numbers.tex"
+  },
+  "npcaSmolExpPhaseLo": {
+   "value": "--",
+   "source": "pca_numbers.tex"
+  },
+  "npcaSmolExpPhaseHi": {
+   "value": "--",
+   "source": "pca_numbers.tex"
+  },
+  "npcaSurgExpPhase": {
+   "value": "--",
+   "source": "pca_numbers.tex"
+  },
+  "npcaSurgExpPhaseLo": {
+   "value": "--",
+   "source": "pca_numbers.tex"
+  },
+  "npcaSurgExpPhaseHi": {
+   "value": "--",
+   "source": "pca_numbers.tex"
+  },
+  "npcaShufExpPhase": {
+   "value": "--",
+   "source": "pca_numbers.tex"
+  },
+  "npcaDiffExpPhase": {
+   "value": "--",
+   "source": "pca_numbers.tex"
+  },
+  "npcaDiffExpPhaseLo": {
+   "value": "--",
+   "source": "pca_numbers.tex"
+  },
+  "npcaDiffExpPhaseHi": {
+   "value": "--",
+   "source": "pca_numbers.tex"
+  },
+  "epcaExpPhase": {
+   "value": "--",
+   "source": "pca_numbers.tex"
+  },
+  "npcaSmolExpTask": {
+   "value": "--",
+   "source": "pca_numbers.tex"
+  },
+  "npcaSmolExpTaskLo": {
+   "value": "--",
+   "source": "pca_numbers.tex"
+  },
+  "npcaSmolExpTaskHi": {
+   "value": "--",
+   "source": "pca_numbers.tex"
+  },
+  "npcaSurgExpTask": {
+   "value": "--",
+   "source": "pca_numbers.tex"
+  },
+  "npcaSurgExpTaskLo": {
+   "value": "--",
+   "source": "pca_numbers.tex"
+  },
+  "npcaSurgExpTaskHi": {
+   "value": "--",
+   "source": "pca_numbers.tex"
+  },
+  "npcaShufExpTask": {
+   "value": "--",
+   "source": "pca_numbers.tex"
+  },
+  "npcaDiffExpTask": {
+   "value": "--",
+   "source": "pca_numbers.tex"
+  },
+  "npcaDiffExpTaskLo": {
+   "value": "--",
+   "source": "pca_numbers.tex"
+  },
+  "npcaDiffExpTaskHi": {
+   "value": "--",
+   "source": "pca_numbers.tex"
+  },
+  "epcaExpTask": {
+   "value": "--",
+   "source": "pca_numbers.tex"
+  },
+  "npcaSmolExpOffset": {
+   "value": "--",
+   "source": "pca_numbers.tex"
+  },
+  "npcaSmolExpOffsetLo": {
+   "value": "--",
+   "source": "pca_numbers.tex"
+  },
+  "npcaSmolExpOffsetHi": {
+   "value": "--",
+   "source": "pca_numbers.tex"
+  },
+  "npcaSurgExpOffset": {
+   "value": "--",
+   "source": "pca_numbers.tex"
+  },
+  "npcaSurgExpOffsetLo": {
+   "value": "--",
+   "source": "pca_numbers.tex"
+  },
+  "npcaSurgExpOffsetHi": {
+   "value": "--",
+   "source": "pca_numbers.tex"
+  },
+  "npcaShufExpOffset": {
+   "value": "--",
+   "source": "pca_numbers.tex"
+  },
+  "npcaDiffExpOffset": {
+   "value": "--",
+   "source": "pca_numbers.tex"
+  },
+  "npcaDiffExpOffsetLo": {
+   "value": "--",
+   "source": "pca_numbers.tex"
+  },
+  "npcaDiffExpOffsetHi": {
+   "value": "--",
+   "source": "pca_numbers.tex"
+  },
+  "epcaExpOffset": {
+   "value": "--",
+   "source": "pca_numbers.tex"
+  },
+  "npcaSmolExpSil": {
+   "value": "--",
+   "source": "pca_numbers.tex"
+  },
+  "npcaSmolExpTopThree": {
+   "value": "--",
+   "source": "pca_numbers.tex"
+  },
+  "npcaSurgExpSil": {
+   "value": "--",
+   "source": "pca_numbers.tex"
+  },
+  "npcaSurgExpTopThree": {
+   "value": "--",
+   "source": "pca_numbers.tex"
+  },
+  "npcaExpCka": {
+   "value": "--",
+   "source": "pca_numbers.tex"
+  }
+ }
+}

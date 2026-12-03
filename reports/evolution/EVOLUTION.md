@@ -22,3 +22,11 @@ Each entry follows gap → hypothesis → change → evidence → outcome. Numbe
 - Change: 20 Euler steps instead of 10.
 - Evidence: 85% vs 84% (seed 7002, horizon 10).
 - Outcome: killed; integration error is not the bottleneck.
+
+## Iteration 2: adapting frozen weights
+
+### H002 unfreeze the VLM decoder layers ranked highest by gradient importance (gaps G2, G3)
+- Evidence for trying it: the importance probe ranks decoder layers 0-3 highest among decoder layers (Fig. importance).
+- Change: 1,000-step continuation with decoder layers 0-3 trainable, against an expert-only continuation.
+- Evidence: control 78%, unfreeze 74% on seed 7002 (baseline 80%); validation FM loss 0.1949 vs 0.1948.
+- Outcome: killed. Gradient importance marks where the loss pulls, not where a short adaptation pays off.

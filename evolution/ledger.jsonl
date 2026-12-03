@@ -1,3 +1,5 @@
 {"iter": 0, "time": "2026-12-03T16:40", "kind": "baseline", "checkpoint": "outputs/libero_spatial/full_25k/seed0/checkpoints/step_25000", "success": 0.768, "episodes": 1000, "sim": "local-256", "horizon": 50}
 {"iter": 1, "time": "2026-12-03T17:03", "card": "H001", "seed": 7002, "h10": 0.84, "h50": 0.80, "seed7001": {"h10": 0.88, "h50": 0.76}, "verdict": "killed"}
 {"iter": 1, "time": "2026-12-03T17:37", "card": "H004", "seed": 7002, "horizon": 10, "steps20": 0.85, "steps10": 0.84, "verdict": "killed"}
+{"iter": 2, "time": "2026-12-03T18:33", "card": "H002", "arm": "control_expert_only_1000", "seed": 7002, "h50": 0.78, "val_fm_loss": 0.1949, "baseline_h50": 0.80}
+{"iter": 2, "time": "2026-12-03T19:25", "card": "H002", "arm": "unfreeze_text_0_3", "seed": 7002, "h50": 0.74, "val_fm_loss": 0.19485, "control_h50": 0.78, "control_val_fm_loss": 0.19493, "verdict": "killed"}

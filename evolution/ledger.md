@@ -12,3 +12,6 @@
 - Governor: first eval breached the 90% ceiling for 7 consecutive samples (perception bursts). Fix: throttle per perception frame and a forced 1.5 s pause after 2 consecutive breaches.
 - H004 20 denoising steps: 85% vs 84% at horizon 10, seed 7002 → killed (+1 < 2 points).
 - Governor after the perception fix: max streak 5 (was 7), still above 3. Added a throttle point per denoising step.
+- H002 control (expert-only, 1000 more steps at lr 2e-5): 78% on seed 7002 (baseline 80%), val FM loss 0.1949. Continuation alone adds nothing.
+- H002 unfreeze VLM decoder layers 0-3: 74% vs control 78%, val FM loss 0.1948 vs 0.1949 → killed.
+- Governor in training after per-micro-batch throttle: max streak 3 (within limit).

@@ -67,12 +67,15 @@ def _governed(fn):
 def _make_policy_with_perception(*args, **kwargs):
     policy = _make_policy(*args, **kwargs)
     policy.select_action = _governed(policy.select_action)
+    _hooked = [policy]
     cfg = getattr(policy, "config", None)
     if getattr(cfg, "object_input", "none") != "none" and hasattr(policy, "attach_live_perception"):
         from surgicalvla.perception.object_inputs import ObjectInputConfig, ObjectInputExtractor
 
-        policy.attach_live_perception(ObjectInputExtractor(ObjectInputConfig(num_candidates=cfg.obj_candidates, num_grippers=cfg.obj_grippers),
-                                                           device=str(cfg.device or "cuda")))
+        extractor = ObjectInputExtractor(ObjectInputConfig(num_candidates=cfg.obj_candidates, num_grippers=cfg.obj_grippers),
+                                         device=str(cfg.device or "cuda"))
+        policy.attach_live_perception(extractor)
+        _hooked.append(extractor)
         out = _output_dir(sys.argv[1:])
         if os.environ.get("SVLA_EVAL_INSTRUMENT") == "1" and out is not None:
             from surgicalvla.utils.eval_instrument import EvalInstrument
@@ -80,6 +83,9 @@ def _make_policy_with_perception(*args, **kwargs):
             global _instrument
             _instrument = EvalInstrument(out)
             _instrument.attach(policy)
+    from surgicalvla.governor import govern_layers, stamp
+
+    stamp("→", f"governor hooks on {govern_layers(*_hooked)} layers")
     return policy
 
 

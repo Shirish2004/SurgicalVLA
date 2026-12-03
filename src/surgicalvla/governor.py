@@ -106,3 +106,30 @@ def governor() -> GpuGovernor | None:
 def throttle() -> float:
     g = governor()
     return g.throttle() if g is not None else 0.0
+
+
+def throttle_if_hot(*_args) -> None:
+    g = governor()
+    if g is None or g.streak < 1:
+        return
+    import torch
+
+    if torch.cuda.is_available():
+        torch.cuda.synchronize()
+    g.throttle()
+
+
+def govern_layers(*roots) -> int:
+    import re
+
+    import torch
+
+    hooked = 0
+    for root in roots:
+        mods = [root] if isinstance(root, torch.nn.Module) else [v for v in vars(root).values() if isinstance(v, torch.nn.Module)]
+        for mod in mods:
+            for m in mod.modules():
+                if re.search(r"(Layer|Block)$", type(m).__name__):
+                    m.register_forward_pre_hook(throttle_if_hot)
+                    hooked += 1
+    return hooked

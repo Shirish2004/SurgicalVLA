@@ -1,0 +1,8 @@
+features:
+  layer_skipping: {num_vlm_layers: 16}
+  reduced_visual_tokens: {resize_imgs_with_padding: [512, 512], tokens_per_image: 64}
+  prefix_kv_cache: {use_cache: true}
+  interleaved_attention: {attention_mode: cross_attn, self_attn_every_n_layers: 2, expert_width_multiplier: 0.75}
+  flow_matching: {chunk_size: 50, num_steps: 10}
+  async_inference: {n_action_steps: 50}
+backbone: {vlm_model_name: HuggingFaceTB/SmolVLM2-500M-Video-Instruct, freeze_vision_encoder: true, train_expert_only: true}

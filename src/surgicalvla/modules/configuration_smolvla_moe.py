@@ -91,6 +91,7 @@ class SmolVLAMoEConfig(SmolVLAConfig):
     vlm_lora_rank: int = 0
     vlm_lora_alpha: float = 16.0
     vlm_lora_parts: list[str] = field(default_factory=lambda: ["text"])
+    vlm_unfreeze: list[str] = field(default_factory=list)
     aux_feat_weight: float = 0.1
     aux_motion_weight: float = 0.1
     aux_track_weight: float = 0.1

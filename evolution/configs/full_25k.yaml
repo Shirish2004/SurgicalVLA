@@ -1,0 +1,108 @@
+benchmark: libero
+project:
+  wandb_project: surgical-vla
+  wandb_mode: online
+  entity: building-text
+  run_name: libero_spatial-full-25k-s0-fixed
+  notes: MoE surgical VLA (SmolVLA backbone)
+  tags: []
+  log_every: 20
+  val_every: 200
+  save_every: 2000
+  group: libero_spatial/full
+  job_type: sft
+run:
+  steps: 25000
+  seed: 0
+  batch_size: 16
+  device: cuda
+  ckpt_dir: outputs/libero_spatial/full_25k/seed0
+  streaming: false
+  streaming_buffer_size: 1000
+  streaming_seed: 42
+  grad_accum: 2
+  num_workers: 4
+dataset:
+  root: /media/protomate/Volume/shirish/Phd/SurgicalVLA/data/libero
+  camera_map:
+    observation.images.image: observation.images.camera1
+    observation.images.image2: observation.images.camera2
+  episodes: configs/data/libero_libero_spatial_episodes.json
+  val_fraction: 0.0
+model:
+  policy_type: smolvla_moe
+  vlm_model_name: HuggingFaceTB/SmolVLM2-500M-Video-Instruct
+  chunk_size: 50
+  n_action_steps: 50
+  n_obs_steps: 1
+  freeze_vision_encoder: true
+  attention_mode: cross_attn
+  num_vlm_layers: 16
+  expert_width_multiplier: 0.75
+  load_vlm_weights: true
+  adapt_to_pi_aloha: false
+  add_image_special_tokens: true
+  train_expert_only: true
+  num_experts: 5
+  gripper_dims:
+  - 6
+  scheduler_decay_steps: 25000
+moe:
+  moe_every_n_layers: 2
+  moe_expert_ratio: 0.25
+  moe_max_k: 2
+  moe_top_p: 0.7
+  moe_prior_bias: 1.0
+  moe_load_balance_coef: 0.01
+  skill_loss_coef: 0.1
+  moe_z_coef: 0.001
+  skill_freeze_steps: 20000
+smolvla_moe:
+  num_object_tokens: 4
+  num_objects: 2
+  obj_tracker_mode: passthrough
+  use_cot: true
+  cot_max_tokens: 48
+  cot_refresh_interval: 10
+  num_experts: 4
+  num_shared_experts: 1
+  moe_top_k: 2
+  moe_aux_loss_weight: 0.01
+  phase_loss_weight: 0.1
+  pose_aux_loss_weight: 0.2
+  expert_cross_attn_vlm_layers: 0
+  use_reinflow: false
+  moe_variant: upcycled
+  object_input: objects
+  obj_candidates: 3
+  aux_vision: true
+  latent_cot: true
+  cot_curriculum_steps: 12500
+  vlm_lora_rank: 0
+  vlm_lora_parts:
+  - text
+aux:
+  sidecar_root: pseudolabels
+  cache_name: null
+  upload_repo: null
+  expect:
+    labeler:
+      stride: 4
+      input_stride: 1
+      causal_inputs: true
+      camera: observation.images.image
+  track_horizon: 5
+  cot_traces: true
+logging:
+  enable_visual_logging: true
+  log_dir: logs
+  log_every_n_steps: 400
+  grad_diag_every: 400
+  max_log_panels: 50
+hub:
+  push: false
+  namespace: Shirish24
+  model_name: null
+  private: true
+  push_every_save: false
+  collection: surgical-vla

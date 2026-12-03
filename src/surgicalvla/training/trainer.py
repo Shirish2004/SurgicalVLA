@@ -23,6 +23,34 @@ from surgicalvla.utils.splits import strided_subset
 from surgicalvla.pseudolabels.reader import split_future_frames
 
 
+class ImportanceAccumulator:
+    def __init__(self):
+        self.stats: dict[str, torch.Tensor] = {}
+        self.numel: dict[str, int] = {}
+        self.steps = 0
+
+    @torch.no_grad()
+    def update(self, policy) -> None:
+        for n, p in policy.named_parameters():
+            if p.grad is None:
+                continue
+            g = p.grad.float()
+            row = torch.stack([(g * g).sum(), (p.float() * g).abs().sum(), g.norm()])
+            self.stats[n] = self.stats[n] + row if n in self.stats else row
+            self.numel[n] = p.numel()
+        self.steps += 1
+
+    def dump(self, path: str) -> None:
+        import json
+
+        out = {"steps": self.steps, "params": {n: {"fisher": float(v[0]) / self.steps, "taylor": float(v[1]) / self.steps,
+                                                   "grad_norm": float(v[2]) / self.steps, "numel": self.numel[n]}
+                                               for n, v in self.stats.items()}}
+        os.makedirs(os.path.dirname(path) or ".", exist_ok=True)
+        with open(path, "w") as f:
+            json.dump(out, f)
+
+
 @lru_cache(maxsize=4)
 def _tokenizer(name: str):
     from transformers import AutoTokenizer
@@ -360,9 +388,11 @@ class Trainer:
     def fit(self):
         self.policy.train()
         gov = governor()
+        importance = ImportanceAccumulator() if os.environ.get("SVLA_IMPORTANCE_OUT") else None
         if gov is not None and torch.cuda.is_available():
             free, total = torch.cuda.mem_get_info()
-            torch.cuda.set_per_process_memory_fraction(max(0.3, gov.target / 100.0 - (total - free) / total))
+            foreign = max(0, total - free - torch.cuda.memory_reserved())
+            torch.cuda.set_per_process_memory_fraction(max(0.3, gov.target / 100.0 - foreign / total))
         if hasattr(self.policy, "fit_skills") and (self.rebase_skills or not bool(self.policy.model.skills.frozen)):
             self.policy.fit_skills(self._preprocessed(), max_batches=self.skill_fit_batches)
         
@@ -401,6 +431,8 @@ class Trainer:
                 (loss / self.grad_accum).backward()
                 micro.append({k: float(v) for k, v in loss_dict.items()})
             loss_dict = average_micro_metrics(micro)
+            if importance is not None:
+                importance.update(self.policy)
             grad_norm = torch.nn.utils.clip_grad_norm_(self.policy.get_optim_params(), clip)
             window["clipped"] += int(float(grad_norm) > clip)
             self.optimizer.step()
@@ -453,6 +485,8 @@ class Trainer:
             if step % self.save_every == 0 or step == self.steps:
                 self._save(step)
 
+        if importance is not None:
+            importance.dump(os.environ["SVLA_IMPORTANCE_OUT"])
         self.logger.close()
 
     @torch.no_grad()

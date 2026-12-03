@@ -109,6 +109,14 @@ class SmolVLAMoEModel(nn.Module):
 
             self.vlm_lora_params = apply_vlm_lora(self.vlm_with_expert, config.vlm_lora_rank, config.vlm_lora_alpha,
                                                   parts=tuple(config.vlm_lora_parts))
+        if config.vlm_unfreeze:
+            hits = 0
+            for name, param in self.vlm_with_expert.vlm.named_parameters():
+                if any(pat in name for pat in config.vlm_unfreeze):
+                    param.requires_grad = True
+                    hits += 1
+            if not hits:
+                raise ValueError(f"vlm_unfreeze patterns matched no VLM parameters: {config.vlm_unfreeze}")
         self.vlm_hidden_size = int(self.vlm_with_expert.config.text_config.hidden_size)
         self.expert_hidden_size = int(self.vlm_with_expert.expert_hidden_size)
 

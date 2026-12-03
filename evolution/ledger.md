@@ -5,3 +5,8 @@
 - Profiling: all 232 failures are timeouts; perception is not the bottleneck (detection 0.999 on failures); failures cluster on 4 start locations (gap map G2). Perception 243 ms and policy 258 ms per chunk per environment.
 - Infrastructure: GPU governor in the training and evaluation loops, storage budget, checkpoint GC (146.9 GB reclaimed).
 - Known constraint violation: `/` has 1.1% free; the HuggingFace cache (48 GB) cannot move to the exFAT Seagate volume, which has no symlink support.
+
+## iter01 — screening (2026-12-03)
+- H001 horizon 10: replication seed 7002 +4 points (84% vs 80%), below the 5-point kill criterion → killed. Pooled +8 points over two seeds, noted as a trend.
+- H003 temporal ensembling: deferred on cost.
+- Governor: first eval breached the 90% ceiling for 7 consecutive samples (perception bursts). Fix: throttle per perception frame and a forced 1.5 s pause after 2 consecutive breaches.

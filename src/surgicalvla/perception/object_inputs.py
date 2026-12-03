@@ -27,6 +27,7 @@ from dataclasses import asdict, dataclass
 import numpy as np
 import torch
 import torch.nn.functional as F
+from surgicalvla.governor import throttle
 
 POSE_DIM = 8
 GRIPPER_PROMPTS = ("robot end effector", "robot hand")
@@ -140,6 +141,7 @@ class ObjectInputExtractor:
 
     @torch.no_grad()
     def _detect(self, frame: np.ndarray, prompts: tuple[str, ...]) -> dict[str, list[tuple[float, np.ndarray]]]:
+        throttle()
         emb, att = self._text(prompts)
         img = self.sam_proc(images=[frame], return_tensors="pt").to(self.device)
         ve = self.sam.get_vision_features(pixel_values=img["pixel_values"].to(self.dtype))

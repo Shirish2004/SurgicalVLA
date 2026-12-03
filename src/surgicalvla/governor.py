@@ -71,7 +71,7 @@ class GpuGovernor:
 
     def throttle(self) -> float:
         with self._lock:
-            s = self.sleep
+            s = max(self.sleep, self.period * 1.5) if self.streak >= 2 else self.sleep
         if s > 0:
             time.sleep(s)
             self.throttled_s += s

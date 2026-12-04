@@ -72,16 +72,20 @@ def hook(policy, cap: Capture) -> None:
         if cap.vis_in is None:
             cap.vis_in = out.detach().float()
 
-    def on_forward(_m, args, kwargs, out):
+    forward = vwe.forward
+
+    def on_forward(*args, **kwargs):
+        out = forward(*args, **kwargs)
         embeds = kwargs.get("inputs_embeds", args[3] if len(args) > 3 else None)
         if cap.prefix_out is None and embeds is not None and embeds[0] is not None and embeds[1] is None:
             cap.prefix_out = out[0][0].detach().float()
+        return out
 
     def on_out_proj(_m, args, _out):
         cap.expert_out = args[0].detach().float()
 
     vwe.embed_image = _wrap(vwe.embed_image, on_image)
-    vwe.register_forward_hook(on_forward, with_kwargs=True)
+    vwe.forward = on_forward
     model.action_out_proj.register_forward_hook(on_out_proj)
     if hasattr(model, "object_features"):
         original = model.object_features

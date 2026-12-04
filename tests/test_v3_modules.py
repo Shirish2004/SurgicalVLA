@@ -134,3 +134,16 @@ def test_governor_duty_tick_sleeps_proportionally():
     g.streak = 2
     g._tick = time.perf_counter() - 0.04
     assert g.duty_tick() >= 1.5
+
+
+def test_demo_memory_lag_follows_execution_horizon():
+    from surgicalvla.pseudolabels.demo_targets import DemoTargets, ProprioLayout
+
+    st = np.zeros((100, 8), np.float32)
+    st[:, 0] = np.linspace(0, 1, 100)
+    act = np.zeros((100, 7), np.float32)
+    traj = {0: (st, act)}
+    lay = ProprioLayout((0, 3), None, "none", (6,))
+    old = DemoTargets(traj, lay, [10], chunk=50).frame_targets(0, 60)["demo.memory"][0]
+    new = DemoTargets(traj, lay, [10], chunk=50, memory_lags=[10]).frame_targets(0, 60)["demo.memory"][0]
+    assert abs(old - 10 / 99) < 1e-6 and abs(new - 50 / 99) < 1e-6

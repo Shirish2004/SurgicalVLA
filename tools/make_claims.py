@@ -17,7 +17,7 @@ STATUS = [
     ("Full model vs re-trained control", "VERIFIED", ["nFullD"]),
     ("Test-time probes, one training seed", "VERIFIED", ["nPZeroD", "nPShufD", "nPPlanD", "nPOriD", "nPLatD", "nPRandD"]),
     ("Earlier configuration probes, local simulator", "VERIFIED", ["nVoneZeroD"]),
-    ("Horizon 10 vs 50, matched across models, canonical simulator", "RUNNING", ["nHorFullTenSucc", "nHorRelTenSucc", "nHorBaseTenSucc", "nHorFullFiftySucc"]),
+    ("Horizon 10 vs 50, matched across models, canonical simulator", "RUNNING", ["nHorFullTenSucc", "nHorRelTenSucc", "nHorBaseTenSucc", "nHorFullFiftySucc", "nHorFinalTenSucc"]),
     ("Linear probes on principal components of policy features", "VERIFIED", ["npcaSmolExpPhase", "npcaSurgExpPhase"]),
     ("H002/H005 unfreezing at 1,000 steps (bf16 weights, invalid)", "VERIFIED", ["nBfDecFrac", "nBfSigFrac"]),
     ("Architecture changes F2-F10", "PLANNED", []),

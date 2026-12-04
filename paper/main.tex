@@ -254,13 +254,13 @@ Model & succ. & $\Delta$ & succ. & $\Delta$ \\
 \midrule
 SmolVLA, re-trained & \nBaseSucc & & \nHorBaseTenSucc & \\
 SmolVLA, released & \nRelSuccThree & & \nHorRelTenSucc & \\
-\method{}, final & \nFullSucc & \nFullD{} [\nFullDLo, \nFullDHi] & -- & \\
+\method{}, final & \nFullSucc & \nFullD{} [\nFullDLo, \nFullDHi] & \nHorFinalTenSucc & \nHorBaseTenVsFinalTenD{} [\nHorBaseTenVsFinalTenDLo, \nHorBaseTenVsFinalTenDHi] \\
 \method{}, earlier & \nHorFullFiftySucc & \nHorBaseFiftyVsFullFiftyD{} [\nHorBaseFiftyVsFullFiftyDLo, \nHorBaseFiftyVsFullFiftyDHi] & \nHorFullTenSucc & \nHorBaseTenVsFullTenD{} [\nHorBaseTenVsFullTenDLo, \nHorBaseTenVsFullTenDHi] \\
 \bottomrule
 \end{tabular}
 \end{table}
 
-\textbf{Against SmolVLA.} The final model beats the released checkpoint by \nRelVsFullD{} points [\nRelVsFullDLo, \nRelVsFullDHi] ($p=\nRelVsFullP$), so \h1 is \vHOne. The re-trained SmolVLA is \nRelVsBaseD{} points above the released one, and the final model is \nFullD{} points [\nFullDLo, \nFullDHi] from it: within one recipe the full stack of components does not pay. The earlier configuration, without planner or orientation, is \eHorBaseFiftyVsFullFifty{} the re-trained SmolVLA at horizon 50 (\nHorBaseFiftyVsFullFiftyD{} points) and \eHorFinalVsFullFifty{} the final model (\nHorFinalVsFullFiftyD). At horizon 10 every model gains; the earlier configuration is \eHorBaseTenVsFullTen{} the re-trained SmolVLA (\nHorBaseTenVsFullTenD{} points, $p=\nHorBaseTenVsFullTenP$) and \eHorRelTenVsFullTen{} the released checkpoint (\nHorRelTenVsFullTenD{} points). The horizon itself is not our contribution, since it is a setting any chunked policy can use; the comparison at matched horizon is.
+\textbf{Against SmolVLA.} The final model beats the released checkpoint by \nRelVsFullD{} points [\nRelVsFullDLo, \nRelVsFullDHi] ($p=\nRelVsFullP$), so \h1 is \vHOne. The re-trained SmolVLA is \nRelVsBaseD{} points above the released one, and the final model is \nFullD{} points [\nFullDLo, \nFullDHi] from it: within one recipe the full stack of components does not pay. The earlier configuration, without planner or orientation, is \eHorBaseFiftyVsFullFifty{} the re-trained SmolVLA at horizon 50 (\nHorBaseFiftyVsFullFiftyD{} points) and \eHorFinalVsFullFifty{} the final model (\nHorFinalVsFullFiftyD). At horizon 10 every model gains; the earlier configuration is \eHorBaseTenVsFullTen{} the re-trained SmolVLA (\nHorBaseTenVsFullTenD{} points, $p=\nHorBaseTenVsFullTenP$) and \eHorRelTenVsFullTen{} the released checkpoint (\nHorRelTenVsFullTenD{} points). The final model at horizon 10 is \eHorRelTenVsFinalTen{} the released checkpoint (\nHorRelTenVsFinalTenD{} points [\nHorRelTenVsFinalTenDLo, \nHorRelTenVsFinalTenDHi]) and \eHorBaseTenVsFinalTen{} the re-trained SmolVLA (\nHorBaseTenVsFinalTenD{} points). The horizon itself is not our contribution, since it is a setting any chunked policy can use; the comparison at matched horizon is.
 
 \IfFileExists{figures/per_task.pdf}{%
 \begin{figure}[t]

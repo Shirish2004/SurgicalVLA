@@ -211,16 +211,18 @@ else:
 # matched horizon study, canonical simulator, seeds 1000/2000/3000; the 25k model is the earlier configuration
 EVO = R / "evo"
 HOR = {"FullTen": EVO / "full_25k_h10", "FullFifty": EVO / "full_25k_h50", "RelTen": EVO / "smolvla_released_h10",
-       "BaseTen": EVO / "smolvla_30k_h10", "RelFifty": RELEASED, "BaseFifty": BASE, "Final": FULL}
+       "BaseTen": EVO / "smolvla_30k_h10", "RelFifty": RELEASED, "BaseFifty": BASE, "Final": FULL,
+       "FinalTen": EVO / "full_30k_h10"}
 for tag, d in HOR.items():
     success(f"nHor{tag}Succ", d, min_seeds=3)
 for a, b in (("RelTen", "FullTen"), ("BaseTen", "FullTen"), ("RelFifty", "FullFifty"), ("BaseFifty", "FullFifty"),
-             ("RelFifty", "RelTen"), ("BaseFifty", "BaseTen"), ("FullFifty", "FullTen"), ("Final", "FullFifty")):
+             ("RelFifty", "RelTen"), ("BaseFifty", "BaseTen"), ("FullFifty", "FullTen"), ("Final", "FullFifty"),
+             ("RelTen", "FinalTen"), ("BaseTen", "FinalTen"), ("Final", "FinalTen")):
     e = effect(paired(f"nHor{a}Vs{b}", HOR[a], HOR[b]))
     macros[f"eHor{a}Vs{b}"] = {"higher": "higher than", "lower": "lower than",
                                "unclear": "not separable from"}.get(e, DASH)
 for tag, d in (("FullTen", "full_25k_h10"), ("RelTen", "smolvla_released_h10"), ("BaseTen", "smolvla_30k_h10"),
-               ("FullFifty", "full_25k_h50")):
+               ("FullFifty", "full_25k_h50"), ("FinalTen", "full_30k_h10")):
     seeds = sorted((EVO / d / SUITE).glob("seed*/eval_info.json"))
     macros[f"nHor{tag}Seeds"] = str(len(seeds))
     macros[f"nHor{tag}Partial"] = (pct(sum(json.loads(f.read_text())["overall"]["pc_success"] for f in seeds)

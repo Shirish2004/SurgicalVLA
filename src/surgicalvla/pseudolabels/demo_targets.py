@@ -127,7 +127,7 @@ class DemoTargets:
                "demo.subgoal_pos": np.zeros(3, np.float32), "demo.subgoal_rot6d": np.zeros(6, np.float32),
                "demo.time_to_subgoal": np.float32(0), "demo.subgoal_phase": np.int64(0),
                "demo.subgoal_complete": np.float32(0), "demo.memory": np.zeros(mem_dim, np.float32),
-               "demo.valid": np.float32(0)}
+               "demo.frames_left": np.float32(0), "demo.has_next": np.float32(0), "demo.valid": np.float32(0)}
         d = self._episode(int(ep))
         if d is None:
             return out
@@ -148,6 +148,8 @@ class DemoTargets:
         out["demo.subgoal_phase"] = np.int64(min(int(d["phase"][kf]), self.num_phases - 1))
         out["demo.subgoal_complete"] = np.float32(kf - t <= self.chunk)
         out["demo.memory"] = self.memory(d, t - self.chunk)
+        out["demo.frames_left"] = np.float32(n - 1 - t)
+        out["demo.has_next"] = np.float32(kf < n - 1)
         out["demo.valid"] = np.float32(1)
         return out
 

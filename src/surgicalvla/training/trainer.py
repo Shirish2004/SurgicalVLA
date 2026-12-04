@@ -183,7 +183,18 @@ class Trainer:
         demo_targets=None,
         grad_warn_evals: int = 3,
         orient_inputs=None,
+        image_aug: dict | None = None,
+        fp32_trainable: bool = False,
     ):
+        from surgicalvla.training.augment import BatchImageAugment
+
+        self.augment = BatchImageAugment.from_config(image_aug, list(getattr(policy.config, "image_features", {}) or {}))
+        self.fp32_trainable = bool(fp32_trainable)
+        if self.fp32_trainable:
+            self._master_dtypes = {n: p.dtype for n, p in policy.named_parameters() if p.requires_grad}
+            for p in policy.parameters():
+                if p.requires_grad and p.dtype != torch.float32:
+                    p.data = p.data.float()
         self.orient_inputs = orient_inputs  # surgicalvla.pseudolabels.reader.OrientInputs or None
         self.demo_targets = demo_targets  # surgicalvla.pseudolabels.demo_targets.DemoTargets or None
         self.grad_warn_evals = int(grad_warn_evals)
@@ -269,7 +280,10 @@ class Trainer:
             batch.update(self.demo_targets.for_batch(raw["episode_index"], raw["frame_index"]))
         if self.orient_inputs is not None and "episode_index" in raw and "frame_index" in raw:
             batch.update(self.orient_inputs.for_batch(raw["episode_index"], raw["frame_index"], self.policy.config.num_objects))
-        return self._to_device(batch)
+        batch = self._to_device(batch)
+        if self.augment is not None and self.policy.training:
+            batch = self.augment(batch)
+        return batch
 
     def _cycle(self):
         while True:

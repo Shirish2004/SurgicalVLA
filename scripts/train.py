@@ -141,7 +141,7 @@ def build_aux_targets(cfg: dict, config, repo_id: str, tokenizer=None):
 
 def build_demo_targets(cfg: dict, config, repo_id: str, dataset, root: str | None):
     """Targets from the raw demonstrations (state, actions) for the planner and orientation losses."""
-    if not getattr(config, "uses_planner", False):
+    if not getattr(config, "uses_demo_targets", False):
         return None
     import re
 
@@ -321,6 +321,10 @@ def main():
 
     hub_cfg = {**cfg, "dataset": {**ds_cfg, "repo_id": args.repo_id}}
     push_fn = (lambda path, step: push_checkpoint(path, hub_cfg, "sft", step)) if (cfg.get("hub") or {}).get("push") else None
+    demo_targets = build_demo_targets(cfg, config, args.repo_id, dataset, root)
+    boundary = getattr(getattr(policy, "model", None), "boundary", None)
+    if boundary is not None and demo_targets is not None and not bool(boundary.fitted):
+        print(f"✓ orientation boundary fitted: {boundary.fit(demo_targets.traj, config.orient_boundary_quantile)}", flush=True)
     trainer = Trainer(
         policy,
         dataset,
@@ -356,7 +360,9 @@ def main():
                                                                     "config_hash": aux_targets.manifest.get("config_hash")}}},
         label_image_key=label_image_key,
         aux_targets=aux_targets,
-        demo_targets=build_demo_targets(cfg, config, args.repo_id, dataset, root),
+        demo_targets=demo_targets,
+        image_aug=run_cfg.get("image_aug"),
+        fp32_trainable=bool(run_cfg.get("fp32_trainable", False)),
         orient_inputs=build_orient_inputs(cfg, config, args.repo_id, aux_targets),
         grad_warn_evals=int(log_cfg.get("grad_warn_evals", 3)),
     )

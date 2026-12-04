@@ -26,6 +26,8 @@ from surgicalvla.modules.configuration_smolvla_moe import SmolVLAMoEConfig
 from surgicalvla.modules.aux_heads import AuxVisionHeads
 from surgicalvla.modules.latent_cot import EMATargetEncoder, LatentReasoner
 from surgicalvla.modules.planner import ExpertFiLM, FuturePlanner, OrientationContext, StallMonitor
+from surgicalvla.modules.boundary import OrientationBoundary
+from surgicalvla.modules.termination import HaltController, TerminationHead, hold_chunk
 from surgicalvla.modules.moe_layers import (
     PhaseConditionedMoEFFN,
     ReinFlowNoiseHead,
@@ -56,6 +58,7 @@ class PrefixState:
     cot_phase_positions: Tensor | None
     latent_out: Tensor | None = None
     plan: dict | None = None
+    term: dict | None = None
 
 
 class PoseAuxHead(nn.Module):
@@ -277,6 +280,15 @@ class SmolVLAMoEModel(nn.Module):
                 layers=c.planner_layers, heads=c.planner_heads, subgoal=c.subgoal,
                 feedback_anticipation=c.anticipation and c.anticipation_feedback,
                 feedback_subgoal=c.subgoal and c.subgoal_feedback)
+        self.termination = (TerminationHead(self.vlm_hidden_size, c.max_state_dim, window=c.termination_window,
+                                            action_dim=c.max_action_dim)
+                            if c.termination else None)
+        self.halt = HaltController(c.halt_threshold, c.halt_patience)
+        self._term_pred: dict | None = None
+        self.last_termination: dict[str, Tensor] = {}
+        self.boundary = (OrientationBoundary(c.max_action_dim, c.max_state_dim, c.proprio_rot_slice, c.proprio_rot_format,
+                                             c.rotation_action_dims, c.rot_action_scale, c.orient_boundary_margin_deg)
+                         if c.orient_boundary or c.orient_boundary_project else None)
         self._suffix_ctx: Tensor | None = None
         self._plan_memory: Tensor | None = None
         self.stall = StallMonitor()
@@ -292,12 +304,16 @@ class SmolVLAMoEModel(nn.Module):
             o = torch.zeros_like(o)
         if self.film is not None:
             self.film.set_context(o)
+        self._term_pred = self.termination(prefix_out, prefix_pad, state) if self.termination is not None else None
         ctx, pred = [], None
         if self.planner is not None:
             if memory is None or memory.shape[0] != state.shape[0]:
                 memory = state.new_zeros(state.shape[0], c.num_phases + 3)
             pred = self.planner(prefix_out, prefix_pad, memory, o if self.orient_token is not None else None)
             fb = self.planner.feedback(pred, c.anticipation_stopgrad, c.planner_ablation)
+            if fb is not None and self._term_pred is not None and c.termination_gate_subgoal and self.planner.fb_sub is not None:
+                gate = torch.sigmoid(self._term_pred["has_next"]).to(fb.dtype)[:, None, None]
+                fb = torch.cat([fb[:, :-1], fb[:, -1:] * gate], 1)
             if fb is not None:
                 ctx.append(fb)
         if self.orient_token is not None:
@@ -620,6 +636,7 @@ class SmolVLAMoEModel(nn.Module):
             cot_phase_positions=cot_phase_positions,
             latent_out=None if latent_slice is None else prefix_out[:, latent_slice[0] : latent_slice[1]],
             plan=plan,
+            term=self._term_pred,
         )
 
     # ---------------------------------------------------------------- MoE context
@@ -781,6 +798,12 @@ class SmolVLAMoEModel(nn.Module):
             out.update(self.aux_heads.losses(src.to(next(self.aux_heads.parameters()).dtype), aux))
         if self.latent is not None and future_latent is not None and prefix.latent_out is not None:
             out["latent_cot_loss"] = LatentReasoner.loss(self.latent.predict(prefix.latent_out), future_latent)
+        if self.termination is not None and prefix.term is not None and demo and "demo.frames_left" in demo:
+            out.update(self.termination.losses(prefix.term, demo))
+        if self.boundary is not None and self.config.orient_boundary and bool(self.boundary.fitted):
+            t = time.float()[:, None, None]
+            a_hat = x_t.float() - t * v_t.float()
+            out.update(self.boundary.loss(a_hat[..., : action_dim or a_hat.shape[-1]], state, (1 - time.float()) ** 2, action_is_pad))
         if self.planner is not None and prefix.plan is not None and demo:
             c = self.config
             out.update(self.planner.losses(
@@ -809,6 +832,11 @@ class SmolVLAMoEModel(nn.Module):
             w[name] = c.subgoal_weight
         for name in ("ind_progress_loss", "ind_time_loss", "ind_complete_loss", "ind_phase_loss"):
             w[name] = c.indicator_weight
+        for name in ("term_progress_loss", "term_done_loss", "term_next_loss"):
+            w[name] = c.termination_weight
+        for name in ("boundary_box_loss", "boundary_cone_loss"):
+            w[name] = c.orient_boundary_weight
+        w["lang_contrast_loss"] = c.lang_contrast_weight
         ramp = self.aux_ramp()
         w = {k: v * ramp for k, v in w.items()}
         return {"fm_loss": 1.0, "moe_aux_loss": c.moe_aux_loss_weight, "moe_diversity_loss": c.moe_diversity_weight, **w}
@@ -909,6 +937,7 @@ class SmolVLAMoEModel(nn.Module):
         )
         self._set_moe_context(prefix.e_phase, prefix.obj_context)
         self._after_chunk(prefix.plan)
+        self._after_termination(prefix.term)
         if noise is None:
             noise = torch.randn(
                 state.shape[0], self.config.chunk_size, self.config.max_action_dim, device=state.device
@@ -927,6 +956,26 @@ class SmolVLAMoEModel(nn.Module):
                 prefix_att_masks=prefix.att_masks,
             )
             x = x + v * (-1.0 / steps)
+        return self._constrain(x, state)
+
+    @torch.no_grad()
+    def _after_termination(self, term: dict | None) -> None:
+        if term is None:
+            self.last_termination = {}
+            return
+        self.last_termination = {k: v.detach().float().cpu() for k, v in TerminationHead.probabilities(term).items()}
+
+    @torch.no_grad()
+    def _constrain(self, x: Tensor, state: Tensor) -> Tensor:
+        c = self.config
+        if self.boundary is not None and c.orient_boundary_project and bool(self.boundary.fitted):
+            x = self.boundary.project(x, state)
+        if c.halt_on_done and self.last_termination and self.termination is not None:
+            rows = self.halt.update(self.last_termination["done"]).to(x.device)
+            self.last_termination["halt"] = rows.float().cpu()
+            if bool(rows.any()):
+                held = hold_chunk(x, self.termination.act_mean, self.termination.act_std, list(c.gripper_dims))
+                x = torch.where(rows[:, None, None], held, x)
         return x
 
     # ---------------------------------------------------------------- ReinFlow
@@ -1104,6 +1153,7 @@ class SmolVLAMoEPolicy(SmolVLAPolicy):
     def reset(self):
         super().reset()
         self.model.reset_cot()
+        self.model.halt.reset()
 
     @torch.no_grad()
     def vlm_feature_drift(self, batch: dict[str, Tensor]) -> float | None:
@@ -1192,11 +1242,17 @@ class SmolVLAMoEPolicy(SmolVLAPolicy):
         return feats
 
     def set_proprio_stats(self, stats: dict | None) -> None:
-        """Dataset state mean/std, saved with the model, so orientation is computed from the raw state."""
-        if self.model.orient_ctx is None or not stats or "observation.state" not in stats:
+        """Dataset state and action mean/std, saved with the model, so orientation is computed from the raw state."""
+        if not stats:
             return
-        st = stats["observation.state"]
-        self.model.orient_ctx.set_state_stats(torch.as_tensor(st["mean"]).float(), torch.as_tensor(st["std"]).float())
+        st, act = stats.get("observation.state"), stats.get("action")
+        if self.model.orient_ctx is not None and st is not None:
+            self.model.orient_ctx.set_state_stats(torch.as_tensor(st["mean"]).float(), torch.as_tensor(st["std"]).float())
+        if self.model.boundary is not None:
+            self.model.boundary.set_stats(st["mean"] if st else None, st["std"] if st else None,
+                                          act["mean"] if act else None, act["std"] if act else None)
+        if self.model.termination is not None and act is not None:
+            self.model.termination.set_action_stats(torch.as_tensor(act["mean"]).float(), torch.as_tensor(act["std"]).float())
 
     def _should_refresh_cot(self) -> bool:
         if not self.config.use_cot:
@@ -1255,6 +1311,10 @@ class SmolVLAMoEPolicy(SmolVLAPolicy):
             p_explicit = max(0.0, 1.0 - float(self.model.train_steps) / steps)
             if float(torch.rand(())) >= p_explicit:
                 cot_ids = cot_mask = None  # latent-only step
+        if self.training and self.config.lang_contrast_weight > 0:
+            noise = torch.randn_like(actions) if noise is None else noise
+            time = self.model.sample_time(actions.shape[0], actions.device) if time is None else time
+        self._last_noise, self._last_time = noise, time
         out = self.model.forward(
             images,
             img_masks,
@@ -1277,6 +1337,11 @@ class SmolVLAMoEPolicy(SmolVLAPolicy):
             future_latent=future_latent,
             demo={k: v for k, v in batch.items() if k.startswith("demo.")} or None,
         )
+        if self.training and self.config.lang_contrast_weight > 0:
+            contrast = self._lang_contrast(batch, images, img_masks, state, actions, objects, out)
+            if contrast is not None:
+                out["lang_contrast_loss"] = contrast
+                out["loss"] = out["loss"] + self.model.aux_ramp() * self.config.lang_contrast_weight * contrast
         loss = out["loss"]
         if keep_loss_terms:  # weighted terms as they enter the total (gradient diagnostics)
             w = self.model.loss_weights()
@@ -1286,6 +1351,22 @@ class SmolVLAMoEPolicy(SmolVLAPolicy):
         metrics = {k: float(v.detach()) for k, v in out.items() if v.numel() == 1}
         metrics["losses_after_rm_padding"] = metrics["fm_loss"]
         return loss, metrics
+
+    def _lang_contrast(self, batch, images, img_masks, state, actions, objects, out) -> Tensor | None:
+        tokens, mask = batch[OBS_LANGUAGE_TOKENS], batch[OBS_LANGUAGE_ATTENTION_MASK]
+        if tokens.shape[0] < 2:
+            return None
+        perm = torch.roll(torch.arange(tokens.shape[0], device=tokens.device), 1)
+        differs = ((tokens != tokens[perm]) & (mask.bool() | mask[perm].bool())).any(-1)
+        if not bool(differs.any()):
+            return None
+        neg = self.model.forward(images, img_masks, tokens[perm], mask[perm], state, actions,
+                                 noise=self._last_noise, time=self._last_time, objects=objects,
+                                 action_is_pad=batch.get("action_is_pad"), action_dim=self.config.action_feature.shape[0])
+        pos_l, neg_l = out["fm_loss_per_sample"], neg["fm_loss_per_sample"]
+        hinge = torch.relu(self.config.lang_contrast_margin + pos_l - neg_l)
+        out["lang_gap"] = ((neg_l - pos_l) * differs).sum().detach() / differs.sum()
+        return (hinge * differs).sum() / differs.sum()
 
     def expert_usage(self) -> dict[int, Tensor]:
         return self.model.expert_usage()

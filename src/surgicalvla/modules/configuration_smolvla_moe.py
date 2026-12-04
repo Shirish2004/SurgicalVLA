@@ -159,9 +159,30 @@ class SmolVLAMoEConfig(SmolVLAConfig):
     # statistics; it does not change the model graph.
     gripper_dims: list[int] = field(default_factory=lambda: [6])
 
+    # --- v3: termination / conditional next-subgoal, orientation boundary, language contrast ---
+    termination: bool = False
+    termination_window: int = 10
+    termination_weight: float = 0.1
+    termination_gate_subgoal: bool = True
+    halt_on_done: bool = False
+    halt_threshold: float = 0.9
+    halt_patience: int = 2
+    orient_boundary: bool = False
+    orient_boundary_weight: float = 0.1
+    orient_boundary_quantile: float = 0.995
+    orient_boundary_margin_deg: float = 5.0
+    orient_boundary_project: bool = False
+    rot_action_scale: float = 0.5
+    lang_contrast_weight: float = 0.0
+    lang_contrast_margin: float = 0.05
+
     @property
     def uses_planner(self) -> bool:
         return self.anticipation or self.subgoal or self.indicators or self.orient_conditioning != "none"
+
+    @property
+    def uses_demo_targets(self) -> bool:
+        return self.uses_planner or self.termination or self.orient_boundary
 
     @property
     def uses_orientation(self) -> bool:

@@ -11,7 +11,7 @@ from surgicalvla.modules.orientation import axis_angle_to_matrix, to_matrix
 
 def tool_axis_angle(r: Tensor, axis: Tensor) -> Tensor:
     z = r[..., :, 2]
-    cos = (z * axis.to(z.dtype)).sum(-1).clamp(-1.0, 1.0)
+    cos = (z * axis.to(z.dtype)).sum(-1).clamp(-1.0 + 1e-6, 1.0 - 1e-6)
     return torch.acos(cos)
 
 

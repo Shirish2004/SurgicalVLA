@@ -453,6 +453,10 @@ class Trainer:
                 importance.update(self.policy)
             grad_norm = torch.nn.utils.clip_grad_norm_(self.policy.get_optim_params(), clip)
             window["clipped"] += int(float(grad_norm) > clip)
+            if not torch.isfinite(grad_norm):
+                self.optimizer.zero_grad(set_to_none=True)
+                self._skipped = getattr(self, "_skipped", 0) + 1
+                print(f"⚠ step {step}: non-finite gradient norm, update skipped ({self._skipped} so far)", flush=True)
             self.optimizer.step()
             self.scheduler.step()
             if hasattr(self.policy, "on_optimizer_step"):

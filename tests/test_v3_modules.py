@@ -147,3 +147,13 @@ def test_demo_memory_lag_follows_execution_horizon():
     old = DemoTargets(traj, lay, [10], chunk=50).frame_targets(0, 60)["demo.memory"][0]
     new = DemoTargets(traj, lay, [10], chunk=50, memory_lags=[10]).frame_targets(0, 60)["demo.memory"][0]
     assert abs(old - 10 / 99) < 1e-6 and abs(new - 50 / 99) < 1e-6
+
+
+def test_boundary_gradient_finite_inside_cone():
+    b, _ = _boundary()
+    state = torch.zeros(2, 8)
+    state[:, 3] = math.pi
+    acts = torch.zeros(2, 10, 7, requires_grad=True)
+    losses = b.loss(acts, state, torch.ones(2))
+    (losses["boundary_cone_loss"] + losses["boundary_box_loss"]).backward()
+    assert torch.isfinite(acts.grad).all()

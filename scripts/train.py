@@ -325,7 +325,9 @@ def main():
     demo_targets = build_demo_targets(cfg, config, args.repo_id, dataset, root)
     boundary = getattr(getattr(policy, "model", None), "boundary", None)
     if boundary is not None and demo_targets is not None and not bool(boundary.fitted):
-        print(f"✓ orientation boundary fitted: {boundary.fit(demo_targets.traj, config.orient_boundary_quantile)}", flush=True)
+        keep = set(int(e) for e in train_eps) if train_eps is not None else None
+        traj = {e: v for e, v in demo_targets.traj.items() if keep is None or e in keep}
+        print(f"✓ orientation boundary fitted: {boundary.fit(traj, config.orient_boundary_quantile)}", flush=True)
     trainer = Trainer(
         policy,
         dataset,

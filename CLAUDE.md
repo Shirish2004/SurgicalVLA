@@ -9,6 +9,7 @@ Do not stop until the Goal (section 1) is met or a Hard Constraint makes progres
 ## 1. Goal
 
 - Primary: LIBERO-Spatial success above 95 percent (confirmed full eval), starting from the ~77 percent SFT-only SurgicalVLA seed0 baseline. Per-suite models, no cross-suite training.
+- Extended (user, 2026-12-04): beat published SOTA on every LIBERO suite (Spatial, Object, Goal, Long), LIBERO-Plus (per perturbation axis and level) and VLABench, and cover the open VLA research gaps (docs/vla_gap_report.md). Report with scripts/publication_report.py.
 - Must stay label-free: no object, pose, or CoT labels. Auxiliary supervision must be self-derived.
 - Must keep precision tasks (surgical instrument handover) and OOD object handling in scope. Never trade them away silently for the LIBERO number.
 - Every claim of improvement needs a confirmed eval, at least 3 seeds where compute allows, and is logged to W&B.
@@ -53,7 +54,7 @@ Do not stop until the Goal (section 1) is met or a Hard Constraint makes progres
 
 ## 3. SmolVLA features: defaults, not gates (SmolVLA, [R1])
 
-Performance on the Goal comes first. Any component below may be modified, replaced, or dropped, including the backbone VLM and LLM, if a confirmed eval shows a gain. These features are the starting design and the reference for ablation, not constraints:
+Performance on the Goal comes first. Any component below may be modified, replaced, or dropped, including the backbone VLM and LLM, if a confirmed eval shows a gain. The user removed every restriction on changing the VLM or LLM (2026-12-04); the only conditions left are a commercial-use licence for released components and a matched comparison against the current backbone. These features are the starting design and the reference for ablation, not constraints:
 
 1. Compact VLM with layer skipping (action pathway reads a truncated stack).
 2. Reduced visual tokens (no tiling, pixel-shuffle style compression).

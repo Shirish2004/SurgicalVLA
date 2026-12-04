@@ -1,0 +1,126 @@
+{
+ "benchmark": "libero",
+ "suites": [
+  {
+   "run": "full30k_h10",
+   "suite": "libero_spatial",
+   "n": 1500,
+   "sr": 35.733333333333334,
+   "sr_wilson_lo": 33.3474449367071,
+   "sr_wilson_hi": 38.19211082501674,
+   "sr_task_boot_lo": 21.331666666666667,
+   "sr_task_boot_hi": 48.6,
+   "sr_seed_mean": 35.733333333333334,
+   "sr_seed_std": 2.3692474191889157,
+   "sr_seed_ci_lo": 29.847321444871746,
+   "sr_seed_ci_hi": 41.61934522179492,
+   "seeds": 3,
+   "msj_mean": 49.134527352995775,
+   "msj_std": 29.893087910494803,
+   "dimensionless_jerk_mean": 187469634.89941475,
+   "dimensionless_jerk_std": 190221785.35871223,
+   "sparc_mean": -2.5821681030242027,
+   "sparc_std": 0.5917263235289798,
+   "path_length_m_mean": 1.0718222502902308,
+   "path_length_m_std": 0.24586799457640376,
+   "straightness_mean": 0.37861895116432703,
+   "straightness_std": 0.11293315905038304,
+   "rot_path_deg_mean": 68.29634509423917,
+   "rot_path_deg_std": 29.37393012076647,
+   "action_jitter_mean": 0.03438334679752341,
+   "action_jitter_std": 0.009037748911475,
+   "obv_step_rate_mean": null,
+   "obv_step_rate_std": null,
+   "obv_max_deg_mean": null,
+   "obv_max_deg_std": null,
+   "ttc_steps_mean": 103.93714285714286,
+   "ttc_s_mean": 5.1968571428571435,
+   "fail/perception/grounding_error": 0,
+   "fail/language_ignored": 0,
+   "fail/orientation_boundary_violation": 0,
+   "fail/grasp_slip/precision_miss": 643,
+   "fail/premature_halt": 0,
+   "fail/false_continuation": 0,
+   "fail/kinematic_deadlock": 1,
+   "fail/timeout": 6,
+   "deadlock_pct": 0.1,
+   "step_ms_mean": 563.9262613884514,
+   "step_ms_p95": 5580.6697037578015,
+   "step_ms_p99": 7428.933040179833,
+   "control_hz": 1.7732814881468453
+  }
+ ],
+ "tasks": [
+  {
+   "run": "full30k_h10",
+   "suite": "libero_spatial",
+   "task": "pick up the black bowl between the plate and the ramekin and place it on the plate",
+   "n": 150,
+   "sr": 52.0
+  },
+  {
+   "run": "full30k_h10",
+   "suite": "libero_spatial",
+   "task": "pick up the black bowl next to the ramekin and place it on the plate",
+   "n": 150,
+   "sr": 38.666666666666664
+  },
+  {
+   "run": "full30k_h10",
+   "suite": "libero_spatial",
+   "task": "pick up the black bowl from table center and place it on the plate",
+   "n": 150,
+   "sr": 54.0
+  },
+  {
+   "run": "full30k_h10",
+   "suite": "libero_spatial",
+   "task": "pick up the black bowl on the cookie box and place it on the plate",
+   "n": 150,
+   "sr": 7.333333333333333
+  },
+  {
+   "run": "full30k_h10",
+   "suite": "libero_spatial",
+   "task": "pick up the black bowl in the top drawer of the wooden cabinet and place it on the plate",
+   "n": 150,
+   "sr": 57.99999999999999
+  },
+  {
+   "run": "full30k_h10",
+   "suite": "libero_spatial",
+   "task": "pick up the black bowl on the ramekin and place it on the plate",
+   "n": 150,
+   "sr": 2.0
+  },
+  {
+   "run": "full30k_h10",
+   "suite": "libero_spatial",
+   "task": "pick up the black bowl next to the cookie box and place it on the plate",
+   "n": 150,
+   "sr": 36.666666666666664
+  },
+  {
+   "run": "full30k_h10",
+   "suite": "libero_spatial",
+   "task": "pick up the black bowl on the stove and place it on the plate",
+   "n": 150,
+   "sr": 59.333333333333336
+  },
+  {
+   "run": "full30k_h10",
+   "suite": "libero_spatial",
+   "task": "pick up the black bowl next to the plate and place it on the plate",
+   "n": 150,
+   "sr": 2.0
+  },
+  {
+   "run": "full30k_h10",
+   "suite": "libero_spatial",
+   "task": "pick up the black bowl on the wooden cabinet and place it on the plate",
+   "n": 150,
+   "sr": 47.333333333333336
+  }
+ ],
+ "language": []
+}

@@ -1,0 +1,25 @@
+\begin{table}[t]
+\centering
+\caption{Success rate per suite (mean over seeds, Wilson 95\% CI over episodes).}
+\label{tab:sr}
+\begin{tabular}{lcccccc}
+\toprule
+Model & Suite & SR (\%) & std & CI lo & CI hi & $N$ \\
+\midrule
+full30k\_h10 & libero\_spatial & 35.7 & 2.4 & 33.3 & 38.2 & 1500 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[t]
+\centering
+\caption{Trajectory quality, orientation safety and latency.}
+\label{tab:traj}
+\begin{tabular}{lccccccccc}
+\toprule
+Model & Suite & MSJ & SPARC & Path (m) & TTC (s) & OBVR (\%) & Max viol. (deg) & p95 (ms) & Hz \\
+\midrule
+full30k\_h10 & libero\_spatial & 49.135 & -2.582 & 1.072 & 5.197 & -- & -- & 5580.670 & 1.773 \\
+\bottomrule
+\end{tabular}
+\end{table}

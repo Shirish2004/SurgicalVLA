@@ -1,0 +1,113 @@
+import math
+
+import numpy as np
+import torch
+
+from surgicalvla.evaluation.export import latex_table
+from surgicalvla.evaluation.halting import halting_metrics, subgoal_prf
+from surgicalvla.evaluation.recorder import perturb_tasks
+from surgicalvla.evaluation.stats import summarize, wilson
+from surgicalvla.evaluation.suites import libero_plus_axis
+from surgicalvla.evaluation.taxonomy import classify
+from surgicalvla.evaluation.trajectory import axis_angle_to_matrix, episode_metrics, geodesic_deg, mean_squared_jerk, sparc
+from surgicalvla.modules.boundary import OrientationBoundary, tool_axis_angle
+from surgicalvla.modules.termination import HaltController, TerminationHead, hold_chunk
+from surgicalvla.training.augment import BatchImageAugment
+
+
+def test_augment_keeps_shape_and_range():
+    aug = BatchImageAugment(keys=["img"])
+    x = torch.rand(4, 3, 32, 32)
+    y = aug({"img": x.clone()})["img"]
+    assert y.shape == x.shape and float(y.min()) >= 0 and float(y.max()) <= 1
+    assert not torch.allclose(x, y)
+
+
+def test_augment_disabled_from_config():
+    assert BatchImageAugment.from_config(None, ["a"]) is None
+    assert BatchImageAugment.from_config({"enabled": False}, ["a"]) is None
+    assert BatchImageAugment.from_config({"enabled": True, "crop_scale": 0.8}, ["a"]).keys == ["a"]
+
+
+def test_termination_losses_and_halt():
+    head = TerminationHead(16, 8, width=32, window=5, action_dim=7)
+    out = head(torch.randn(3, 10, 16), torch.ones(3, 10, dtype=torch.bool), torch.randn(3, 8))
+    demo = {"demo.valid": torch.ones(3), "demo.frames_left": torch.tensor([0.0, 3.0, 40.0]),
+            "demo.progress": torch.tensor([1.0, 0.9, 0.1]), "demo.has_next": torch.tensor([0.0, 0.0, 1.0])}
+    losses = head.losses(out, demo)
+    assert set(losses) == {"term_progress_loss", "term_done_loss", "term_next_loss"}
+    sum(losses.values()).backward()
+    halt = HaltController(0.5, 2)
+    assert not halt.update(torch.tensor([0.9, 0.1])).any()
+    assert halt.update(torch.tensor([0.9, 0.1])).tolist() == [True, False]
+
+
+def test_hold_chunk_zero_raw_delta_and_gripper_kept():
+    mean, std = torch.tensor([0.1] * 6 + [0.0]), torch.tensor([0.5] * 6 + [1.0])
+    chunk = torch.randn(2, 4, 7)
+    held = hold_chunk(chunk, mean, std, [6])
+    raw = held[..., :6] * std[:6] + mean[:6]
+    assert torch.allclose(raw, torch.zeros_like(raw), atol=1e-6)
+    assert torch.allclose(held[:, :, 6], chunk[:, :1, 6].expand(-1, 4))
+
+
+def _boundary():
+    b = OrientationBoundary(7, 8, [3, 6], "axis_angle", [3, 4, 5], rot_scale=0.5, margin_deg=0.0)
+    rng = np.random.default_rng(0)
+    traj = {}
+    for e in range(4):
+        st = np.zeros((50, 8), np.float32)
+        st[:, 3:6] = np.array([math.pi, 0, 0]) + rng.normal(0, 0.05, (50, 3))
+        traj[e] = (st, rng.normal(0, 0.1, (50, 7)).astype(np.float32))
+    info = b.fit(traj, 0.99)
+    return b, info
+
+
+def test_boundary_fit_and_projection_reduces_violation():
+    b, info = _boundary()
+    assert 0 < info["cone_deg"] < 30
+    state = torch.zeros(2, 8)
+    state[:, 3] = math.pi
+    acts = torch.zeros(2, 10, 7)
+    acts[..., 3] = 0.5
+    losses = b.loss(acts, state, torch.ones(2))
+    assert float(losses["boundary_cone_loss"]) > 0 and float(losses["boundary_box_loss"]) > 0
+    proj = b.project(acts, state)
+    ang_before = tool_axis_angle(b.rollout(b.start_rotation(state), b.raw_actions(acts)), b.axis).max()
+    ang_after = tool_axis_angle(b.rollout(b.start_rotation(state), b.raw_actions(proj)), b.axis).max()
+    assert float(ang_after) <= float(b.cone) + 1e-4 < float(ang_before)
+
+
+def test_sparc_and_jerk_rank_smooth_above_noisy():
+    tau = np.linspace(0, 1, 41)
+    x = 0.2 * (10 * tau ** 3 - 15 * tau ** 4 + 6 * tau ** 5)
+    smooth = np.stack([x, np.zeros_like(x), np.zeros_like(x)], -1)
+    noisy = smooth + np.random.default_rng(0).normal(0, 0.003, smooth.shape)
+    sp = lambda p: sparc(np.linalg.norm(np.diff(p, axis=0), axis=-1) * 20, 20.0)  # noqa: E731
+    assert sp(smooth) > sp(noisy)
+    assert mean_squared_jerk(smooth, 0.05) < mean_squared_jerk(noisy, 0.05)
+
+
+def test_geodesic_and_episode_metrics():
+    r = axis_angle_to_matrix(np.array([[0, 0, math.pi / 2], [0, 0, 0]]))
+    assert abs(geodesic_deg(r[0], r[1]) - 90) < 1e-6
+    st = np.zeros((30, 8))
+    st[:, 0] = np.linspace(0, 0.3, 30)
+    st[:, 3] = math.pi
+    ep = episode_metrics(st, None, 30, True, 20.0, cone=(np.array([0, 0, -1.0]), 10.0))
+    assert ep["obv_episode"] is False and abs(ep["path_length_m"] - 0.3) < 1e-9 and ep["straightness"] > 0.99
+
+
+def test_stats_halting_taxonomy_suites_export():
+    s = summarize([80, 82, 84])
+    assert abs(s["mean"] - 82) < 1e-9 and s["ci95"][0] < 82 < s["ci95"][1]
+    lo, hi = wilson(43, 50)
+    assert lo < 0.86 < hi
+    h = halting_metrics(np.array([0.1, 0.2, 0.95, 0.4, 0.97]), success_step=2, length=5, threshold=0.5)
+    assert not h["premature_halt"] and h["false_continuation"]
+    assert subgoal_prf(np.array([0.9, 0.1, 0.8]), np.array([1, 0, 0]))["precision"] == 0.5
+    assert classify({"success": False, "deadlock": True, "length": 100}, 220) == "kinematic_deadlock"
+    assert classify({"success": True}, 220, "swap") == "language_ignored"
+    assert libero_plus_axis("pick_bowl_light_level3")[0] == "light"
+    assert perturb_tasks(["a", "b", "a"], "swap") == {"a": "b", "b": "a"}
+    assert "\\toprule" in latex_table([{"m": "x", "sr": 1.0}], [("m", "M"), ("sr", "SR")], "c", "l")

@@ -250,6 +250,7 @@ All default to off, so every earlier run and checkpoint behaves as before.
 | `run.fp32_trainable` | false | keep trainable parameters in FP32 under BF16 autocast (AdamW updates that BF16 weights would round away) |
 | `run.image_aug.enabled` | false | GPU image augmentation in training: `crop_scale` 0.9, `rotate_deg` 5, `brightness`/`contrast`/`saturation` 0.2, `hue` 0.05, `prob` 1.0 |
 | `smolvla_moe.lang_contrast_weight`, `lang_contrast_margin` | 0, 0.05 | hinge: flow error under another row's instruction must exceed the error under the true instruction by the margin |
+| `smolvla_moe.lang_film`, `lang_film_width` | false, 256 | FiLM on every expert layer from the pooled VLM output over the instruction tokens (zero-init) |
 | `smolvla_moe.termination` | false | progress / done / has-next head trained from demonstration timing (`termination_window` 10 frames, `termination_weight` 0.1) |
 | `smolvla_moe.termination_gate_subgoal` | true | scale the planner's fed-back sub-goal token by p(has-next) |
 | `smolvla_moe.halt_on_done`, `halt_threshold`, `halt_patience` | false, 0.9, 2 | hold pose after `halt_patience` chunks with p(done) above the threshold |

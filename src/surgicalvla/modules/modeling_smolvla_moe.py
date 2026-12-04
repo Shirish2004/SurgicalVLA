@@ -268,6 +268,10 @@ class SmolVLAMoEModel(nn.Module):
         odim = self.orient_ctx.dim if self.orient_ctx is not None else 0
         tokens = self.orient_ctx is not None and c.orient_conditioning in ("tokens", "both")
         self.orient_token = nn.Linear(odim, self.expert_hidden_size) if tokens else None
+        self.lang_film = None
+        if c.lang_film:
+            norms = [getattr(layer, "input_layernorm", None) or layer.norm for layer in self.vlm_with_expert.lm_expert.layers]
+            self.lang_film = ExpertFiLM(self.vlm_hidden_size, self.expert_hidden_size, norms, width=c.lang_film_width)
         self.film = None
         if self.orient_ctx is not None and c.orient_conditioning in ("film", "both"):
             norms = [getattr(layer, "input_layernorm", None) or layer.norm for layer in self.vlm_with_expert.lm_expert.layers]
@@ -372,6 +376,7 @@ class SmolVLAMoEModel(nn.Module):
                 pad.append(torch.ones(end_emb.shape[:2], dtype=torch.bool, device=end_emb.device))
                 att += [0] * end_emb.shape[1]
 
+        self._last_lang_slice = (sum(p.shape[1] for p in pad), sum(p.shape[1] for p in pad) + lang_tokens.shape[1])
         embs.append(self._embed_text(lang_tokens))
         pad.append(lang_masks)
         att += [0] * lang_tokens.shape[1]
@@ -620,6 +625,10 @@ class SmolVLAMoEModel(nn.Module):
             use_cache=self.config.use_cache if use_cache is None else bool(use_cache),
         )
         prefix_out = outputs[0]
+        if self.lang_film is not None:
+            a, b = self._last_lang_slice
+            m = lang_masks[..., None].to(prefix_out.dtype)
+            self.lang_film.set_context(((prefix_out[:, a:b] * m).sum(1) / m.sum(1).clamp_min(1)).float())
         e_phase = self._phase_from_hidden(prefix_out, cot_slice, cot_phase_positions, pad, cot_mask)
         plan = self._plan(prefix_out, pad, state, objects, plan_memory)
         return PrefixState(

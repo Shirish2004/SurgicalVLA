@@ -32,6 +32,13 @@ V2 = {
     "orient_film": {"orient_conditioning": "film"},
     "orient_axis": {"orient_conditioning": "both", "orient_object_axis": True},
     "full_v2": {"orient_conditioning": "both", "anticipation": True, "subgoal": True, "indicators": True},
+    "termination": {"termination": True, "halt_on_done": True},
+    "boundary": {"orient_boundary": True, "orient_boundary_project": True},
+    "lang_contrast": {"lang_contrast_weight": 0.1},
+    "lang_film": {"lang_film": True},
+    "full_v3": {"orient_conditioning": "both", "anticipation": True, "subgoal": True, "indicators": True, "termination": True,
+                "halt_on_done": True, "orient_boundary": True, "orient_boundary_project": True, "lang_contrast_weight": 0.1,
+                "lang_film": True},
 }
 LIBERO_LAYOUT = {"proprio_pos_slice": [0, 3], "proprio_rot_slice": [3, 6], "proprio_rot_format": "axis_angle",
                  "rotation_action_dims": [3, 4, 5]}
@@ -85,6 +92,8 @@ def batch_for(policy, bsize: int, device: str) -> dict:
               "demo.subgoal_rot6d": rot.expand(bsize, 6).clone(), "demo.time_to_subgoal": torch.rand(bsize, device=device),
               "demo.subgoal_phase": torch.ones(bsize, dtype=torch.long, device=device), "demo.subgoal_complete": torch.ones(bsize, device=device),
               "demo.memory": torch.zeros(bsize, cfg.num_phases + 3, device=device), "demo.valid": torch.ones(bsize, device=device),
+              "demo.frames_left": torch.randint(0, 40, (bsize,), device=device).float(),
+              "demo.has_next": torch.randint(0, 2, (bsize,), device=device).float(),
               "obj_orient": torch.rand(bsize, cfg.num_objects, cfg.orient_dim, device=device)})
     return b
 

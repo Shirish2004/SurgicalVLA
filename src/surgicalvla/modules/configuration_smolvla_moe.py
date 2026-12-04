@@ -175,6 +175,8 @@ class SmolVLAMoEConfig(SmolVLAConfig):
     rot_action_scale: float = 0.5
     lang_contrast_weight: float = 0.0
     lang_contrast_margin: float = 0.05
+    lang_film: bool = False
+    lang_film_width: int = 256
 
     @property
     def uses_planner(self) -> bool:

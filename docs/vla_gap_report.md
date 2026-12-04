@@ -23,7 +23,7 @@ Each section states what the code does, the gap, the change made in this iterati
 
 **Gap.** LIBERO-Plus [R22b] shows that current VLAs are most fragile to camera and robot-initial-state changes and often ignore language. In LIBERO-Spatial the ten tasks share objects and differ only in which bowl the instruction names, so a policy that keys on layout rather than language succeeds on fixed initial states and fails when the layout is perturbed. Without augmentation the policy can also overfit to exact pixel positions; OpenVLA-OFT reports image augmentation as part of its LIBERO recipe [R40].
 
-**Change.** (a) `training/augment.py: BatchImageAugment` (`run.image_aug`): per-sample random-resized crop and small rotation via one affine grid, brightness/contrast/saturation/hue jitter, on GPU, training only. (b) Language counterfactual hinge (`lang_contrast_weight`): the same noisy chunk is denoised with the instruction of another batch row; the loss requires the flow error under the wrong instruction to exceed the error under the right one by a margin, only on rows whose instructions differ. This is self-supervised (instruction strings come with the demonstrations). (c) Evaluation-time instruction perturbation (`SVLA_LANG_MODE=blank|swap`) for language-ablation and goal-swap sensitivity.
+**Change.** (a) `training/augment.py: BatchImageAugment` (`run.image_aug`): per-sample random-resized crop and small rotation via one affine grid, brightness/contrast/saturation/hue jitter, on GPU, training only. (b) Language counterfactual hinge (`lang_contrast_weight`): the same noisy chunk is denoised with the instruction of another batch row; the loss requires the flow error under the wrong instruction to exceed the error under the right one by a margin, only on rows whose instructions differ. This is self-supervised (instruction strings come with the demonstrations). (c) Language FiLM (`lang_film`): the pooled VLM output over the instruction tokens modulates the input norm of every expert layer (zero-initialised, so training starts at the unmodified policy), the conditioning OpenVLA-OFT adds for language grounding [R40]. (d) Evaluation-time instruction perturbation (`SVLA_LANG_MODE=blank|swap`) for language-ablation and goal-swap sensitivity.
 
 **Measured by.** LIBERO-Plus per-axis and per-level success and ΔSR against unperturbed LIBERO; language drop (normal − blank, normal − swap); `language_ignored` failures (success at the original goal under a swapped instruction).
 
@@ -52,6 +52,12 @@ Each section states what the code does, the gap, the change made in this iterati
 **Gap.** Optimisation precision silently limits every fine-tune, and late in the cosine schedule the expert stops learning.
 
 **Change.** `run.fp32_trainable`: trainable parameters are kept in FP32 (autocast BF16 compute); checkpoints load into the BF16 inference model unchanged. This is the cheapest candidate with a known mechanism and is screened first (card H007).
+
+## 6. Backbone (unrestricted since 2026-12-04)
+
+**Current.** SmolVLM2-500M, first 16 of 32 decoder layers, frozen; SigLIP frozen.
+
+**Change.** Matched from-scratch probes (H012, H013): all 32 layers; SmolVLM2-2.2B (Apache-2.0) at half depth; LoRA r32 on decoder and SigLIP with FP32 adapters; full VLM fine-tuning as an optional arm. Same recipe (FP32 master weights, augmentation), same steps and screen seeds; cost reported with `tools/profile_policy.py`.
 
 ## Evaluation suite (Phase 3)
 

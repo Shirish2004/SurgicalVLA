@@ -30,3 +30,9 @@ Deadline: 2026-12-04 evening. User away; act without asking; rewrite paper/main.
 - After the queue: python3 paper/make_main_numbers.py; /usr/bin/python3 paper/fig_pca.py; python3 tools/make_claims.py; latexmk in paper/ (outdir build_main); bash paper/check_submission.sh paper/build_main/main.pdf; review the outcome-dependent sentences (abstract, Against SmolVLA, What the policies represent), then commit.
 - Precision audit: H002/H005 void (bf16, no fp32 master). Card H007 (fp32 master weights) pre-registered.
 - Deadline: RSS Stage 1, 2026-12-04 AoE = 2026-12-05 17:30 IST.
+
+## 2026-12-04 12:10 IST — new user task (architecture audit + SOTA push, all benchmarks)
+- User: improve SurgicalVLA beyond SOTA on LIBERO (all suites), LIBERO-Plus, VLABench; architectural changes allowed; commit on this branch only; no permission asks; remove unneeded checkpoints; use Seagate; stream datasets.
+- Done: docs/vla_gap_report.md (Phase 1), new modules (termination.py, boundary.py, training/augment.py), evaluation package src/surgicalvla/evaluation, scripts/publication_report.py, tools/profile_policy.py, tools/fit_orientation_cone.py, cards H008-H011, tests/test_v3_modules.py.
+- Next GPU job after iter07: WAIT_PID=<iter07 pid> nohup evolution/run_iter08.sh (arms h007_fp32, h008_aug, h009_lang). Promote the best arm to a full 30k run from smolvla base with 3 canonical seeds.
+- Python on this volume starts very slowly while an eval runs (minutes); run tests in background.

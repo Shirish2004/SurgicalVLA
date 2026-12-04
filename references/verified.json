@@ -78,8 +78,8 @@
   "arxiv": "2510.13626",
   "title": "LIBERO-Plus: In-depth Robustness Analysis of Vision-Language-Action Models",
   "first_author": "Senyu Fei",
-  "verified_on": "2026-11-29",
-  "source": "paper/refs_verified.csv (arxiv.org/abs)"
+  "verified_on": "2026-12-04",
+  "source": "arxiv.org/abs (fetched 2026-12-04)"
  },
  "R34": {
   "arxiv": "1905.00414",
@@ -101,5 +101,40 @@
   "first_author": "Paulius Micikevicius",
   "verified_on": "2026-12-04",
   "source": "arxiv.org/abs"
+ },
+ "R40": {
+  "arxiv": "2502.19645",
+  "title": "Fine-Tuning Vision-Language-Action Models: Optimizing Speed and Success",
+  "first_author": "Moo Jin Kim",
+  "verified_on": "2026-12-04",
+  "source": "arxiv.org/abs (fetched 2026-12-04)"
+ },
+ "R41": {
+  "arxiv": "1812.07035",
+  "title": "On the Continuity of Rotation Representations in Neural Networks",
+  "first_author": "Yi Zhou",
+  "verified_on": "2026-12-04",
+  "source": "arxiv.org/abs (fetched 2026-12-04)"
+ },
+ "R42": {
+  "arxiv": "2412.18194",
+  "title": "VLABench: A Large-Scale Benchmark for Language-Conditioned Robotics Manipulation with Long-Horizon Reasoning Tasks",
+  "first_author": "Shiduo Zhang",
+  "verified_on": "2026-12-04",
+  "source": "arxiv.org/abs (fetched 2026-12-04)"
+ },
+ "R43": {
+  "arxiv": "2207.12598",
+  "title": "Classifier-Free Diffusion Guidance",
+  "first_author": "Jonathan Ho",
+  "verified_on": "2026-12-04",
+  "source": "arxiv.org/abs (fetched 2026-12-04)"
+ },
+ "R44": {
+  "doi": "10.1186/s12984-015-0090-9",
+  "title": "On the analysis of movement smoothness (SPARC)",
+  "first_author": "Sivakumar Balasubramanian",
+  "verified_on": null,
+  "source": "unverified"
  }
 }

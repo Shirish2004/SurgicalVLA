@@ -240,3 +240,21 @@ dataset's `observation.state` and `action` columns and kept as a small `.npz` un
 ### `hub:`
 
 As in SFT. RL models are named `<b>-rl-<mode>-<suite>-s<seed>`.
+
+## v3 switches (docs/vla_gap_report.md)
+
+All default to off, so every earlier run and checkpoint behaves as before.
+
+| Key | Default | What it is for |
+|---|---|---|
+| `run.fp32_trainable` | false | keep trainable parameters in FP32 under BF16 autocast (AdamW updates that BF16 weights would round away) |
+| `run.image_aug.enabled` | false | GPU image augmentation in training: `crop_scale` 0.9, `rotate_deg` 5, `brightness`/`contrast`/`saturation` 0.2, `hue` 0.05, `prob` 1.0 |
+| `smolvla_moe.lang_contrast_weight`, `lang_contrast_margin` | 0, 0.05 | hinge: flow error under another row's instruction must exceed the error under the true instruction by the margin |
+| `smolvla_moe.termination` | false | progress / done / has-next head trained from demonstration timing (`termination_window` 10 frames, `termination_weight` 0.1) |
+| `smolvla_moe.termination_gate_subgoal` | true | scale the planner's fed-back sub-goal token by p(has-next) |
+| `smolvla_moe.halt_on_done`, `halt_threshold`, `halt_patience` | false, 0.9, 2 | hold pose after `halt_patience` chunks with p(done) above the threshold |
+| `smolvla_moe.orient_boundary` | false | box and tool-axis cone hinge on the denoised chunk (cone fitted from demonstrations: `orient_boundary_quantile` 0.995 + `orient_boundary_margin_deg` 5) |
+| `smolvla_moe.orient_boundary_project` | false | project each executed chunk into the box and cone at inference |
+| `smolvla_moe.rot_action_scale` | 0.5 | controller rotation per unit action (LIBERO OSC: 0.5 rad) |
+
+Evaluation switches (environment, `scripts/lerobot_eval.py`): `SVLA_EVAL_TRAJ` (1: write `trajectories/episodes.jsonl` and per-rollout arrays), `SVLA_SAVE_TRAJ` (1: keep the arrays), `SVLA_LANG_MODE` (`normal`, `blank`, `swap`), `SVLA_OBV_CONE` (cone file from `tools/fit_orientation_cone.py`), `SVLA_EVAL_FPS` (20). Aggregate with `scripts/publication_report.py --runs name=dir ... --out dir`.

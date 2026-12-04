@@ -111,3 +111,26 @@ def test_stats_halting_taxonomy_suites_export():
     assert libero_plus_axis("pick_bowl_light_level3")[0] == "light"
     assert perturb_tasks(["a", "b", "a"], "swap") == {"a": "b", "b": "a"}
     assert "\\toprule" in latex_table([{"m": "x", "sr": 1.0}], [("m", "M"), ("sr", "SR")], "c", "l")
+
+
+def test_governor_duty_tick_sleeps_proportionally():
+    import time
+
+    import pytest
+
+    pytest.importorskip("pynvml")
+    from surgicalvla.governor import GpuGovernor
+
+    try:
+        g = GpuGovernor(duty=0.8, quantum=0.01)
+    except Exception:
+        pytest.skip("no NVML device")
+    g.close()
+    if torch.cuda.is_available():
+        torch.cuda.synchronize()
+    g.streak = 0
+    g._tick = time.perf_counter() - 0.04
+    assert 0.009 < g.duty_tick() < 0.02
+    g.streak = 2
+    g._tick = time.perf_counter() - 0.04
+    assert g.duty_tick() >= 1.5

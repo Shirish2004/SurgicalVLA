@@ -14,7 +14,7 @@ from lerobot.policies.smolvla.processor_smolvla import make_smolvla_pre_post_pro
 from lerobot.utils.constants import OBS_LANGUAGE_ATTENTION_MASK, OBS_LANGUAGE_TOKENS
 from torch.utils.data import DataLoader, IterableDataset
 
-from surgicalvla.governor import governor
+from surgicalvla.governor import duty_cycle_layers, governor
 from surgicalvla.training.sampler import ResumableRandomSampler
 from surgicalvla.utils.ema import EMA
 from surgicalvla.utils.logrun import ExperimentLogger
@@ -402,6 +402,8 @@ class Trainer:
     def fit(self):
         self.policy.train()
         gov = governor()
+        if gov is not None and gov.duty > 0:
+            print(f"→ governor duty cycle {gov.duty:.2f} on {duty_cycle_layers(self.policy)} layers", flush=True)
         importance = ImportanceAccumulator() if os.environ.get("SVLA_IMPORTANCE_OUT") else None
         if gov is not None and torch.cuda.is_available():
             free, total = torch.cuda.mem_get_info()

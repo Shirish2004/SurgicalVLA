@@ -37,7 +37,7 @@ A reactive skill graph executed by SurgicalVLA itself:
 - Conditions: heads on the pooled VLM prefix. Phase-done and has-next come from the termination head; a failure head (as in R49) is trained from the policy's own simulated rollouts (outcome only, no labels); the orientation boundary is a guard condition for surgical safety.
 - Memory: event-keyed tokens. A keyframe token is written only when a phase-done condition fires, so memory content depends on task events, not on the execution horizon. This is the structural fix for the H014 failure, replacing lag randomisation.
 - Recovery: when the failure head or a stalled progress estimate fires, retrace the recent executed motion back to the last phase keyframe (R49), then resample the chunk with consensus selection over N flow samples. The VLM prefix KV cache is reused, so N samples cost N action-expert passes and no extra backbone pass.
-- Selection: verifier-free consensus (medoid of N denoised chunks) first; a learned verifier (R52) only if consensus fails. R50's warning about reward hacking under best-of-N applies to learned verifiers, so the consensus baseline comes first.
+- Selection: verifier-free consensus (medoid of N denoised chunks) first; a learned verifier (R52) only if consensus fails. The reported reward hacking of best-of-N with imperfect verifiers (arXiv 2611.33398, unverified) applies to learned verifiers, so the consensus baseline comes first.
 
 ## 4. Claimed novelty
 

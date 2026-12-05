@@ -60,3 +60,4 @@
 - Queue (iter13): r25 screen continues, then single-factor arms on the s_mem recipe (s_film, s_term, s_bound; control s_mem 83.3%), then the base arms (H008/H009 on smolvla_30k, iter09 backbone, iter10 FiLM/LoRA).
 - r25 (full_25k, SAM3 version, no planner; h10, seeds 7002-7004): 84.3% vs s_mem 83.3% → difference inside the noise band (SE ≈ 2.1 points at 300 episodes). The v2/v3 changes have not beaten the SAM3 version yet. Matched check queued: r25c = full_25k + the same 3k FP32 continuation as s_mem.
 - Revert rule: if no single-factor arm (s_film, s_term, s_bound) lifts s_mem above r25c, SurgicalVLA reverts to the full_25k design; the base optimisation results are then applied to it.
+- s_film (s_mem + language FiLM only): 80.0% on seeds 7002-7004 at h10 vs s_mem 83.3% → −3.3 points, killed. Val FM 0.182 vs 0.181. Language FiLM is the likely cause of most of the s_v3 drop.

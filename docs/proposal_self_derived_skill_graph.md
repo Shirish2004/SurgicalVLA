@@ -55,3 +55,17 @@ A reactive skill graph executed by SurgicalVLA itself:
 | H015d | Full skill graph (phase nodes + conditions + recovery) | continuation | Long, Goal, LIBERO-Plus, handover | below the best of a-c |
 
 H015b and H015d depend on the termination head; its single-factor screen (s_term) is running.
+
+## 6. Revision (user constraint, 2026-12-05): in-model and benchmark-agnostic only
+
+Every change must live inside the VLA and apply to any task of any benchmark. External task trees, VLM condition checkers and per-benchmark controllers are out. The plan becomes:
+
+| Card | Change | Where it lives | Why it is general |
+|---|---|---|---|
+| H015a | Consensus decoding: N flow samples from one cached prefix, execute the medoid chunk | sampler | applies to every chunk of every task; no training |
+| H015c | Event-keyed memory: a memory token is written when the model's own phase-done signal fires (gripper events and speed minima in training) | planner memory | removes the dependence on execution horizon for any task length |
+| H016 | Self-derived recovery training: perturb demonstration states and supervise the action that returns to the demonstrated path | training data and loss | teaches recovery from the same demos, for every task, without recovery demos or labels |
+| H017 | Progress head as an auxiliary objective, not as a controller | prefix heads | shapes the representation with task progress; useful for any task with a goal |
+| H015b | Failure-triggered resampling: when the progress head stalls, resample with consensus instead of retracing | sampler | uses only model signals; no scripted motion |
+
+Dropped: hand-built or VLM-built behaviour trees, VLM condition checks, retrace-to-keyframe motion scripts.

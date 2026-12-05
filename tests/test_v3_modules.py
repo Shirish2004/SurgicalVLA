@@ -206,3 +206,12 @@ def test_demo_event_memory_is_horizon_free():
     first = int(d["keys"][0])
     assert dt.memory_frame(d, first - 1) == -1
     assert dt.memory_frame(d, first + 5) == first
+
+
+def test_to_uint8_channels_last():
+    from surgicalvla.evaluation.recorder import to_uint8
+
+    x = torch.rand(2, 3, 8, 8)
+    out = to_uint8(x)
+    assert out.shape == (2, 8, 8, 3) and out.dtype == np.uint8
+    assert to_uint8(np.zeros((2, 8, 8, 3), np.uint8)).shape == (2, 8, 8, 3)

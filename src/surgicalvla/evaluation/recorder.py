@@ -21,6 +21,15 @@ def _np(x) -> np.ndarray | None:
     return np.asarray(x, dtype=float)
 
 
+def to_uint8(x) -> np.ndarray:
+    a = x.detach().cpu().numpy() if torch.is_tensor(x) else np.asarray(x)
+    if a.dtype != np.uint8:
+        a = np.clip(a * 255.0 if a.max() <= 1.0 else a, 0, 255).astype(np.uint8)
+    if a.ndim == 4 and a.shape[1] in (1, 3):
+        a = a.transpose(0, 2, 3, 1)
+    return a
+
+
 class _Proxy:
     def __init__(self, inner, hook, before: bool = False):
         self._inner, self._hook, self._before = inner, hook, before
@@ -65,6 +74,7 @@ class RolloutRecorder:
         self.halted: list[np.ndarray] = []
         self.step_s: list[float] = []
         self.tasks: list[str] = []
+        self.frames: dict[str, list[np.ndarray]] = {}
         self._t0 = None
 
     def wrap(self, kwargs: dict) -> dict:
@@ -83,6 +93,10 @@ class RolloutRecorder:
             self.states.append(_np(st).reshape(_np(st).shape[0], -1))
         if isinstance(obs, dict) and not self.tasks and obs.get("task") is not None:
             self.tasks = [str(t) for t in obs["task"]]
+        if isinstance(obs, dict) and os.environ.get("SVLA_SAVE_FRAMES", "0") == "1":
+            for k, v in obs.items():
+                if k.startswith("observation.images.") and v is not None:
+                    self.frames.setdefault(k, []).append(to_uint8(v))
 
     def _on_action(self, _x, out) -> None:
         if self._t0 is not None:
@@ -135,6 +149,9 @@ class RolloutRecorder:
                 np.savez_compressed(self.dir / f"r{self.rollout:04d}.npz", state=S, lengths=np.asarray(lengths),
                                     success=np.asarray(s_any), **({"action": A} if A is not None else {}),
                                     **({"p_done": P} if P is not None else {}))
+            if self.frames:
+                np.savez_compressed(self.dir / f"f{self.rollout:04d}.npz", tasks=np.asarray(self.tasks),
+                                    **{k.removeprefix("observation.images."): np.stack(v, 1) for k, v in self.frames.items()})
 
 
 def perturb_tasks(descriptions: list[str], mode: str) -> dict[str, str]:
@@ -146,4 +163,4 @@ def perturb_tasks(descriptions: list[str], mode: str) -> dict[str, str]:
     return {d: d for d in uniq}
 
 
-__all__ = ["RolloutRecorder", "perturb_tasks"]
+__all__ = ["RolloutRecorder", "perturb_tasks", "to_uint8"]

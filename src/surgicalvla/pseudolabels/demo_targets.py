@@ -84,7 +84,8 @@ def load_trajectories(root: str | Path, cache_dir: str | Path | None = None) -> 
 
 class DemoTargets:
     def __init__(self, trajectories: dict[int, tuple[np.ndarray, np.ndarray]], layout: ProprioLayout,
-                 horizons: list[int], num_phases: int = 4, chunk: int = 50, memory_lags: list[int] | None = None):
+                 horizons: list[int], num_phases: int = 4, chunk: int = 50, memory_lags: list[int] | None = None,
+                 memory_mode: str = "lag"):
         self.traj = trajectories
         self.layout = layout
         self.horizons = [int(h) for h in horizons]
@@ -92,6 +93,7 @@ class DemoTargets:
         self.chunk = int(chunk)
         self.memory_lags = [int(x) for x in memory_lags] if memory_lags else [self.chunk]
         self._rng = np.random.default_rng()
+        self.memory_mode = memory_mode
         self._ep: dict[int, dict] = {}
 
     @property
@@ -149,12 +151,19 @@ class DemoTargets:
         out["demo.time_to_subgoal"] = np.float32(min(1.0, (kf - t) / self.chunk))
         out["demo.subgoal_phase"] = np.int64(min(int(d["phase"][kf]), self.num_phases - 1))
         out["demo.subgoal_complete"] = np.float32(kf - t <= self.chunk)
-        lag = self.memory_lags[0] if len(self.memory_lags) == 1 else int(self._rng.choice(self.memory_lags))
-        out["demo.memory"] = self.memory(d, t - lag)
+        out["demo.memory"] = self.memory(d, self.memory_frame(d, t))
         out["demo.frames_left"] = np.float32(n - 1 - t)
         out["demo.has_next"] = np.float32(kf < n - 1)
         out["demo.valid"] = np.float32(1)
         return out
+
+    def memory_frame(self, d: dict, t: int) -> int:
+        if self.memory_mode == "event":
+            ev = d["keys"][:-1][: self.num_phases - 1]
+            ev = ev[ev <= t]
+            return int(ev[-1]) if len(ev) else -1
+        lag = self.memory_lags[0] if len(self.memory_lags) == 1 else int(self._rng.choice(self.memory_lags))
+        return t - lag
 
     def memory(self, d: dict, t: int) -> np.ndarray:
         m = np.zeros(self.num_phases + 3, np.float32)

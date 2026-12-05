@@ -1,4 +1,5 @@
 import math
+import pytest
 
 import numpy as np
 import torch
@@ -157,3 +158,51 @@ def test_boundary_gradient_finite_inside_cone():
     losses = b.loss(acts, state, torch.ones(2))
     (losses["boundary_cone_loss"] + losses["boundary_box_loss"]).backward()
     assert torch.isfinite(acts.grad).all()
+
+
+def test_consensus_chunk_picks_medoid_on_executed_dims():
+    from surgicalvla.modules.modeling_smolvla_moe import consensus_chunk
+
+    base = torch.zeros(1, 5, 50, 32)
+    base[0, 1, :, :7] = 0.1
+    base[0, 2, :, :7] = 0.2
+    base[0, 3, :, :7] = 5.0
+    base[0, 4, :, :7] = -5.0
+    base[0, :, :, 7:] = torch.randn(5, 50, 25) * 100
+    out = consensus_chunk(base, 7, 10)
+    assert torch.allclose(out[0, :, :7], torch.full((50, 7), 0.1))
+    assert torch.equal(consensus_chunk(base[:, :1], 7, 10), base[:, 0])
+
+
+def test_event_memory_written_only_on_phase_advance():
+    from surgicalvla.modules.modeling_smolvla_moe import event_memory
+
+    def m(p, prog):
+        v = torch.zeros(1, 7)
+        v[0, 0] = prog
+        v[0, 1 + p] = 1
+        v[0, 6] = 1
+        return v
+
+    mem, ph = event_memory(m(0, 0.1), None, None, 4)
+    assert torch.equal(mem, torch.zeros(1, 7)) and int(ph) == 0
+    mem, ph = event_memory(m(1, 0.3), mem, ph, 4)
+    assert float(mem[0, 0]) == pytest.approx(0.3) and int(ph) == 1
+    mem2, ph2 = event_memory(m(1, 0.5), mem, ph, 4)
+    assert torch.equal(mem2, mem) and int(ph2) == 1
+    mem3, _ = event_memory(m(0, 0.6), mem2, ph2, 4)
+    assert torch.equal(mem3, mem)
+
+
+def test_demo_event_memory_is_horizon_free():
+    from surgicalvla.pseudolabels.demo_targets import DemoTargets, ProprioLayout
+
+    st = np.zeros((100, 8), np.float32)
+    st[:, 0] = np.linspace(0, 1, 100)
+    act = np.zeros((100, 7), np.float32)
+    act[40:, 6] = 1
+    dt = DemoTargets({0: (st, act)}, ProprioLayout((0, 3), None, "none", (6,)), [10], chunk=50, memory_mode="event")
+    d = dt._episode(0)
+    first = int(d["keys"][0])
+    assert dt.memory_frame(d, first - 1) == -1
+    assert dt.memory_frame(d, first + 5) == first

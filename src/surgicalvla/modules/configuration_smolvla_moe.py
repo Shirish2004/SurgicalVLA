@@ -177,6 +177,9 @@ class SmolVLAMoEConfig(SmolVLAConfig):
     lang_contrast_margin: float = 0.05
     lang_film: bool = False
     planner_memory_lags: list[int] = field(default_factory=list)
+    planner_memory_mode: str = "lag"
+    consensus_samples: int = 1
+    consensus_horizon: int = 10
     lang_film_width: int = 256
 
     @property

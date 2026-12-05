@@ -155,7 +155,8 @@ def build_demo_targets(cfg: dict, config, repo_id: str, dataset, root: str | Non
     cache_dir = Path((cfg.get("aux") or {}).get("sidecar_root") or "pseudolabels") / ".demo" / re.sub(r"[^A-Za-z0-9._-]+", "__", repo_id)
     return DemoTargets(load_trajectories(data_root, cache_dir), ProprioLayout.from_config(config),
                        list(config.anticipation_horizons), config.num_phases, config.chunk_size,
-                       memory_lags=list(getattr(config, "planner_memory_lags", []) or []))
+                       memory_lags=list(getattr(config, "planner_memory_lags", []) or []),
+                       memory_mode=getattr(config, "planner_memory_mode", "lag"))
 
 
 def build_orient_inputs(cfg: dict, config, repo_id: str, aux_targets):

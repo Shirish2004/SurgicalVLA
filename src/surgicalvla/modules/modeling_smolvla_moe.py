@@ -43,6 +43,23 @@ from surgicalvla.modules.object_encoder import (
 )
 
 
+def event_memory(new: Tensor, memory: Tensor | None, phase: Tensor | None, num_phases: int) -> tuple[Tensor, Tensor]:
+    cur = new[:, 1 : 1 + num_phases].argmax(-1)
+    if memory is None or phase is None or memory.shape[0] != new.shape[0]:
+        memory, phase = torch.zeros_like(new), torch.zeros_like(cur)
+    fire = cur > phase
+    return torch.where(fire[:, None], new, memory), torch.where(fire, cur, phase)
+
+
+def consensus_chunk(chunks: Tensor, action_dim: int, horizon: int) -> Tensor:
+    if chunks.shape[1] == 1:
+        return chunks[:, 0]
+    view = chunks[:, :, :horizon, :action_dim].flatten(2).float()
+    cost = torch.cdist(view, view).sum(-1)
+    pick = cost.argmin(1)
+    return chunks[torch.arange(chunks.shape[0], device=chunks.device), pick]
+
+
 @dataclass
 class PrefixState:
     embs: Tensor
@@ -295,6 +312,7 @@ class SmolVLAMoEModel(nn.Module):
                          if c.orient_boundary or c.orient_boundary_project else None)
         self._suffix_ctx: Tensor | None = None
         self._plan_memory: Tensor | None = None
+        self._event_phase: Tensor | None = None
         self.stall = StallMonitor()
         self.last_indicators: dict[str, Tensor] = {}
         for layer in self._moe_layers:
@@ -329,7 +347,12 @@ class SmolVLAMoEModel(nn.Module):
     def _after_chunk(self, pred: dict | None) -> None:
         if self.planner is None or pred is None:
             return
-        self._plan_memory = self.planner.memory_from(pred).detach()
+        new = self.planner.memory_from(pred).detach()
+        if self.config.planner_memory_mode == "event":
+            self._plan_memory, self._event_phase = event_memory(new, self._plan_memory, self._event_phase,
+                                                                self.config.num_phases)
+        else:
+            self._plan_memory = new
         ind = self.planner.indicators(pred)
         ind["stall"] = self.stall.update(ind["progress"])
         self.last_indicators = {k: v.detach().float().cpu() for k, v in ind.items()}
@@ -569,6 +592,7 @@ class SmolVLAMoEModel(nn.Module):
         self._cot_cache = None
         self._cot_step = 0
         self._plan_memory = None
+        self._event_phase = None
         self._suffix_ctx = None
         self.stall.reset()
         self.last_indicators = {}
@@ -952,10 +976,16 @@ class SmolVLAMoEModel(nn.Module):
                 state.shape[0], self.config.chunk_size, self.config.max_action_dim, device=state.device
             )
         steps = self.config.num_steps if num_steps is None else int(num_steps)
-        x = noise
+        n = max(1, int(self.config.consensus_samples))
+        draws = [noise] + [torch.randn_like(noise) for _ in range(n - 1)]
+        chunks = torch.stack([self._integrate(prefix, x, steps) for x in draws], dim=1)
+        x = consensus_chunk(chunks, self.config.action_feature.shape[0], self.config.consensus_horizon)
+        return self._constrain(x, state)
+
+    def _integrate(self, prefix: PrefixState, x: Tensor, steps: int) -> Tensor:
         for step in range(steps):
             throttle()
-            t = torch.full((state.shape[0],), 1.0 - step / steps, dtype=torch.float32, device=state.device)
+            t = torch.full((x.shape[0],), 1.0 - step / steps, dtype=torch.float32, device=x.device)
             v = self.denoise_step(
                 prefix.pad_masks,
                 prefix.cache,
@@ -965,7 +995,7 @@ class SmolVLAMoEModel(nn.Module):
                 prefix_att_masks=prefix.att_masks,
             )
             x = x + v * (-1.0 / steps)
-        return self._constrain(x, state)
+        return x
 
     @torch.no_grad()
     def _after_termination(self, term: dict | None) -> None:

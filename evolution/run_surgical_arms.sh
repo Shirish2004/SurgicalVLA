@@ -13,8 +13,9 @@ mkdir -p evolution/logs
 say() { echo "$(date '+%F %T') $*" | tee -a "$LOG"; ~/.local/bin/notify "SurgicalVLA iter11: $*" >/dev/null 2>&1 || true; }
 export PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True SVLA_OBV_CONE=$PWD/analysis/orientation_cone_libero_spatial.json
 screen() {
-  local name=$1 ck=$2
-  pixi run -e sim-eval python scripts/horizon_sweep.py run --policy $ck --name ${name}_screen --seeds $SCREEN_SEEDS --horizons 10 \
+  local name=$1 ck=$2; shift 2
+  local extra=(); for kv in "$@"; do extra+=(--policy-arg "$kv"); done
+  pixi run -e sim-eval python scripts/horizon_sweep.py run --policy $ck --name ${name}_screen --seeds $SCREEN_SEEDS --horizons 10 "${extra[@]}" \
     >> evolution/logs/${name}.log 2>&1 \
     && say "✓ $name screen: $(tr -d '\n ' < results/horizon_sweep/${name}_screen/selection.json)" || say "⚠ $name screen failed"
 }
@@ -38,6 +39,9 @@ for a in $ARMS; do
     s_mem) arm s_mem "$LAGS" ;;
     s_mem_aug) arm s_mem_aug "$LAGS" run.image_aug.enabled=true ;;
     r25c) arm r25c "$LAGS" ;;
+    c4) say "→ screen s_mem with consensus decoding N=4"; screen c4 outputs/evo/s_mem/seed0/checkpoints/step_3000 consensus_samples=4 ;;
+    c8) say "→ screen s_mem with consensus decoding N=8"; screen c8 outputs/evo/s_mem/seed0/checkpoints/step_3000 consensus_samples=8 ;;
+    e_mem) arm e_mem smolvla_moe.planner_memory_mode=event ;;
     s_film) arm s_film "$LAGS" smolvla_moe.lang_film=true ;;
     s_term) arm s_term "$LAGS" smolvla_moe.termination=true ;;
     s_bound) arm s_bound "$LAGS" smolvla_moe.orient_boundary=true ;;

@@ -35,6 +35,9 @@ for a in $ARMS; do
     s_ref) say "→ screen full_30k (reference)"; screen s_ref $CKPT ;;
     s_mem) arm s_mem "$LAGS" ;;
     s_mem_aug) arm s_mem_aug "$LAGS" run.image_aug.enabled=true ;;
+    s_film) arm s_film "$LAGS" smolvla_moe.lang_film=true ;;
+    s_term) arm s_term "$LAGS" smolvla_moe.termination=true ;;
+    s_bound) arm s_bound "$LAGS" smolvla_moe.orient_boundary=true ;;
     s_v3) arm s_v3 "$LAGS" run.image_aug.enabled=true smolvla_moe.lang_film=true smolvla_moe.termination=true smolvla_moe.orient_boundary=true ;;
   esac
 done

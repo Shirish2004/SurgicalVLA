@@ -78,3 +78,4 @@
 - iter09 b2200_12 (SmolVLM2-2.2B, 12 layers, micro-batch 8): out of memory in the first forward pass (14.4 GiB cap); retried as b2200_12s at micro-batch 4 × accumulation 8 (same effective batch 32). iter10 reduced to a_lora32: language FiLM was already killed on SurgicalVLA (−3.3 points).
 - b2200_12s (micro-batch 4) also out of memory in the forward pass; a_lora32 running; b2200_12m (micro-batch 2 × 16) queued after it. If micro-batch 2 fails too, the 2.2B backbone is recorded as infeasible under the 14.4 GiB governor cap on this GPU.
 - a_lora32 (micro-batch 16) out of memory at the first step: LoRA on text and vision backpropagates through the VLM. Retry a_lora32s at micro-batch 8 × 4 queued after b2200_12m.
+- b2200_12m (SmolVLM2-2.2B, 12 layers, micro-batch 2 × 16) fits: step time 6.8 s vs 0.95 s for b500_16 (about 7×); 6000 steps ≈ 11 h.

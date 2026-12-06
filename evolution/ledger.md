@@ -76,3 +76,4 @@
 - iter09 b500_16 (SmolVLM2-500M, 16 layers, from scratch, 6k steps, FP32 + aug): 73.0% at h10 — reference for the backbone arms (b500_32, b2200_12) at the same budget.
 - iter09 b500_32 (all 32 SmolVLM2-500M layers): 72.0% vs b500_16 73.0% at matched budget → killed; step time 1.81 s vs 0.95 s. Depth truncation to 16 layers costs no success on Spatial here.
 - iter09 b2200_12 (SmolVLM2-2.2B, 12 layers, micro-batch 8): out of memory in the first forward pass (14.4 GiB cap); retried as b2200_12s at micro-batch 4 × accumulation 8 (same effective batch 32). iter10 reduced to a_lora32: language FiLM was already killed on SurgicalVLA (−3.3 points).
+- b2200_12s (micro-batch 4) also out of memory in the forward pass; a_lora32 running; b2200_12m (micro-batch 2 × 16) queued after it. If micro-batch 2 fails too, the 2.2B backbone is recorded as infeasible under the 14.4 GiB governor cap on this GPU.

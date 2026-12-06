@@ -29,6 +29,7 @@ for a in $ARMS; do
   case $a in
     b500_16) arm b500_16 ;;
     b500_32) arm b500_32 model.num_vlm_layers=32 ;;
+    b2200_12m) arm b2200_12m model.vlm_model_name=HuggingFaceTB/SmolVLM2-2.2B-Instruct model.num_vlm_layers=12 run.batch_size=2 run.grad_accum=16 ;;
     b2200_12s) arm b2200_12s model.vlm_model_name=HuggingFaceTB/SmolVLM2-2.2B-Instruct model.num_vlm_layers=12 run.batch_size=4 run.grad_accum=8 ;;
     b2200_12) arm b2200_12 model.vlm_model_name=HuggingFaceTB/SmolVLM2-2.2B-Instruct model.num_vlm_layers=12 run.batch_size=8 run.grad_accum=4 ;;
   esac

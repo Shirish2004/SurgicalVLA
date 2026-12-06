@@ -36,3 +36,11 @@ Deadline: 2026-12-04 evening. User away; act without asking; rewrite paper/main.
 - Done: docs/vla_gap_report.md (Phase 1), new modules (termination.py, boundary.py, training/augment.py), evaluation package src/surgicalvla/evaluation, scripts/publication_report.py, tools/profile_policy.py, tools/fit_orientation_cone.py, cards H008-H011, tests/test_v3_modules.py.
 - Next GPU job after iter07: WAIT_PID=<iter07 pid> nohup evolution/run_iter08.sh (arms h007_fp32, h008_aug, h009_lang). Promote the best arm to a full 30k run from smolvla base with 3 canonical seeds.
 - Python on this volume starts very slowly while an eval runs (minutes); run tests in background.
+
+## 2026-12-06 08:50
+- SurgicalVLA reverted to the full_25k design; reference r25c (full_25k + 3k FP32), 86.3% at h10 on seeds 7002-7004.
+- Killed on SurgicalVLA: language FiLM, termination head, augmentation (continuation), consensus decoding, event memory; orientation boundary neutral (kept optional for safety).
+- Killed on base: H008 augmentation (continuation), H009 language contrast. Kept: H007 FP32 trainable weights.
+- Running: iter09 backbone arms from scratch (b500_16, b500_32, b2200_12), then iter10 (FiLM, LoRA).
+- H016: frame capture + rollout exporter built; cache build and mixed loader pending (one to two GPU-days).
+- Storage: / at 0.8% free and Volume at 7.3% free, both from data outside the project; user asked which folders may go.

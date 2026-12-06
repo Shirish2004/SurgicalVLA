@@ -74,3 +74,4 @@
 - H008 base (smolvla_30k + 3k FP32 + augmentation): 84.7% vs H007 85.3% → no gain in a continuation; augmentation stays a candidate only for full-length training (same result as on SurgicalVLA).
 - H009 base (smolvla_30k + 3k FP32 + language contrastive hinge): 83.7% vs H007 85.3% → killed. The hinge was nearly inactive (lang_gap ~0.72 already, loss ~1e-3): the base already conditions on the instruction on Spatial; the gap this targets is language perturbation (LIBERO-Plus), not clean Spatial.
 - iter09 b500_16 (SmolVLM2-500M, 16 layers, from scratch, 6k steps, FP32 + aug): 73.0% at h10 — reference for the backbone arms (b500_32, b2200_12) at the same budget.
+- iter09 b500_32 (all 32 SmolVLM2-500M layers): 72.0% vs b500_16 73.0% at matched budget → killed; step time 1.81 s vs 0.95 s. Depth truncation to 16 layers costs no success on Spatial here.

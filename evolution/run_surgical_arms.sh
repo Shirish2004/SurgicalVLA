@@ -39,6 +39,7 @@ for a in $ARMS; do
     s_mem) arm s_mem "$LAGS" ;;
     s_mem_aug) arm s_mem_aug "$LAGS" run.image_aug.enabled=true ;;
     r25c) arm r25c "$LAGS" ;;
+    r25l) arm r25l "$LAGS" smolvla_moe.vlm_lora_rank=32 smolvla_moe.vlm_lora_alpha=32.0 "smolvla_moe.vlm_lora_parts=['text','vision']" run.batch_size=4 run.grad_accum=8 ;;
     c4) say "→ screen s_mem with consensus decoding N=4"; screen c4 outputs/evo/s_mem/seed0/checkpoints/step_3000 consensus_samples=4 ;;
     c8) say "→ screen s_mem with consensus decoding N=8"; screen c8 outputs/evo/s_mem/seed0/checkpoints/step_3000 consensus_samples=8 ;;
     e_mem) arm e_mem smolvla_moe.planner_memory_mode=event ;;

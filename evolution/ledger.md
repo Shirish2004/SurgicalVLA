@@ -83,3 +83,4 @@
 - Confirmation queued (iter19): second training seed for both backbones (b500_16_s1, b2200_12m_s1), after a_lora32s.
 - iter10 a_lora32s (SmolVLM2-500M + LoRA r32 on text and vision, micro-batch 8 × 4): 87.3% (89, 89, 84) vs b500_16 73.0% at the same 6k-step budget → +14.3 points, the largest base gain so far, and above the 2.2B backbone (80.7%). Cost: training step 2.9 s vs 0.95 s; inference mean step 68 ms vs 47 ms, p95 0.43 s vs 0.29 s (LoRA can be merged into the weights for deployment). Val FM 0.547 vs 0.538 (val loss does not track success here).
 - Queue (iter20): second seed for b500_16, a_lora32s, then b2200_12m.
+- b500_16_s1 (second training seed of the base): 77.3% (seed 0: 73.0%) → training-seed spread of the base is about 4 points at 6k steps; base mean 75.2%.

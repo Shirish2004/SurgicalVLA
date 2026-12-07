@@ -28,6 +28,7 @@ arm() {
 for a in $ARMS; do
   case $a in
     a_langfilm) arm a_langfilm smolvla_moe.lang_film=true ;;
+    a_lora32s_s1) arm a_lora32s_s1 smolvla_moe.vlm_lora_rank=32 smolvla_moe.vlm_lora_alpha=32.0 "smolvla_moe.vlm_lora_parts=['text','vision']" run.batch_size=8 run.grad_accum=4 run.seed=1 ;;
     a_lora32s) arm a_lora32s smolvla_moe.vlm_lora_rank=32 smolvla_moe.vlm_lora_alpha=32.0 "smolvla_moe.vlm_lora_parts=['text','vision']" run.batch_size=8 run.grad_accum=4 ;;
     a_lora32) arm a_lora32 smolvla_moe.vlm_lora_rank=32 smolvla_moe.vlm_lora_alpha=32.0 "smolvla_moe.vlm_lora_parts=['text','vision']" ;;
     a_fullvlm) arm a_fullvlm model.train_expert_only=false model.freeze_vision_encoder=false run.batch_size=8 run.grad_accum=4 ;;

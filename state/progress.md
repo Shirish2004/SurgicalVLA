@@ -83,4 +83,6 @@ Deadline: 2026-12-04 evening. User away; act without asking; rewrite paper/main.
   Instruction strings recorded in `sota_plan.md` Appendix C.
 - Exact 7-D→5-D adapter extracted from `surrol/tasks/task1_test_*_eval.py`: `delta_pos = [dx,dy,dz] /
   0.01 / SCALING`, normalise by max-abs if >1, `dyaw = dc` clipped ±0.4, gripper `grip-0.3` → ±0.5.
+  Implemented in `src/surgicalvla/evaluation/surgvla.py` (task table, level map, adapter); 12 tests
+  pass with `pixi run -e dev pytest -q tests/test_surgvla_adapter.py`.
 - No new training or evaluation was run for this entry.

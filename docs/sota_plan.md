@@ -913,6 +913,7 @@ before step 9 has a verdict.
 | `src/surgicalvla/modules/modeling_smolvla_moe.py` | heads, losses, target token feedback, adaptive horizon, stall abort |
 | `src/surgicalvla/modules/configuration_smolvla_moe.py` | flags in §6.9, all default off |
 | `src/surgicalvla/training/augment.py` | state dropout, camera dropout |
+| `src/surgicalvla/evaluation/surgvla.py` | new: 7-D→5-D adapter, gripper mapping, task metadata (unit-tested) |
 | `src/surgicalvla/evaluation/` | target-hit rate, needle pose error, handover metrics |
 | `configs/ablations/arms.yaml` | arms A0–A8 with explicit switch sets |
 | `configs/benchmarks/surgvla/sft.yaml` | per-level recipe (LoRA, 224×224, wrist-stream setting) |

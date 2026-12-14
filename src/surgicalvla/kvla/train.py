@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import json
 import math
 import random
 import time
@@ -122,6 +123,19 @@ def save(out: Path, step: int, model, opt, sched, cfg: dict, extra: dict, keep: 
     return d
 
 
+def save_best(out: Path, step: int, model, cfg: dict, metrics: dict) -> Path:
+    d = out / "checkpoints" / "best"
+    d.mkdir(parents=True, exist_ok=True)
+    torch.save({"model": trainable_state(model), "step": step, "config": cfg, "stage": "policy"}, d / "model.pt")
+    (d / "best.json").write_text(json.dumps({"step": step, **metrics}, indent=1))
+    return d
+
+
+def best_so_far(out: Path, key: str) -> float:
+    f = out / "checkpoints" / "best" / "best.json"
+    return float(json.loads(f.read_text()).get(key, float("inf"))) if f.exists() else float("inf")
+
+
 def latest(out: Path) -> Path | None:
     f = out / "checkpoints" / "latest"
     return out / "checkpoints" / f.read_text().strip() if f.exists() else None
@@ -217,7 +231,7 @@ def train(cfg: dict, stage: str = "policy", resume: bool = True) -> Path:
         except Exception as e:
             log(f"⚠ W&B disabled: {e}")
     model.train()
-    it, t0, logs_acc, best = iter(loader), time.time(), {}, float("inf")
+    it, t0, logs_acc, best = iter(loader), time.time(), {}, best_so_far(out, "val/end_pos_err")
     while step < steps:
         opt.zero_grad(set_to_none=True)
         for _ in range(accum):
@@ -251,7 +265,9 @@ def train(cfg: dict, stage: str = "policy", resume: bool = True) -> Path:
                 rec |= vrec
                 png = figure(sample, step, out / "viz" / f"step_{step:06d}.png", rcfg.get("unit", "m"))
                 arrow = "↑" if vrec["val/end_pos_err"] < best else "·"
-                best = min(best, vrec["val/end_pos_err"])
+                if vrec["val/end_pos_err"] < best:
+                    best = vrec["val/end_pos_err"]
+                    save_best(out, step, model, cfg, {k: v for k, v in vrec.items() if isinstance(v, float)})
                 log(f"{arrow} val {step}: end err {vrec['val/end_pos_err']:.4f}, prior {vrec['val/prior_end_pos_err']:.4f}, "
                     f"rot {vrec['val/rot_err_deg']:.2f}°, grip {vrec['val/grip_acc']:.3f}, mode {vrec['val/mode_acc']:.3f}, "
                     f"target {vrec['val/target_pos_err']:.4f}")

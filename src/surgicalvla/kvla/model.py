@@ -32,13 +32,15 @@ class KVLAConfig:
     prior_tolerance: float = 0.02
     prior_min_scale: float = 0.1
     target_scale: float = 0.1
+    sigma_min: float = 0.005
+    nll_beta: float = 0.5
     max_step: float | None = None
     pos_unit: float = 1.0
     world_frame: bool = False
     classical_tokens: bool = True
     classical_masks: int = 4
     grip_index: int = 9
-    w_fast: float = 0.1
+    w_fast: float = 1.0
     w_target: float = 0.1
     w_mode: float = 0.05
     denoise_steps: int = 10
@@ -93,7 +95,7 @@ class KVLA(nn.Module):
         t = self.target_head(pooled)
         identity = torch.tensor([1.0, 0, 0, 0, 1.0, 0], device=t.device, dtype=t.dtype)
         return {"target_dpos": t[:, :3] * self.config.target_scale, "target_rot6d": t[:, 3:9] + identity,
-                "log_sigma": t[:, 9:12] + torch.log(torch.tensor(self.config.target_scale)),
+                "log_sigma": torch.log(self.config.sigma_min + t[:, 9:12].float().exp() * self.config.target_scale),
                 "mode_logits": self.mode_head(pooled), "target_raw": t}
 
     def source(self, batch: dict[str, Tensor], heads: dict[str, Tensor], noise: Tensor, use_prior: Tensor) -> Tensor:
@@ -150,7 +152,8 @@ class KVLA(nn.Module):
         loss = loss_flow
         if "target_pos" in batch:
             err = batch["target_pos"] - batch["eef_pos"] - hd["target_dpos"]
-            nll = (0.5 * (err / hd["log_sigma"].exp()).pow(2) + hd["log_sigma"]).sum(-1).mean()
+            weight = (2 * c.nll_beta * hd["log_sigma"].detach()).exp()
+            nll = (weight * (0.5 * (err / hd["log_sigma"].exp()).pow(2) + hd["log_sigma"])).sum(-1).mean()
             r_t = batch["eef_rot"].transpose(-1, -2) @ rot6d_to_matrix(batch["target_rot6d"])
             geo = geodesic_angle(rot6d_to_matrix(hd["target_rot6d"]), r_t).mean()
             loss = loss + c.w_target * (nll + geo)

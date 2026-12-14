@@ -56,9 +56,11 @@ model:
     prior_tolerance: 0.02
     prior_min_scale: 0.1
     target_scale: 0.1
+    sigma_min: 0.005
+    nll_beta: 0.5
     classical_tokens: true
     classical_masks: 4
-    w_fast: 0.1
+    w_fast: 1.0
     w_target: 0.1
     w_mode: 0.05
     denoise_steps: 10

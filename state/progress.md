@@ -119,3 +119,11 @@ Deadline: 2026-12-04 evening. User away; act without asking; rewrite paper/main.
   3 train steps finite, 33.8M trainable, sample 10 steps 0.05 s, peak 1.34 GiB.
   Next: data adapter (LIBERO / SurgVLA state → eef pose, relative SE(3) action chunks, self targets/modes),
   training script with governor + W&B, K0 vs K1 short probes.
+- 2026-12-14 17:55: SurgicalVLA-K training stack committed (7ff4e8c). VLM trains (LoRA r32 text+vision default,
+  full mode with fp32 masters). Data: SurgVLA-Bench LeRobot export downloaded (1.3 GiB) to
+  /media/protomate/Seagate/shirish/surgical_bench/hf_surgvla/lerobot/{level_1,level_21,level_22,level_3};
+  labels in data_kvla/. LIBERO action units fitted: 0.01143 m/unit (R² 0.91), 0.0928 rad/unit, world-frame
+  rotations (R² 0.61 vs body 0.26). Queue (scripts/run_kvla_queue.sh, log outputs/kvla/queue.log):
+  SurgVLA level_21 policy SFT 12k steps seed0 → LIBERO-Spatial 30k steps seed0. W&B
+  building-text/surgicalvla-k run i51gyw1s. 11.5 GB GPU, ~2.6 s/step (32 samples).
+  SurgVLA eval env (SurRoL) still not installed: plan action 2.

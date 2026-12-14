@@ -278,7 +278,7 @@ Published (reported, not reproduced):
 
 Role: the cleanest explicit handover task and the best external sanity check for the skill/scheduling
 story. Do not make it the primary benchmark: the observation is not the VLA setting, the install is
-Isaac Sim (likely too heavy for a 14.4 GiB GPU), and the published bar (40%) is a staged BC result,
+Isaac Sim (likely too heavy for a single 20 GiB GPU), and the published bar (40%) is a staged BC result,
 not a VLA result. If it runs, report it as "our protocol" with the observation type stated.
 
 ### 3.3 SutureBot and Open-H-Embodiment (pretraining / offline only)
@@ -358,7 +358,7 @@ for every arm and baseline, live in `scripts/eval_surgvla.py` (not in the model)
 against the oracle. It is an action-space interface, not a benchmark-specific controller, so it does
 not violate the "everything inside the model" constraint.
 
-**S8 — Compute is one 14.4 GiB GPU, not four A6000s.** 500M LoRA is 2.9 s/step; 30k steps is ~24 h;
+**S8 — Compute is one 20 GiB GPU (RTX A4500), not four A6000s.** 500M LoRA is 2.9 s/step; 30k steps is ~24 h;
 a full 8-task, 50-trial evaluation is ~0.5–1 GPU-day with the released per-step inference loop.
 *Fix:* stage: 6k screens on Level 1, 12k arms, 30k only for the finalist; evaluate one level at a
 time; cache the VLM prefix where the protocol allows it (labelled); governor < 90%; checkpoint GC
@@ -443,7 +443,7 @@ camera; the wrist stream is optional and ablated (S12).
 | Action head | flow matching, 10 denoising steps, chunk 50, execute 10 | 20 steps no gain; horizon gain |
 | BF16 compute, FP32 master | on | bf16-only runs were invalid |
 | EMA | 0.999 | untested, cheap, expected to cut seed spread |
-| Batch | 32 effective (micro 8 × 4) | fits 14.4 GiB |
+| Batch | 32 effective (micro 8 × 4) | fits 20 GiB |
 | Steps | 6k screens, 12k arms, 30k finalists | cost; learning curve |
 | Seeds | 3 for defaults, 2 for arms | S11 |
 | Escalation | 2.2B only if 0.5B cannot beat 38.0 on Level 1 | latency and 7× cost |

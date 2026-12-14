@@ -61,7 +61,7 @@ own license, or another model) and is never a training-time dependency.
 | Flow-GRPO | [paper](https://arxiv.org/abs/2505.05470) | May 2025 | — | ODE → SDE for exact per-step likelihoods; per-step ratios (we adopted per-step ratios) |
 | ReinFlow | [code](https://github.com/ReinFlow/ReinFlow) | 2025 | MIT | Learned noise network makes the flow a discrete-time MDP with exact likelihoods (our `ReinFlowNoiseHead`) |
 | πRL | [paper](https://arxiv.org/abs/2510.25889) | Oct 2025 | — | Flow-Noise (= ReinFlow-style) and Flow-SDE for π0/π0.5 with PPO; reports large LIBERO gains (versions of the paper report different numbers). **Proposal:** add Flow-SDE as an RL ablation next to our Flow-Noise head |
-| SimpleVLA-RL | local `SimpleVLA-RL/` | 2025 | MIT | Group-relative advantages per start state, dynamic sampling (drop all-success/all-fail groups) |
+| SimpleVLA-RL | github.com/PRIME-RL/SimpleVLA-RL | 2025 | MIT | Group-relative advantages per start state, dynamic sampling (drop all-success/all-fail groups) |
 | VLA-RFT / Z-1 | [VLA-RFT](https://arxiv.org/abs/2510.00406), [Z-1](https://arxiv.org/abs/2606.31846) | 2025–2026 | — | Learned σ per step; chunk log-prob as sum of per-transition log-probs (same as ours) |
 | RL-Co | [paper](https://arxiv.org/abs/2602.12628) | Feb 2026 | — | Auxiliary supervised loss on demonstrations during RL to prevent forgetting: closest prior work to our `training.mode: joint` |
 | Non-decoupling of SFT and RL | [paper](https://arxiv.org/abs/2601.07389) | Jan 2026 | — | Argues SFT and RL should be optimised jointly; motivates the joint-vs-sequential ablation |

@@ -31,9 +31,7 @@ docs/audit.md
 # Third-party checkouts (scripts/setup_libero.sh clones LIBERO here)
 LIBERO/
 
-# Reference implementations kept only for reading, never imported
-SimpleVLA-RL/
-verl/
+# Reference papers kept only for reading
 references/
 
 .DS_Store

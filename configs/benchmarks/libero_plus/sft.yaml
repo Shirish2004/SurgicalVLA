@@ -103,7 +103,7 @@ smolvla_moe:
   vlm_lora_parts: [text]          # text (decoder) | vision (SigLIP)
   latent_cot_horizon: 20          # 1 s ahead at 20 fps
 
-  # v2 components (docs/anticipatory_arch_plan.md); experimental, off until their arms pass
+  # v2 components (evolution/ledger.md); experimental, off until their arms pass
   orient_conditioning: "none"     # none | tokens | film | both
   orient_object_axis: false       # object axis descriptors from the orientation cache (scripts/make_orientation_cache.py)
   anticipation: false             # multi-horizon anticipation fed back to the action expert

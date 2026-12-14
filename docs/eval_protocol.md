@@ -44,5 +44,4 @@ object tokens; they do not measure the gain from training with them (the arms do
 Measured alone on the GPU (no concurrent training), batch 1, after the evaluation queue.
 
 ## Commands
-`nohup bash scripts/run_stage1_evals.sh > results/plan/stage1_evals.log 2>&1 &`
-(train lane log: `results/plan/stage1_train_lane.log`).
+Per-run evaluation: `scripts/benchmark.py eval` (see `docs/evaluation.md`).

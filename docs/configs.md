@@ -64,7 +64,7 @@ says whether a user normally touches the key.
 
 | Key | Default | What it is for | Change? |
 |---|---|---|---|
-| `policy_type` | `smolvla_moe` | SurgicalVLA; `surgical` is the legacy skill-routed model (`docs/legacy_skill_routed_moe.md`) | no |
+| `policy_type` | `smolvla_moe` | SurgicalVLA; `surgical` is the legacy skill-routed model | no |
 | `vlm_model_name` | SmolVLM2-500M-Video-Instruct | VLM backbone | no (VLM changes are a separate, planned study) |
 | `chunk_size` | 50 | actions predicted per chunk | no |
 | `n_action_steps` | 50 | actions executed per chunk at inference (protocol horizon) | no |
@@ -105,7 +105,7 @@ Further `SmolVLAMoEConfig` fields can be set here too: `aux_feat_weight`, `aux_m
 `latent_cot_horizon` (10), `latent_cot_weight` (0.1), `latent_ema_decay` (0.99),
 `reinflow_min_std` / `reinflow_max_std` (0.01 / 0.15).
 
-v2 switches (`docs/anticipatory_arch_plan.md`; all off in the SFT defaults, one arm each):
+v2 switches (`evolution/ledger.md`; all off in the SFT defaults, one arm each):
 
 | Key | Default | What it is for | Change? |
 |---|---|---|---|

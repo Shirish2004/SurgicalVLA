@@ -109,7 +109,6 @@ CIs). Nothing is reported before the ablation pilots finish.
 - [`docs/related_work.md`](docs/related_work.md): related work and component licenses (all components release-safe)
 - [`docs/limitations.md`](docs/limitations.md): experimental components and open issues
 - [`docs/results_analysis.md`](docs/results_analysis.md): predicted (pre-registered) vs observed effect of each component
-- [`docs/legacy_skill_routed_moe.md`](docs/legacy_skill_routed_moe.md): the earlier skill-routed MoE stack (`policy_type: surgical`) that produced the pre-audit `checkpoints*/`
 - [`ARCH.md`](ARCH.md): target architecture sketch (includes experimental parts)
 
 ## Repository layout

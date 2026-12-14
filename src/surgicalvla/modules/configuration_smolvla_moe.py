@@ -114,7 +114,7 @@ class SmolVLAMoEConfig(SmolVLAConfig):
     rotation_action_dims: list[int] = field(default_factory=list)
     fm_rot_weight: float = 1.0  # flow-loss weight on rotation_action_dims (1 = unweighted)
 
-    # --- v2: orientation-aware conditioning (docs/anticipatory_arch_plan.md §4) ---
+    # --- v2: orientation-aware conditioning ---
     orient_conditioning: str = "none"  # none | tokens | film | both
     orient_object_axis: bool = False  # object axis descriptors from the orientation cache / live extractor
     orient_dim: int = 11

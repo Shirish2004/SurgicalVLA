@@ -248,7 +248,7 @@ arms:
 ladder: [smolvla, oracle_vision, aux_only, objtok_only, frozen_control, vision, vision_lora, vision_lora_vis, cot_explicit, cot_latent, cot_curriculum, full, full_moe_matched, full_lora]
 # Other suites: baseline vs final model.
 per_suite: [smolvla, full, full_lora]
-# v2 ladder (docs/anticipatory_arch_plan.md §9); preliminary arms for Stage 1 first.
+# v2 ladder; results in evolution/ledger.md.
 v2_ladder: [full, anticipate, subgoal, orient_both, full_dense_param_matched, indicators, orient_tokens, orient_film,
             full_v2, full_v2_no_orient, full_v2_no_anticipate, full_v2_no_subgoal, full_v2_no_indicators, moe_symmetry_broken,
             orient_axis, oracle_orientation]

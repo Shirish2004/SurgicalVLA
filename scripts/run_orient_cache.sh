@@ -48,7 +48,3 @@ else
     note "❌ Hub push of $name failed"
 fi
 
-if [ -n "${THEN_QUEUE:-1}" ] && ! pgrep -f run_stage1_queue.sh >/dev/null; then
-    WAIT_PIDS="$(pgrep -f run_p0_canonical.sh | tr '\n' ' ')" nohup bash scripts/run_stage1_queue.sh >> results/plan/stage1_queue.log 2>&1 &
-    note "▶ stage-1 queue restarted"
-fi

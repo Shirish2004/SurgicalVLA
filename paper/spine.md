@@ -1,6 +1,6 @@
 # Spine (for approval before the full draft)
 
-Status 2026-11-30 20:15 IST. Numbers marked **[queued]** come from `scripts/run_stage1_evals.sh` (log `results/plan/stage1_evals.log`). Nothing here is from the old local simulator stack unless it says so.
+Status 2026-11-30 20:15 IST. Numbers marked **[queued]** came from the Stage 1 evaluation queue (log `results/plan/stage1_evals.log`). Nothing here is from the old local simulator stack unless it says so.
 
 ---
 

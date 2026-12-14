@@ -57,7 +57,7 @@ canonical Docker image, eval seeds 1000/2000/3000 × 10 tasks × 50 init states)
 preliminary runs use one training seed and are labelled preliminary. Every effect is the
 paired difference to `compare_to` with a cluster-bootstrap CI and McNemar's p.
 
-Facts these rest on (`docs/anticipatory_arch_plan.md` §1): all 232 failures of the 25k full
+Facts these rest on (`evolution/gap_map.md`): all 232 failures of the 25k full
 model are 280-step timeouts with the target detected (control stalls, not perception misses);
 62.5 % of them fall on 4 tasks; latent CoT and routing carry no measurable test-time effect;
 LIBERO-Spatial bowls are rotationally symmetric.

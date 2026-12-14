@@ -1,9 +1,11 @@
 # NEXT.md — Direction after dev.md (surgical pivot, 2026-12-14)
 
-**The primary target is surgical, not generalist.** `docs/sota_plan.md` now sets the benchmark
-(SurgVLA-Bench, then SurgicAI), the exact published scores to beat, the architecture retarget and the
-phase gates. Where this file names LIBERO/LIBERO-Plus/VLABench, read them as regression and sanity
-checks only. Start with `sota_plan.md` §10 (Phase 0) and §14.
+**The primary target is surgical, not generalist, and the model comes first.** `docs/sota_plan.md`
+(v3) defines the model (SurgicalVLA-K, kinematic-prior flow matching), the simulator benchmarks
+(SurgVLA-Bench, HandoverSim, R2HandoverSim, then SurgicAI/ORBIT) with the published scores to beat,
+and the phase gates M0–M7. `docs/sat_bench_plan.md` (v0.2) is the own benchmark, built after Gate M4.
+Where this file names LIBERO/LIBERO-Plus/VLABench, read them as regression checks only. Start with
+`sota_plan.md` §9 (Phase M0) and §13.
 
 Applies on top of CLAUDE.md and PAPER.md. Reporting rules in PAPER.md still hold. Every item below is
 a hypothesis with a kill rule, not a promised gain; effect sizes quoted are the author's priors, not

@@ -86,3 +86,17 @@ Deadline: 2026-12-04 evening. User away; act without asking; rewrite paper/main.
   Implemented in `src/surgicalvla/evaluation/surgvla.py` (task table, level map, adapter); 12 tests
   pass with `pixi run -e dev pytest -q tests/test_surgvla_adapter.py`.
 - No new training or evaluation was run for this entry.
+
+## 2026-12-14 — plan v3: model first (SurgicalVLA-K), simulator benchmarks second
+- `docs/sota_plan.md` rewritten (v3): Part I model = SurgicalVLA-K (kinematic-prior flow matching:
+  flow source centred on a min-jerk SE(3) path to the model's own label-free target, uncertainty-scaled;
+  classical-vision tokens: mask moments/principal axis, tip polarity, specular mask, eef image point;
+  relation tokens + grasp-event scorer; mode head with debounced replan; classical safety filter:
+  limits, cone, RCM, CBF keep-out, release gate). Arms K0–K10, phases M0–M7.
+- Part II benchmarks (simulator + data): SurgVLA-Bench primary (24.5 avg; 38.0/27.3/29.0; 8/10/2);
+  HandoverSim (GenH2R ~86 s0, 41/68 t0/t1, verify); R2HandoverSim (IROS 2026, 5 metrics, copy Table I);
+  SurgicAI conditional; ORBIT stretch; LIBERO family regression only.
+- `docs/sat_bench_plan.md` v0.2: model-first gating, 20 GiB GPU, Arena vs ManiSkill3 in Gate B0,
+  R2HandoverSim metric anchoring, MANO non-commercial caveat, new tasks H-08..10, M-07..10, T-07..10,
+  X-04, ranking table, name-collision note (SAT).
+- No training or evaluation run.

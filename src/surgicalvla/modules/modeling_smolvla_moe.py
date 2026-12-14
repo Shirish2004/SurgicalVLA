@@ -979,7 +979,7 @@ class SmolVLAMoEModel(nn.Module):
         n = max(1, int(self.config.consensus_samples))
         draws = [noise] + [torch.randn_like(noise) for _ in range(n - 1)]
         chunks = torch.stack([self._integrate(prefix, x, steps) for x in draws], dim=1)
-        x = consensus_chunk(chunks, self.config.action_feature.shape[0], self.config.consensus_horizon)
+        x = chunks[:, 0] if n == 1 else consensus_chunk(chunks, self.config.action_feature.shape[0], self.config.consensus_horizon)
         return self._constrain(x, state)
 
     def _integrate(self, prefix: PrefixState, x: Tensor, steps: int) -> Tensor:

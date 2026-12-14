@@ -48,7 +48,13 @@ def _train(**kw):
     return " ".join(bench.train_cmds(ns, [])[0])
 
 
-def test_launcher_resume_flag():
+def test_launcher_resume_flag(tmp_path, monkeypatch):
+    cfg = tmp_path / "configs/benchmarks/libero/sft.yaml"
+    cfg.parent.mkdir(parents=True)
+    cfg.write_text("run:\n  steps: 1000\n")
+    monkeypatch.setattr(bench, "ROOT", tmp_path)
+    assert "--resume" not in _train(resume=True, out="results/libero_train")
+    (tmp_path / "results/libero_train/checkpoints/step_100").mkdir(parents=True)
     assert "--resume latest" in _train(resume=True, out="results/libero_train")
     assert "--resume" not in _train()
     assert "run.resume=true" in _train(stage="rl", resume=True)

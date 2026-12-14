@@ -106,3 +106,8 @@ Deadline: 2026-12-04 evening. User away; act without asking; rewrite paper/main.
 - Cleanup done (commits a37d8d7, f85089b). Pre-existing test failures, not from the cleanup:
   5 in test_smolvla_moe/test_v2_model (modeling_smolvla_moe.py:982 NoneType.shape) and
   test_resume::test_launcher_resume_flag (expects --resume with no checkpoint).
+- SAT-Bench plan v0.3 (2026-12-14): built on the local stack — WardZero (/media/protomate/Volume/shirish/Phd/WardZero,
+  v3.1, Apache-2.0: theatre, 7 instruments, surgeon mannequin, scrub-nurse oracle 19/20, 60 LeRobot demos, MuJoCo +
+  Isaac from one layout), i4h-workflows v0.9 (~/i4h-workflows: Arena runtime, remote-policy protocol, GR00T
+  policies for G1 tray/cart/trocar, SO-ARM scissors), mantf-g1-hospital (Isaac 6.2 people, contacts, close calls).
+  Dual backend (MuJoCo sweeps, Isaac realism), G1 reference embodiment, Isaac pin 6.0.1 recommended (installed 6.2 rc).

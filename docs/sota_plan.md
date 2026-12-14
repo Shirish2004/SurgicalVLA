@@ -457,6 +457,7 @@ GR00T-H (25% end-to-end suturing), SutureBot ACT/π0. Cite; never tabulate again
 | Open-H-Embodiment | 780 h surgical robot data, 20 platforms | 4.5 TB | CC-BY-4.0 | optional pretraining (K7), offline metrics |
 | SutureBot | 1,890 dVRK demos | — | CC-BY-4.0 | offline precision metrics |
 | SAT-Bench (ours) | scripted + teleop demos | per `sat_bench_plan.md` | ours | after Part II gates |
+| WardZero `lerobot_scrub` | scripted G1 scrub-nurse handover in MuJoCo (head RGB, 29-D state, 32-D action) | 60 eps, 8,626 frames | Apache-2.0 (WardZero) | SAT-Bench pipeline tests; pilot handover fine-tune |
 
 Rules: licence and schema written into `docs/baselines.md` before a dataset enters training; stream
 from the Hub; no cross-embodiment mixing without an adapter; checksum every training shard.

@@ -1,4 +1,4 @@
-"""One launcher for training and evaluation on LIBERO, RoboTwin 2.0 and VLABench.
+"""One launcher for training and evaluation on LIBERO, LIBERO-Plus and VLABench.
 
 Every benchmark has its own model, configs and outputs:
 
@@ -6,13 +6,13 @@ Every benchmark has its own model, configs and outputs:
     configs/benchmarks/<benchmark>/rl.yaml    ->  outputs/<benchmark>/rl   (final/ = trained model)
 
     # supervised fine-tuning (SurgicalVLA, or the unmodified SmolVLA baseline)
-    python3 scripts/benchmark.py train sft --benchmark {libero,libero_plus,robotwin,vlabench} [--policy smolvla]
+    python3 scripts/benchmark.py train sft --benchmark {libero,libero_plus,vlabench} [--policy smolvla]
     # online RL (ReinFlow-GRPO; training.mode sequential | joint | interleaved in rl.yaml)
-    python3 scripts/benchmark.py train rl  --benchmark {libero,libero_plus,robotwin,vlabench}
+    python3 scripts/benchmark.py train rl  --benchmark {libero,libero_plus,vlabench}
     # evaluation of any checkpoint (Hub id or local dir; local dirs resolve to their newest policy)
-    python3 scripts/benchmark.py eval --benchmark {libero,libero_plus,robotwin,vlabench} --checkpoint ...
+    python3 scripts/benchmark.py eval --benchmark {libero,libero_plus,vlabench} --checkpoint ...
     # everything: SFT then RL on every benchmark, then evaluate every model (SFT and RL) on its benchmark
-    python3 scripts/benchmark.py pipeline [--benchmarks libero robotwin vlabench] [--libero-plus]
+    python3 scripts/benchmark.py pipeline [--benchmarks libero vlabench] [--libero-plus]
     # ablation arms (configs/ablations/arms.yaml): shared protocol, 3 seeds, then evaluation
     python3 scripts/benchmark.py ablate --suite libero_spatial [--arms smolvla vision ...]
     # feature/label cache, reasoning traces, overlay videos (--workers N: N GPU processes on one cache)
@@ -21,19 +21,18 @@ Every benchmark has its own model, configs and outputs:
 Data locations: local copies of the LeRobot datasets under SURGICALVLA_DATA_ROOT (default <repo>/data):
 <root>/libero, <root>/vla_bench (or vlabench_unified), <root>/libero_plus; or one each via LIBERO_ROOT,
 VLABENCH_ROOT, LIBERO_PLUS_ROOT. Each is used when its meta/info.json exists, otherwise the dataset
-is read through the Hugging Face cache. ROBOTWIN_ROOT: the RoboTwin copy.
+is read through the Hugging Face cache.
 
 ``--dry-run`` prints the commands; arguments after ``--`` go to the trainer / lerobot-eval.
 
 Simulators: evaluation always uses LeRobot's canonical Docker images behind
 ``lerobot-env-server`` (started and stopped here); ``--local`` runs LIBERO in the
 ``sim-eval`` env instead, which resolves newer simulator versions and is not the protocol.
-RL rollouts on LIBERO run locally; RoboTwin and VLABench rollouts use the Docker images.
+RL rollouts on LIBERO run locally; VLABench rollouts use the Docker image.
 
 Evaluation protocols (docs/baselines.md):
 * libero       4 suites x 10 tasks x 50 init states x 3 seeds, checkpoint's n_action_steps (50)
 * libero_plus  every registered variant of the 4 perturbed suites, 1 episode each
-* robotwin     50 tasks x 100 episodes, Easy (LeRobot's integration hard-codes demo_clean)
 * vlabench     21 primitive + 22 composite tasks x 10 episodes x 3 seeds (VLABench paper protocol)
 """
 
@@ -55,7 +54,6 @@ SEEDS = [1000, 2000, 3000]
 SMOLVLA_BASE = ("lerobot/smolvla_base", "5e8d12a6e2975b0e5e5fce7c8caf47c371d257b6")
 
 LIBERO_SUITES = ["libero_spatial", "libero_object", "libero_goal", "libero_10"]
-ROBOTWIN_TASKS = sorted(p.stem for p in (ROOT.parent / "RoboTwin" / "description" / "task_instruction").glob("*.json"))
 VLABENCH_PRIMITIVE = (
     "select_fruit select_toy select_chemistry_tube add_condiment select_book select_painting select_drink "
     "insert_flower select_billiards select_ingredient select_mahjong select_poker density_qa friction_qa "
@@ -69,11 +67,6 @@ VLABENCH_COMPOSITE = (
 
 RENAME = {  # simulator camera -> policy camera (all SurgicalVLA and SmolVLA checkpoints use camera1..3)
     "libero": {"observation.images.image": "observation.images.camera1", "observation.images.image2": "observation.images.camera2"},
-    "robotwin": {
-        "observation.images.head_camera": "observation.images.camera1",
-        "observation.images.left_camera": "observation.images.camera2",
-        "observation.images.right_camera": "observation.images.camera3",
-    },
     "vlabench": {
         "observation.images.image": "observation.images.camera1",
         "observation.images.second_image": "observation.images.camera2",
@@ -81,7 +74,7 @@ RENAME = {  # simulator camera -> policy camera (all SurgicalVLA and SmolVLA che
     },
 }
 RENAME["libero_plus"] = RENAME["libero"]
-DATASET = {"libero": "lerobot/libero", "libero_plus": "lerobot/libero_plus", "robotwin": "lerobot/robotwin_unified", "vlabench": "lerobot/vlabench_unified"}
+DATASET = {"libero": "lerobot/libero", "libero_plus": "lerobot/libero_plus", "vlabench": "lerobot/vlabench_unified"}
 
 
 def pixi(env: str, *cmd: str) -> list[str]:
@@ -177,8 +170,6 @@ def train_cmds(args, extra: list[str]) -> list[list[str]]:
 
     if args.policy == "smolvla":  # unmodified SmolVLA baselines through lerobot-train
         out = args.out or f"outputs/baselines/smolvla_{b}"
-        if b == "robotwin":
-            return [["env", f"OUT={out}", *pixi("dev", "bash", "scripts/train_robotwin_baseline.sh", *extra)]]
         recipe = {  # the recipes of the released lerobot/smolvla_<benchmark> checkpoints
             "libero": ["--policy.freeze_vision_encoder=false", "--policy.train_expert_only=false",
                        "--policy.scheduler_decay_steps=25000", "--batch_size=32", "--steps=25000"],
@@ -200,10 +191,7 @@ def train_cmds(args, extra: list[str]) -> list[list[str]]:
         ]
 
     cmd = ["python", "scripts/train.py", "--config", args.config or f"configs/benchmarks/{b}/sft.yaml", "--repo_id", DATASET[b]]
-    if b == "robotwin":  # local copy of robotwin_unified
-        cmd += ["--root", ROBOTWIN_ROOT, f"dataset.root={ROBOTWIN_ROOT}"]
-    else:  # the local copy under SURGICALVLA_DATA_ROOT when there is one, else the Hugging Face cache
-        cmd.append(f"dataset.root={local_root(b) or 'null'}")
+    cmd.append(f"dataset.root={local_root(b) or 'null'}")
     if getattr(args, "resume", False):  # safe to repeat: fresh start, continue, or skip when finished
         out, steps = sft_target(args.config or f"configs/benchmarks/{b}/sft.yaml", args.out, extra)
         done = sorted(int(p.name[5:]) for p in (ROOT / out / "checkpoints").glob("step_*") if p.name[5:].isdigit())
@@ -251,12 +239,8 @@ def eval_cmds(args, extra: list[str]) -> list[list[str]]:
                 cmds.append(pixi("sim-eval", *run, *extra))
         return cmds + [pixi("sim-eval", "python", "scripts/eval_libero_baseline.py", "aggregate", "--root", str(out))]
 
-    if b == "robotwin":
-        suites = {"easy": args.tasks or ROBOTWIN_TASKS}
-        n_episodes = 100
-    else:  # vlabench
-        suites = {"primitive": args.tasks or VLABENCH_PRIMITIVE} if args.tasks else {"primitive": VLABENCH_PRIMITIVE, "composite": VLABENCH_COMPOSITE}
-        n_episodes = 10
+    suites = {"primitive": args.tasks} if args.tasks else {"primitive": VLABENCH_PRIMITIVE, "composite": VLABENCH_COMPOSITE}
+    n_episodes = 10
     cmds = []
     for suite, tasks in suites.items():
         inner = [
@@ -270,7 +254,7 @@ def eval_cmds(args, extra: list[str]) -> list[list[str]]:
                 f"--output_dir={out / suite / f'seed{seed}'}",
                 *extra,
             )
-            for seed in (seeds[:1] if b == "robotwin" else seeds)
+            for seed in seeds
         ]
         cmds += served(b, ",".join(tasks), out, inner)
     return cmds
@@ -363,7 +347,6 @@ def ablate(args, extra: list[str]) -> None:
         sys.exit(1)
 
 
-ROBOTWIN_ROOT = os.environ.get("ROBOTWIN_ROOT", "/media/protomate/Seagate/shirish/robotwin_data")
 # local copies of the LeRobot datasets: <DATA_ROOT>/libero, <DATA_ROOT>/vla_bench (or vlabench_unified),
 # <DATA_ROOT>/libero_plus. Default: <repo>/data when it exists. LIBERO_ROOT, VLABENCH_ROOT and
 # LIBERO_PLUS_ROOT point at one dataset directly.
@@ -375,8 +358,6 @@ ROOT_ENV = {"libero": "LIBERO_ROOT", "vlabench": "VLABENCH_ROOT", "libero_plus":
 
 def local_root(benchmark: str) -> str | None:
     """Local copy of the benchmark's dataset (``hf download ... --local-dir``) if complete enough to read, else None."""
-    if benchmark == "robotwin":
-        return ROBOTWIN_ROOT
     candidates = [Path(os.environ[ROOT_ENV[benchmark]])] if os.environ.get(ROOT_ENV[benchmark]) else []
     candidates += [Path(DATA_ROOT) / d for d in LOCAL_DIR[benchmark]] + [ROOT / d for d in LOCAL_DIR[benchmark]]
     return next((str(c) for c in candidates if (c / "meta" / "info.json").exists()), None)
@@ -387,11 +368,6 @@ CACHE = {
     "libero": dict(repo="lerobot/libero", camera="observation.images.image", dims=["6"], grippers=1, stride=4, input_stride=1,
                    ckpt=("lerobot/smolvla_libero", "a24f1f380461b665158d52acd140152c79e8b36d"),
                    rename={"observation.images.image": "observation.images.camera1", "observation.images.image2": "observation.images.camera2"}),
-    "robotwin": dict(repo="lerobot/robotwin_unified", camera="observation.images.cam_high", dims=["6", "13"], grippers=2, stride=12, input_stride=3,
-                     ckpt=("lerobot/smolvla_robotwin", "eb55d3a74f6cd26c6388aecd116b37b63fac144d"),
-                     rename={"observation.images.cam_high": "observation.images.camera1",
-                             "observation.images.cam_left_wrist": "observation.images.camera2",
-                             "observation.images.cam_right_wrist": "observation.images.camera3"}),
     "vlabench": dict(repo="lerobot/vlabench_unified", camera="observation.images.image", dims=["6"],
                      grippers=1, stride=4, input_stride=1, ckpt=("lerobot/smolvla_vlabench", "7ef370813eb35823caa94088b50f5389a51e4c47"),
                      rename=RENAME["vlabench"]),
@@ -413,8 +389,7 @@ def cache(args, extra: list[str]) -> None:
     else:
         path, name = ROOT / "configs" / "data" / f"{args.benchmark}_{args.suite}_episodes.json", f"{args.benchmark}_{args.suite}"
         if not path.exists():
-            maker = "robotwin_subset_episodes.py" if args.benchmark == "robotwin" else f"subset_episodes.py --benchmark {args.benchmark}"
-            sys.exit(f"{path} missing: run `python3 scripts/{maker}`")
+            sys.exit(f"{path} missing: run `python3 scripts/subset_episodes.py --benchmark {args.benchmark}`")
     if path is not None:
         episodes = str(path.relative_to(ROOT))
     if args.limit:  # pilot: the first N episodes of the set
@@ -480,7 +455,7 @@ def main() -> None:
 
     t = sub.add_parser("train")
     t.add_argument("stage", choices=["sft", "rl"])
-    t.add_argument("--benchmark", required=True, choices=["libero", "libero_plus", "robotwin", "vlabench"])
+    t.add_argument("--benchmark", required=True, choices=["libero", "libero_plus", "vlabench"])
     t.add_argument("--policy", default="surgicalvla", choices=["smolvla", "surgicalvla"])
     t.add_argument("--config")
     t.add_argument("--out")
@@ -489,7 +464,7 @@ def main() -> None:
     t.add_argument("--dry-run", action="store_true")
 
     e = sub.add_parser("eval")
-    e.add_argument("--benchmark", required=True, choices=["libero", "libero_plus", "robotwin", "vlabench"])
+    e.add_argument("--benchmark", required=True, choices=["libero", "libero_plus", "vlabench"])
     e.add_argument("--checkpoint", required=True)
     e.add_argument("--revision")
     e.add_argument("--name")
@@ -501,7 +476,7 @@ def main() -> None:
     e.add_argument("--dry-run", action="store_true")
 
     p = sub.add_parser("pipeline")
-    p.add_argument("--benchmarks", nargs="+", default=["libero", "robotwin", "vlabench"], choices=["libero", "libero_plus", "robotwin", "vlabench"])
+    p.add_argument("--benchmarks", nargs="+", default=["libero", "vlabench"], choices=["libero", "libero_plus", "vlabench"])
     p.add_argument("--libero-plus", action="store_true", help="also evaluate the LIBERO models on LIBERO-Plus")
     p.add_argument("--skip-sft", action="store_true")
     p.add_argument("--skip-rl", action="store_true")
@@ -520,7 +495,7 @@ def main() -> None:
     lb = sub.add_parser("cache", aliases=["labels"], help="feature/label cache for one LIBERO suite or benchmark subset")
     lb.add_argument("--benchmark", default="libero", choices=sorted(CACHE))
     lb.add_argument("--suite", default="libero_spatial",
-                    help="all (every episode of the dataset), a LIBERO suite, or a subset name (RoboTwin subset10; VLABench and LIBERO-plus subset)")
+                    help="all (every episode of the dataset), a LIBERO suite, or a subset name (VLABench and LIBERO-plus subset)")
     lb.add_argument("--stride", type=int, help="targets every k-th frame (default: CACHE[benchmark]['stride'])")
     lb.add_argument("--limit", type=int, default=0, help="first N episodes only (0 = all)")
     lb.add_argument("--gpu-mem-gb", type=float, help="cap labelling's GPU memory, e.g. 8 when training shares the GPU")

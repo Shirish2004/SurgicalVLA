@@ -1,7 +1,7 @@
 # Training guide
 
 How to train SurgicalVLA with supervised fine-tuning (SFT), online RL, and SFT and RL together,
-on LIBERO, RoboTwin 2.0 and VLABench. Every key named here is explained in
+on LIBERO, LIBERO-Plus and VLABench. Every key named here is explained in
 [`docs/configs.md`](configs.md); evaluation is in [`docs/evaluation.md`](evaluation.md).
 
 - [0. Before the first run](#0-before-the-first-run)
@@ -24,7 +24,7 @@ on LIBERO, RoboTwin 2.0 and VLABench. Every key named here is explained in
 | environments installed | `pixi install -e dev && pixi install -e sim-eval` | `dev` trains; `sim-eval` runs the LIBERO simulator (RL, local eval) |
 | Hub login | `pixi run -e dev hf auth whoami` → `Shirish24` | datasets, base weights, model upload |
 | W&B login | `pixi run -e dev wandb login` | curves and images (`project.wandb_mode: online`) |
-| Docker | `docker info` | RoboTwin / VLABench simulators and the canonical LIBERO evaluation image |
+| Docker | `docker info` | VLABench simulator and the canonical LIBERO evaluation image |
 | GPU free | `nvidia-smi` | SFT on LIBERO uses ~10.4 GiB at batch 24; labelling needs 5–8 GiB more |
 | data local (optional) | `hf download lerobot/libero --repo-type dataset` | with `run.streaming: false` the dataset is read from the local cache (`~/.cache/huggingface/lerobot/hub/datasets--lerobot--libero`), downloaded once on first use |
 
@@ -53,7 +53,7 @@ smolvla_base ──SFT──► SFT model ──eval──► SFT number (requir
 ```
 
 One model per benchmark: each benchmark has its own configs, outputs, normaliser and Hub
-repositories. A LIBERO model is never evaluated on RoboTwin, and so on.
+repositories. A LIBERO model is never evaluated on VLABench, and so on.
 
 ## 2. SFT
 
@@ -72,7 +72,7 @@ python scripts/benchmark.py train sft --benchmark libero --resume             # 
 2. **Model:** `smolvla_moe` initialised from `lerobot/smolvla_base` (VLM, connector, state and
    action projections). The expert FFNs are up-cycled into the MoE (`smolvla_moe.moe_variant`).
    With every switch off, the model matches `smolvla_base` at step 0 (tested).
-3. **Data:** `--repo_id` (`lerobot/libero`, `lerobot/robotwin_unified`,
+3. **Data:** `--repo_id` (`lerobot/libero`,
    `lerobot/vlabench_unified`). With `run.streaming: false`, the whole dataset is read from the
    local Hugging Face cache. With `true`, frames come from the Hub on demand, which uses less
    disk but has no validation split.
@@ -156,7 +156,7 @@ python scripts/benchmark.py train rl --benchmark libero -- run.iters=2 run.val_e
 python scripts/benchmark.py train rl --benchmark libero --resume
 ```
 
-LIBERO rollouts run in the local `sim-eval` environment. For RoboTwin and VLABench the launcher
+LIBERO rollouts run in the local `sim-eval` environment. For VLABench the launcher
 starts LeRobot's Docker simulator server, runs RL against it, and stops it.
 
 ### One iteration
@@ -192,7 +192,7 @@ monitors; it never selects a checkpoint.
 
 | Key | Default | Range to try | Effect |
 |---|---|---|---|
-| `env.suite` | `libero_10` | any one LIBERO suite; RoboTwin/VLABench: task list | which tasks RL trains on (LIBERO: one suite per run) |
+| `env.suite` | `libero_10` | any one LIBERO suite; VLABench: task list | which tasks RL trains on (LIBERO: one suite per run) |
 | `env.val_suites` | all 4 LIBERO suites | keep all 4 | forgetting shows up on the suites RL does not train on |
 | `rl.group_size` | 8 | 4–16 | larger = better advantage estimate, more simulator time per update |
 | `rl.kl_coef` | 0.01 | 0–0.05 | anchor to the SFT model; 0 = free drift |
@@ -228,7 +228,7 @@ environment steps and gradient updates), with 3 seeds, and evaluated on the prot
 | R3 | How much demonstration weight? (joint) | λ constant 1.0; cosine 1 → 0.1; 0 | as R2 |
 | R4 | KL anchor | `kl_coef` 0, 0.01, 0.05 | success, forgetting, KL curve |
 | R5 | Group size | G = 4, 8, 16 at equal env steps | success vs env steps |
-| R6 | Transfer of the gain | the R2 winner on RoboTwin and VLABench | per-benchmark success |
+| R6 | Transfer of the gain | the R2 winner on VLABench | per-benchmark success |
 
 Order: R1 → R2 on one LIBERO suite (`libero_10`, the lowest SFT success). Go to R3–R5 only if
 R1/R2 show a gain; go to R6 last. Nothing is scaled up without a signal in the pilot.
@@ -252,7 +252,7 @@ python scripts/benchmark.py train rl --benchmark libero -- training.mode=joint \
 ```
 
 - **Demonstration batches** are streamed from the Hub (`demo:` section, the same dataset and
-  camera rename as SFT; RoboTwin uses only the clean-50 episodes). Their stream position is
+  camera rename as SFT). Their stream position is
   saved in `rl_state.pt`, so a resumed run continues the stream.
 - **λ_t** follows `training.lambda`: `constant | linear | cosine | exp`, from `start` to `end`
   over `steps` iterations.
@@ -269,23 +269,22 @@ A sensible default: `joint` with λ cosine from 1.0 to 0.1 over the whole run, `
 
 ## 5. Per benchmark
 
-| | LIBERO | RoboTwin 2.0 | VLABench | LIBERO-plus |
-|---|---|---|---|---|
-| Dataset | `lerobot/libero` (1,693 episodes, 273k frames, 40 tasks, 10 fps) | local copy of `robotwin_unified` (`dataset.root`), 50 clean episodes per task (`episode_blocks: {block: 550, take: 50}`) | `lerobot/vlabench_unified` (10,977 episodes, 3.1 M frames, 295 tasks, 10 fps) | local copy of `lerobot/libero_plus` (14,347 episodes, the 40 LIBERO tasks under perturbations, 20 fps); the labelled 480-episode subset (`dataset.episodes`) |
-| Robot | Franka Panda, single arm | ALOHA, bimanual | Franka | Franka Panda, single arm |
-| State / action | 8-D state, 7-D end-effector delta | 14-D joints / 14-D absolute joints | 7-D absolute end-effector pose | as LIBERO |
-| Cameras → policy | `image`→camera1, `image2`→camera2 | `cam_high`, `cam_left_wrist`, `cam_right_wrist` → camera1–3 | `image`, `second_image`, `wrist_image` → camera1–3 | `front`→camera1, `wrist`→camera2 |
-| `model.gripper_dims` | `[6]` | `[6, 13]` | `[6]` | `[6]` |
-| SFT config | `configs/benchmarks/libero/sft.yaml` | `.../robotwin/sft.yaml` | `.../vlabench/sft.yaml` | `.../libero_plus/sft.yaml` (`latent_cot_horizon` 20 = 1 s) |
-| RL config | `.../libero/rl.yaml` (local simulator, `init_states: false`) | `.../robotwin/rl.yaml` (Docker, all 50 tasks) | `.../vlabench/rl.yaml` (Docker, 21 primitive tasks) | `.../libero_plus/rl.yaml`: the unperturbed local LIBERO simulator, `init_states: false`; never a LIBERO-plus variant, since those are its evaluation set |
-| RL horizon | `max_steps` 520 | 1,200 (`action_clip: null`, absolute joints) | as configured | as LIBERO |
-| SmolVLA reference | `lerobot/smolvla_libero` | `lerobot/smolvla_robotwin` (trained on all episodes; not the protocol) | `lerobot/smolvla_vlabench` | `lerobot/smolvla_libero` (trained on `lerobot/libero`) |
-| Baseline recipe (`--policy smolvla`) | full fine-tune, 25k steps, batch 32 | `scripts/train_robotwin_baseline.sh`, 20k steps, batch 64, expert only | 20k steps, batch 32 | the LIBERO recipe on `lerobot/libero_plus` |
-| Feature cache | the four suites (`run_cache_plan.sh`) | 10-task subset, 500 episodes | 576-episode subset | 480-episode subset (`run_cache_plan.sh`) |
-| Known limits | protocol baseline ~66 % on Spatial (`docs/baselines.md` §3) | Hard setting unavailable; one multi-task policy instead of 50 | — | whether the training perturbations overlap the evaluation variants is not yet checked |
+| | LIBERO | VLABench | LIBERO-plus |
+|---|---|---|---|
+| Dataset | `lerobot/libero` (1,693 episodes, 273k frames, 40 tasks, 10 fps) | `lerobot/vlabench_unified` (10,977 episodes, 3.1 M frames, 295 tasks, 10 fps) | local copy of `lerobot/libero_plus` (14,347 episodes, the 40 LIBERO tasks under perturbations, 20 fps); the labelled 480-episode subset (`dataset.episodes`) |
+| Robot | Franka Panda, single arm | Franka | Franka Panda, single arm |
+| State / action | 8-D state, 7-D end-effector delta | 7-D absolute end-effector pose | as LIBERO |
+| Cameras → policy | `image`→camera1, `image2`→camera2 | `image`, `second_image`, `wrist_image` → camera1–3 | `front`→camera1, `wrist`→camera2 |
+| `model.gripper_dims` | `[6]` | `[6]` | `[6]` |
+| SFT config | `configs/benchmarks/libero/sft.yaml` | `.../vlabench/sft.yaml` | `.../libero_plus/sft.yaml` (`latent_cot_horizon` 20 = 1 s) |
+| RL config | `.../libero/rl.yaml` (local simulator, `init_states: false`) | `.../vlabench/rl.yaml` (Docker, 21 primitive tasks) | `.../libero_plus/rl.yaml`: the unperturbed local LIBERO simulator, `init_states: false`; never a LIBERO-plus variant, since those are its evaluation set |
+| RL horizon | `max_steps` 520 | as configured | as LIBERO |
+| SmolVLA reference | `lerobot/smolvla_libero` | `lerobot/smolvla_vlabench` | `lerobot/smolvla_libero` (trained on `lerobot/libero`) |
+| Baseline recipe (`--policy smolvla`) | full fine-tune, 25k steps, batch 32 | 20k steps, batch 32 | the LIBERO recipe on `lerobot/libero_plus` |
+| Feature cache | the four suites (`run_cache_plan.sh`) | 576-episode subset | 480-episode subset (`run_cache_plan.sh`) |
+| Known limits | protocol baseline ~66 % on Spatial (`docs/baselines.md` §3) | — | whether the training perturbations overlap the evaluation variants is not yet checked |
 
-Data paths: LIBERO and VLABench training read from the Hugging Face cache. RoboTwin reads
-`/media/protomate/Seagate/shirish/robotwin_data/` (set in its config and in the launcher), and
+Data paths: LIBERO and VLABench training read from the Hugging Face cache, and
 LIBERO-plus `/media/protomate/Seagate/shirish/lerobot_data/libero_plus` (`dataset.root`). The RL
 demonstration stream (`demo:`) reads from the Hub.
 
@@ -419,7 +418,7 @@ pixi run -e dev compare results/ablations/libero_spatial/smolvla results/ablatio
 pixi run -e dev figures                                          # results.json -> PDFs, LaTeX, docs/baselines.md
 
 bash scripts/run_libero_plan.sh    # everything in order, resumable: caches, Spatial ladder, other suites, figures
-bash scripts/run_cache_plan.sh     # caches only, every benchmark: RoboTwin, LIBERO x4, VLABench, LIBERO-plus
+bash scripts/run_cache_plan.sh     # caches only, every benchmark: LIBERO x4, VLABench, LIBERO-plus
 ```
 
 Caches per benchmark (`scripts/benchmark.py` `CACHE`). Every benchmark labels its **frontal
@@ -428,7 +427,6 @@ camera**, and each training config pins that camera in `aux.expect`:
 | Benchmark | Dataset (where) | Labelled camera | Episodes | Strides (targets / inputs) |
 |---|---|---|---|---|
 | LIBERO | `lerobot/libero` (streamed) | `image` (agentview) | per suite, `configs/data/libero_<suite>_episodes.json` | 4 / 1 (10 fps) |
-| RoboTwin | local copy, `ROBOTWIN_ROOT` | `cam_high` (head) | 10 tasks × 50 clean, `robotwin_subset10_episodes.json` | 12 / 3 (30 fps) |
 | VLABench | `lerobot/vlabench_unified`, local copy under `DATA_ROOT` | `image` (front) | 2 per instruction (576), `vlabench_subset_episodes.json` | 4 / 1 (10 fps) |
 | LIBERO-plus | `lerobot/libero_plus`, local copy under `DATA_ROOT` | `front` | 12 per task (480), `libero_plus_subset_episodes.json` | 8 / 2 (20 fps) |
 
@@ -461,7 +459,7 @@ pixi run -e dev cache --benchmark libero_plus --suite subset
   3. own SmolVLA baselines on all four suites;
   4. the Spatial ladder, with the oracle arm first (components whose oracle fails are
      dropped);
-  5. the full model per suite, then LIBERO-Plus, then RoboTwin.
+  5. the full model per suite, then LIBERO-Plus.
 
 ## 10. Integrity rules
 

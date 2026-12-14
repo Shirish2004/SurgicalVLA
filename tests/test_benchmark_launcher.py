@@ -8,7 +8,7 @@ import pytest
 
 import scripts.benchmark as bench
 
-BENCHES = ["libero", "libero_plus", "robotwin", "vlabench"]
+BENCHES = ["libero", "libero_plus", "vlabench"]
 
 
 def _train(**kw):
@@ -38,7 +38,7 @@ def test_rl_runs_for_every_benchmark(b):
     rl = [c for c in cmds if "train_reinflow_grpo.py" in c]
     assert rl and f"configs/benchmarks/{b}/rl.yaml" in rl[0] and "-e sim-eval" in rl[0]
     served = any("lerobot-env-server" in c for c in cmds)
-    assert served == (b not in ("libero", "libero_plus")), "RoboTwin / VLABench rollouts run in LeRobot's Docker images"
+    assert served == (b not in ("libero", "libero_plus")), "VLABench rollouts run in LeRobot's Docker image"
     if served:
         assert "--stop=true" in cmds[-1]
 
@@ -47,7 +47,6 @@ def test_smolvla_baselines_use_the_released_recipes():
     lib = _train(policy="smolvla")[0]
     assert "--policy.train_expert_only=false" in lib and "--steps=25000" in lib and "--batch_size=32" in lib
     assert "lerobot/vlabench_unified" in _train(policy="smolvla", benchmark="vlabench")[0]
-    assert "train_robotwin_baseline.sh" in _train(policy="smolvla", benchmark="robotwin")[0]
 
 
 def test_libero_eval_runs_every_suite_in_the_canonical_image_then_aggregates(tmp_path):
@@ -68,13 +67,6 @@ def test_libero_plus_uses_server_and_one_episode_per_variant(tmp_path):
     cfg = yaml.safe_load(next(tmp_path.glob("server_libero_plus_*.yaml")).read_text())
     assert cfg["sim"]["task"] == "libero_spatial"
     assert "task_ids" not in cfg["sim"]["kwargs"]["gym_kwargs"], "full protocol evaluates every variant"
-
-
-def test_robotwin_eval_is_100_episodes_per_task(tmp_path):
-    cmds = _eval(tmp_path, benchmark="robotwin", checkpoint="outputs/none", revision=None, tasks=["beat_block_hammer"])
-    ev = [c for c in cmds if "lerobot_eval.py" in c]
-    assert ev and all("--eval.n_episodes=100" in c and "--env.type=robotwin" in c for c in ev)
-    assert len(bench.ROBOTWIN_TASKS) == 50
 
 
 def test_vlabench_eval_covers_both_suites_at_10_episodes(tmp_path):
@@ -131,7 +123,7 @@ def test_final_architecture_is_the_sft_default():
     import yaml
 
     spec = bench.load_arms()
-    for b in ("libero", "libero_plus", "robotwin", "vlabench"):
+    for b in ("libero", "libero_plus", "vlabench"):
         cfg = yaml.safe_load(open(f"configs/benchmarks/{b}/sft.yaml"))
         for key, want in spec["arms"]["full"]["set"].items():
             section, name = key.split(".")
@@ -175,7 +167,7 @@ def test_init_state_is_the_episode_index():
     assert [init_state_of(i) for i in (0, 9, 10, 49)] == [0, 9, 10, 49]
 
 
-FRONTAL = {"libero": "observation.images.image", "robotwin": "observation.images.cam_high",
+FRONTAL = {"libero": "observation.images.image",
            "vlabench": "observation.images.image", "libero_plus": "observation.images.front"}
 
 
@@ -185,7 +177,7 @@ def test_every_benchmark_labels_its_frontal_camera_and_training_pins_it(b, monke
 
     calls = []
     monkeypatch.setattr(bench, "execute", lambda cmds, dry: calls.extend(cmds))
-    args = argparse.Namespace(benchmark=b, suite={"libero": "libero_spatial", "robotwin": "subset10"}.get(b, "subset"), limit=None, stride=None,
+    args = argparse.Namespace(benchmark=b, suite={"libero": "libero_spatial"}.get(b, "subset"), limit=None, stride=None,
                               input_stride=None, gpu_mem_gb=None, upload_repo=None, no_traces=True, dry_run=True)
     bench.cache(args, [])
     label = calls[0]

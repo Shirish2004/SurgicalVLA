@@ -8,7 +8,7 @@ from pathlib import Path
 import pytest
 import yaml
 
-from surgicalvla.rl.benchmarks import LIBERO, ROBOTWIN, BenchmarkMismatch, get_benchmark, validate_rl_setup
+from surgicalvla.rl.benchmarks import LIBERO, BenchmarkMismatch, get_benchmark, validate_rl_setup
 
 ROOT = Path(__file__).resolve().parents[1]
 LIBERO_CAMS = ["observation.images.camera1", "observation.images.camera2"]
@@ -47,27 +47,8 @@ def test_each_cross_benchmark_mismatch_is_rejected(override, message):
         validate_rl_setup(LIBERO, **{**GOOD, **override})
 
 
-def test_robotwin_stays_14d():
-    validate_rl_setup(
-        ROBOTWIN,
-        policy_state_dim=14,
-        policy_action_dim=14,
-        policy_cameras=["observation.images.cam_high", "observation.images.cam_left_wrist", "observation.images.cam_right_wrist"],
-        camera_map={
-            "observation.images.cam_high": "head_camera",
-            "observation.images.cam_left_wrist": "left_camera",
-            "observation.images.cam_right_wrist": "right_camera",
-        },
-        action_slice=[0, 14],
-        dataset_id="lerobot/robotwin_unified",
-        env_gripper_dims=[6, 13],
-    )
-    with pytest.raises(BenchmarkMismatch):
-        validate_rl_setup(ROBOTWIN, **GOOD)  # a LIBERO policy in RoboTwin
-
-
 def test_cross_benchmark_setup_is_rejected():
-    """A RoboTwin aloha checkpoint and stats, sliced to 7-D, on LIBERO: rejected for every reason."""
+    """A bimanual aloha checkpoint and stats, sliced to 7-D, on LIBERO: rejected for every reason."""
     with pytest.raises(BenchmarkMismatch) as err:
         validate_rl_setup(
             LIBERO,
@@ -123,7 +104,7 @@ def test_libero_rl_config_is_valid_for_the_libero_reference_checkpoint():
 
 def test_every_benchmark_rl_config_matches_its_contract():
     """Each benchmark's RL config stays in that benchmark's space."""
-    for bench in ("libero", "libero_plus", "robotwin", "vlabench"):
+    for bench in ("libero", "libero_plus", "vlabench"):
         cfg = yaml.safe_load((ROOT / "configs" / "benchmarks" / bench / "rl.yaml").read_text())
         spec = get_benchmark(cfg["benchmark"])
         assert spec.name == bench
@@ -154,7 +135,7 @@ def test_socket_backend_is_libero_only():
     import scripts.train_reinflow_grpo as trg
 
     with pytest.raises(BenchmarkMismatch, match="socket backend"):
-        trg.build_policy({"benchmark": "robotwin", "checkpoint": "unused", "env": {"backend": "socket"}}, "cpu")
+        trg.build_policy({"benchmark": "vlabench", "checkpoint": "unused", "env": {"backend": "socket"}}, "cpu")
 
 
 def test_libero_plus_rl_never_builds_a_libero_plus_variant():

@@ -4,7 +4,7 @@ A Vision-Language-Action model for precision manipulation (target: surgical
 instrument handover), built on [LeRobot](https://github.com/huggingface/lerobot)'s
 SmolVLA and trained in two stages: supervised flow matching, then online RL with
 GRPO over the flow's SDE (ReinFlow-GRPO). Evaluated on **LIBERO** (+ LIBERO-Plus),
-**RoboTwin 2.0** and **VLABench**, with one model per benchmark.
+and **VLABench**, with one model per benchmark. The surgical plan is `docs/sota_plan.md`.
 
 > **Status (2026-11-24).** The final architecture (object tokens, auxiliary vision supervision,
 > explicit-to-latent reasoning, MoE action expert) is built, is the default of every SFT config,
@@ -31,7 +31,7 @@ Interactive figure: [`docs/fig/surgicalvla_arch.html`](docs/fig/surgicalvla_arch
 | Latent chain of thought | `latent_cot: true` | future visual latent from an EMA target encoder |
 | Explicit chain of thought, explicit-to-latent curriculum | `use_cot`, `aux.cot_traces`, `cot_curriculum_steps` | traces written from pseudo-labels (bootstrapped); latent-only at inference after the curriculum |
 | Phase head | with the cache | pseudo phase segments from gripper events and speed minima |
-| ReinFlow-GRPO RL, joint SFT+RL | `configs/benchmarks/<b>/rl.yaml`, `training.mode` | task success on LIBERO, RoboTwin 2.0, VLABench |
+| ReinFlow-GRPO RL, joint SFT+RL | `configs/benchmarks/<b>/rl.yaml`, `training.mode` | task success on LIBERO, VLABench |
 
 All features and auxiliary targets come from frozen models run offline on raw demonstrations;
 simulator ground truth is used only to validate them and for the oracle ablation. Every
@@ -46,7 +46,7 @@ pixi run -e dev test       # test suite
 ```
 
 `lerobot/` is a vendored, unmodified LeRobot checkout (upstream `8ec1a474d`, git-ignored).
-RoboTwin, VLABench and LIBERO-Plus run in LeRobot's canonical Docker images
+VLABench and LIBERO-Plus run in LeRobot's canonical Docker images
 (`lerobot-env-server --docker=true`); the launcher builds/starts/stops them. Docker with
 the NVIDIA runtime is required for those.
 
@@ -57,7 +57,7 @@ the NVIDIA runtime is required for those.
 pixi run -e dev cache --suite libero_spatial            # 57 s/episode; resumable
 
 # 2. one benchmark: SFT (final architecture by default), then RL from that SFT model
-pixi run -e dev train sft --benchmark libero             # libero | robotwin | vlabench
+pixi run -e dev train sft --benchmark libero             # libero | libero_plus | vlabench
 pixi run -e dev train rl  --benchmark libero
 
 # 3. evaluate any checkpoint (Hub id at a pinned revision, or a local training dir)
@@ -93,7 +93,6 @@ CIs). Nothing is reported before the ablation pilots finish.
 |---|---|---|---|
 | LIBERO (4 suites) | protocol fixed; full run pending | — | — |
 | LIBERO-Plus | — | — | — |
-| RoboTwin 2.0 (Easy) | baseline training queued | — | — |
 | VLABench (primitive / composite) | — | — | — |
 
 ## Documentation

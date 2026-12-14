@@ -1,11 +1,11 @@
-"""RL rollouts in any LeRobot simulator (LIBERO, RoboTwin, VLABench, ...).
+"""RL rollouts in any LeRobot simulator (LIBERO, VLABench, ...).
 
 :class:`LeRobotSimClient` exposes the ``reset`` / ``step`` / ``list_tasks`` /
 ``close`` interface :func:`surgicalvla.rl.rollout.rollout_episode` drives, but
 builds the environment exactly as ``lerobot-eval`` does (``make_env`` +
 ``preprocess_observation``), so RL rollouts see the observations the benchmark
 evaluation sees. With ``endpoint`` set, the env runs in LeRobot's canonical
-Docker image behind ``lerobot-env-server`` (RoboTwin and VLABench need their own
+Docker image behind ``lerobot-env-server`` (VLABench needs its own
 torch / simulator stacks and only run that way).
 
 GRPO groups share one start state:
@@ -13,7 +13,7 @@ GRPO groups share one start state:
   (``init_state_id``). Those 50 states per task are the benchmark's *evaluation* states, so
   RL configs use ``init_states=False``: LIBERO then samples a fresh layout from each task's
   placement regions, determined by the reset seed, and never touches the evaluation states;
-* RoboTwin / VLABench (and LIBERO without init states): the scene is a function of the reset
+* VLABench (and LIBERO without init states): the scene is a function of the reset
   seed, so every member of a group is reset with the same seed.
 
 A LIBERO-plus policy is rolled out in the unperturbed LIBERO simulator (``RL_SIMULATOR``):
@@ -39,8 +39,6 @@ def _env_config(benchmark: str, task: str, task_id: int | None, kwargs: dict, en
 
     if benchmark == "libero":
         cfg = configs.LiberoEnvConfig(task=task, task_ids=None if task_id is None else [task_id], **kwargs)
-    elif benchmark == "robotwin":
-        cfg = configs.RoboTwinEnvConfig(task=task, **kwargs)
     elif benchmark == "vlabench":
         cfg = configs.VLABenchEnvConfig(task=task, **kwargs)
     else:
@@ -128,7 +126,7 @@ class LeRobotSimClient:
                 images[key.removeprefix("observation.images.")] = img
         state = obs.get("observation.state")
         state = np.zeros(0, np.float32) if state is None else state[0].float().cpu().numpy()
-        # state carries the benchmark's own layout (LIBERO 8-D, RoboTwin 14-D, VLABench 7-D)
+        # state carries the benchmark's own layout (LIBERO 8-D, VLABench 7-D)
         return Observation(images=images, state=state, language=self._language, success=success, agent_pos=None)
 
     def reset(self, suite: str, task: str, episode: int = 0, seed: int = 0) -> Observation:

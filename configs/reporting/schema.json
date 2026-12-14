@@ -5,7 +5,7 @@
   "required": ["arm", "benchmark", "suite", "source", "success", "ci95", "notes"],
   "properties": {
     "arm": {"type": "string", "description": "arm name (configs/ablations/arms.yaml) or model name"},
-    "benchmark": {"enum": ["libero", "libero_plus", "robotwin", "vlabench"]},
+    "benchmark": {"enum": ["libero", "libero_plus", "vlabench"]},
     "suite": {"type": "string", "description": "libero_spatial | libero_object | libero_goal | libero_10 | average | easy | primitive | composite"},
     "source": {"enum": ["published", "official_checkpoint", "ours"]},
     "model": {"type": ["string", "null"], "description": "Hub id or local path"},

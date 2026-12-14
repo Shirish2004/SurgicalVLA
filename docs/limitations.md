@@ -31,8 +31,6 @@ removed · LIBERO adapter 7-D state (now 8-D) · checkpoints saved without their
 | A13/A14 | Up-cycled experts start identical and cost 3× dense; `matched` (distinct row-slices, 1× compute) and dense baselines now exist | Run the ablation |
 | — | Gripper-relative displacement pseudo-label is weak (cosine ~0.7) | Fingertip point tracks |
 | — | LIBERO protocol baseline is ~66 % on Spatial with the 50-step horizon (published ~90 %) | Documented in docs/baselines.md |
-| — | RoboTwin **Hard** setting unavailable (LeRobot's integration hard-codes demo_clean) | Patch the integration or run RoboTwin's own evaluator |
-| — | RoboTwin baseline is one multi-task policy, not 50 single-task policies as in the paper | Documented deviation (single GPU) |
 | — | Ablation arms (`configs/ablations/arms.yaml`) and joint vs sequential SFT+RL not run | `pixi run -e dev ablate`; predictions in `docs/results_analysis.md` |
 | — | **The VLM is frozen**: auxiliary, CoT and phase losses cannot change the visual features. The auxiliary heads read the action expert (`aux_source: expert`); with `prefix` they would reach only ~10 M trainable prefix parameters | VLM-change study (LoRA), ranked shortlist for the user to pick |
 | — | The explicit CoT head reads layer 16 of a 32-layer VLM through a copy of the final LM head: its initial loss is ~22 nats (above uniform, ~10.8) | Trains from there; reported per run (`cot_loss`, `cot_token_acc`) |

@@ -1,6 +1,6 @@
 """Benchmark contracts: a policy may only be rolled out in the space it was trained in.
 
-A RoboTwin (aloha, 14-D joint-position) policy rolled out in LIBERO (7-D
+A bimanual (aloha, 14-D joint-position) policy rolled out in LIBERO (7-D
 end-effector deltas) by slicing its actions, or fed the wrong normalisation or a
 duplicated camera, produces numbers that mean nothing. :func:`validate_rl_setup`
 makes such combinations impossible to configure: the state/action layout,
@@ -50,18 +50,6 @@ LIBERO_PLUS = BenchmarkSpec(
     gripper_dims=LIBERO.gripper_dims,
 )
 
-ROBOTWIN = BenchmarkSpec(
-    name="robotwin",
-    state_dim=14,
-    action_dim=14,
-    state_layout="aloha bimanual joint positions: left arm(6) left gripper(1) right arm(6) right gripper(1)",
-    action_layout="absolute aloha joint positions, same layout as the state",
-    cameras=("head_camera", "left_camera", "right_camera"),
-    # pepijn223/robotwin_unified_v3: what the reference lerobot/smolvla_robotwin was trained on
-    datasets=("lerobot/robotwin_unified", "pepijn223/robotwin_unified_v3"),
-    gripper_dims=(6, 13),
-)
-
 VLABENCH = BenchmarkSpec(
     name="vlabench",
     state_dim=7,
@@ -94,7 +82,7 @@ def resolve_env_limits(env: dict) -> dict:
     return env
 
 
-BENCHMARKS = {spec.name: spec for spec in (LIBERO, LIBERO_PLUS, ROBOTWIN, VLABENCH)}
+BENCHMARKS = {spec.name: spec for spec in (LIBERO, LIBERO_PLUS, VLABENCH)}
 
 
 class BenchmarkMismatch(ValueError):
@@ -154,4 +142,4 @@ def validate_rl_setup(
         raise BenchmarkMismatch(f"RL setup is not valid for {spec.name}:\n  - " + "\n  - ".join(problems))
 
 
-__all__ = ["BENCHMARKS", "LIBERO", "LIBERO_PLUS", "ROBOTWIN", "VLABENCH", "BenchmarkMismatch", "BenchmarkSpec", "get_benchmark", "validate_rl_setup"]
+__all__ = ["BENCHMARKS", "LIBERO", "LIBERO_PLUS", "VLABENCH", "BenchmarkMismatch", "BenchmarkSpec", "get_benchmark", "validate_rl_setup"]

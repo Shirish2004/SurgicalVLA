@@ -7,7 +7,7 @@ the protocol decisions and the baseline numbers are in [`docs/baselines.md`](bas
 ## 1. One command for every model
 
 ```bash
-python scripts/benchmark.py eval --benchmark <libero|libero_plus|robotwin|vlabench> --checkpoint <model> [--name <name>]
+python scripts/benchmark.py eval --benchmark <libero|libero_plus|vlabench> --checkpoint <model> [--name <name>]
 ```
 
 `--checkpoint` accepts:
@@ -49,7 +49,6 @@ Rules for all three:
 |---|---|---|---|---|
 | **LIBERO** | 4 suites (spatial, object, goal, 10) × 10 tasks × all 50 benchmark init states | 1000, 2000, 3000 | LeRobot's canonical Docker image (default); `--local` uses the `sim-eval` env, which is not the protocol | `results/libero/<name>/<suite>/seed*/eval_info.json`, `summary.json` |
 | **LIBERO-Plus** | every registered variant of the 4 perturbed suites (10,030), 1 episode each | 1000 | LIBERO-Plus Docker image | as LIBERO |
-| **RoboTwin 2.0** | 50 tasks × 100 episodes, Easy (demo_clean) | 1000 | LeRobot's RoboTwin image | `results/robotwin/<name>/easy/seed1000/` |
 | **VLABench** | 21 primitive + 22 composite tasks × 10 episodes | 1000, 2000, 3000 | LeRobot's VLABench image | `results/vlabench/<name>/{primitive,composite}/seed*/` |
 
 Benchmark-specific notes:
@@ -64,13 +63,9 @@ Benchmark-specific notes:
     `--suites libero_spatial --seeds 1000 -- --eval.n_episodes=10`.
 - **LIBERO-Plus:** tests robustness to perturbations (camera, lighting, layout, language,
   noise). Evaluate the same models as LIBERO and report per perturbation family.
-- **RoboTwin:**
-  - LeRobot's integration hard-codes `demo_clean`, so the Hard setting is not available yet.
-  - The SmolVLA reference checkpoint was trained on all episodes, not on the 50-clean protocol.
-    Compare against our own clean-50 baseline (`train sft --benchmark robotwin --policy smolvla`).
 - **VLABench:** primitive and composite suites are reported separately and together.
 
-Evaluation cost: the full LIBERO protocol is 6,000 episodes, RoboTwin 5,000, and VLABench
+Evaluation cost: the full LIBERO protocol is 6,000 episodes and VLABench
 1,290. None has been timed end to end yet; time one suite × one seed before planning a full
 run.
 
@@ -140,4 +135,4 @@ These are useful during development, but they are not benchmark results:
 - [ ] `summary.json` with CIs; all seeds reported.
 - [ ] RL models: forgetting reported on the suites not trained by RL.
 - [ ] Component claims: paired comparison on identical starting states, with CI and p.
-- [ ] Deviations (RoboTwin Easy only, multi-task policy) stated.
+- [ ] Deviations (multi-task policy) stated.

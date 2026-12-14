@@ -111,3 +111,11 @@ Deadline: 2026-12-04 evening. User away; act without asking; rewrite paper/main.
   Isaac from one layout), i4h-workflows v0.9 (~/i4h-workflows: Arena runtime, remote-policy protocol, GR00T
   policies for G1 tray/cart/trocar, SO-ARM scissors), mantf-g1-hospital (Isaac 6.2 people, contacts, close calls).
   Dual backend (MuJoCo sweeps, Isaac realism), G1 reference embodiment, Isaac pin 6.0.1 recommended (installed 6.2 rc).
+- 2026-12-14: final SurgicalVLA-K architecture in docs/sota_plan.md §3.0/§3.11 (own VLA; KI flow expert + KPFM source,
+  FAST aux tokens, advantage indicator + CFG, 201-bin value model, RECAP three-stage pipeline). ScrubBench decisions in
+  docs/sat_bench_plan.md §14 (Isaac 6.2, separate repo + submodules, Piper first, whole-body VLA, GR00T both ways).
+  Built src/surgicalvla/kvla/ (se3, prior, flow, fast, value, backbone, expert, model, safety, labels, recap);
+  tests/test_kvla.py 24 pass. Real SmolVLM2-500M backbone smoke (16 layers, frozen, bf16, 2×2 views 256px, H=50):
+  3 train steps finite, 33.8M trainable, sample 10 steps 0.05 s, peak 1.34 GiB.
+  Next: data adapter (LIBERO / SurgVLA state → eef pose, relative SE(3) action chunks, self targets/modes),
+  training script with governor + W&B, K0 vs K1 short probes.

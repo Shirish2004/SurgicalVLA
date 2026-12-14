@@ -7,3 +7,6 @@
 /media/protomate/Seagate/shirish/surgicalvla_outputs/ablations/libero_spatial/full/seed0/checkpoints/step_8000
 /media/protomate/Seagate/shirish/surgicalvla_outputs/ablations/libero_spatial/orient_both/seed0/checkpoints/step_8000
 /media/protomate/Seagate/shirish/surgicalvla_outputs/ablations/libero_spatial/subgoal/seed0/checkpoints/step_8000
+# SurgicalVLA-K training runs (2026-12-14)
+/media/protomate/Seagate/shirish/surgicalvla_outputs/kvla/surgvla_level_21
+/media/protomate/Seagate/shirish/surgicalvla_outputs/kvla/libero_spatial

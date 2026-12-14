@@ -26,7 +26,7 @@ def main() -> None:
     ap.add_argument("--suite", default=None)
     ap.add_argument("--episodes", type=int, default=None)
     ap.add_argument("--seed", type=int, default=0)
-    ap.add_argument("--n-exec", type=int, default=10)
+    ap.add_argument("--n-exec", type=int, default=None)
     ap.add_argument("--adaptive", action="store_true")
     ap.add_argument("--beta", type=float, default=None)
     ap.add_argument("--steps", type=int, default=None)
@@ -42,7 +42,8 @@ def main() -> None:
 
     tok = AutoTokenizer.from_pretrained("HuggingFaceTB/SmolVLM2-500M-Video-Instruct")
     limits = SafetyLimits(**ecfg["safety"]) if ecfg.get("safety") else None
-    runner = KVLARunner(model, space, tok, args.n_exec, args.adaptive, args.steps or ecfg.get("denoise_steps"),
+    n_exec = args.n_exec or ecfg.get("n_exec", 10)
+    runner = KVLARunner(model, space, tok, n_exec, args.adaptive, args.steps or ecfg.get("denoise_steps"),
                         args.beta if args.beta is not None else ecfg.get("cfg_beta"), limits)
     suite = args.suite or ecfg.get("suite", "libero_spatial")
     n_eps = args.episodes or ecfg.get("episodes_per_task", 50)
@@ -76,7 +77,7 @@ def main() -> None:
             log(f"→ {task.name}: {wins}/{n_eps}")
     mean = sum(results.values()) / len(results)
     summary = {"suite": suite, "checkpoint": str(args.checkpoint), "seed": args.seed, "episodes_per_task": n_eps,
-               "n_exec": args.n_exec, "adaptive": args.adaptive, "success": mean, "per_task": results}
+               "n_exec": n_exec, "adaptive": args.adaptive, "success": mean, "per_task": results}
     (out / "summary.json").write_text(json.dumps(summary, indent=2))
     if args.record:
         (out / "episodes.jsonl").write_text("\n".join(json.dumps(r) for r in records) + "\n")

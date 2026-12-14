@@ -10,3 +10,5 @@
 # SurgicalVLA-K training runs (2026-12-14)
 /media/protomate/Seagate/shirish/surgicalvla_outputs/kvla/surgvla_level_21
 /media/protomate/Seagate/shirish/surgicalvla_outputs/kvla/libero_spatial
+/media/protomate/Seagate/shirish/surgicalvla_outputs/kvla/surgvla_level_1
+/media/protomate/Seagate/shirish/surgicalvla_outputs/kvla/surgvla_level_3

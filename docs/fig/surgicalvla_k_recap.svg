@@ -1,0 +1,127 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1380 600" width="1380" height="600" font-family="Helvetica, Arial, sans-serif">
+<defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#222222"/></marker></defs>
+<rect width="1380" height="600" fill="#ffffff"/>
+<text x="690.0" y="28.0" font-size="16" text-anchor="middle" fill="#222222" font-weight="bold">Fig. 2. Learning from experience: distributional critic and advantage-conditioned policy (RECAP-style)</text>
+<path id="e0" class="edge " d="M140.0,137.0 L165.0,137.0 L165.0,235.0 L190.0,235.0" fill="none" stroke="#222222" stroke-width="1.4" marker-end="url(#ar)"/>
+<path id="e1" class="edge " d="M140.0,217.0 L165.0,217.0 L165.0,270.0 L190.0,270.0" fill="none" stroke="#222222" stroke-width="1.4" marker-end="url(#ar)"/>
+<path id="e2" class="edge " d="M140.0,297.0 L165.0,297.0 L165.0,305.0 L190.0,305.0" fill="none" stroke="#222222" stroke-width="1.4" marker-end="url(#ar)"/>
+<path id="e3" class="edge " d="M320.0,215.0 L345.0,215.0 L345.0,145.0 L370.0,145.0" fill="none" stroke="#222222" stroke-width="1.4" marker-end="url(#ar)"/>
+<path id="e4" class="edge " d="M320.0,215.0 L345.0,215.0 L345.0,260.0 L370.0,260.0" fill="none" stroke="#222222" stroke-width="1.4" marker-end="url(#ar)"/>
+<path id="e5" class="edge " d="M540.0,260.0 L590.0,260.0" fill="none" stroke="#222222" stroke-width="1.4" marker-end="url(#ar)"/>
+<path id="e6" class="edge " d="M570.0,145.0 L590.0,145.0" fill="none" stroke="#222222" stroke-width="1.4" marker-end="url(#ar)"/>
+<path id="e7" class="edge " d="M665.0,230.0 L665.0,170.0" fill="none" stroke="#222222" stroke-width="1.4" marker-end="url(#ar)"/>
+<path id="e8" class="edge " d="M740.0,260.0 L790.0,260.0" fill="none" stroke="#222222" stroke-width="1.4" marker-end="url(#ar)"/>
+<text x="765.0" y="254.0" font-size="11" text-anchor="middle" fill="#555555">V(o)</text>
+<path id="e9" class="edge " d="M990.0,367.0 L1055.0,367.0 L1055.0,284.0" fill="none" stroke="#222222" stroke-width="1.4" marker-end="url(#ar)"/>
+<path id="e10" class="edge " d="M990.0,260.0 L1015.0,260.0 L1015.0,262.0 L1040.0,262.0" fill="none" stroke="#222222" stroke-width="1.4" marker-end="url(#ar)"/>
+<path id="e11" class="edge " d="M1070.0,262.0 L1090.0,262.0 L1090.0,260.0 L1110.0,260.0" fill="none" stroke="#222222" stroke-width="1.4" marker-end="url(#ar)"/>
+<path id="e12" class="edge " d="M1195.0,310.0 L1195.0,335.0 L1225.0,335.0 L1225.0,360.0" fill="none" stroke="#222222" stroke-width="1.4" marker-end="url(#ar)"/>
+<path id="e13" class="edge " d="M85.0,314.0 L85.0,540.0 L1020.0,540.0 L1020.0,304.0 L1055.0,304.0 L1055.0,284.0" fill="none" stroke="#555555" stroke-width="1.4" stroke-dasharray="5 4" marker-end="url(#ar)"/>
+<text x="552.5" y="534.0" font-size="11" text-anchor="middle" fill="#555555">force +</text>
+<path id="e14" class="edge " d="M1195.0,210.0 L1195.0,62.0 L14.0,62.0 L14.0,217.0 L30.0,217.0" fill="none" stroke="#555555" stroke-width="1.4" stroke-dasharray="5 4" marker-end="url(#ar)"/>
+<text x="604.5" y="56.0" font-size="11" text-anchor="middle" fill="#555555">deploy → new rollouts (iteration k+1)</text>
+<g id="demo" class="node tag-data ia" data-kind="side">
+<title>demos 𝒟ℓ</title>
+<rect x="30.0" y="120.0" width="110.0" height="34.0" fill="#e6d9f2" stroke="#7a52a0" stroke-width="1.1"/>
+<text x="85.0" y="113.0" font-size="13" text-anchor="middle" fill="#222222" font-family="Menlo, Consolas, monospace">demos 𝒟<tspan baseline-shift="sub" font-size="70%">ℓ</tspan></text>
+<text x="85.0" y="168.0" font-size="11" text-anchor="middle" fill="#555555">I = +</text>
+</g>
+<g id="auto" class="node tag-data ia" data-kind="tensor">
+<title>rollouts · Simulator rollouts (SurgVLA-Bench, ScrubBench) and real Piper runs.</title>
+<rect x="30.0" y="200.0" width="110.0" height="34.0" fill="#eeeeee" stroke="#777777" stroke-width="1.1"/>
+<text x="85.0" y="193.0" font-size="13" text-anchor="middle" fill="#222222" font-family="Menlo, Consolas, monospace">rollouts</text>
+<text x="85.0" y="248.0" font-size="11" text-anchor="middle" fill="#555555">success / fail</text>
+</g>
+<g id="interv" class="node tag-data ia" data-kind="hard">
+<title>interventions · HG-DAgger corrections from Piper teleop / WardZero webcam teleop.</title>
+<rect x="30.0" y="280.0" width="110.0" height="34.0" fill="#fbe9b7" stroke="#b8901c" stroke-width="1.1"/>
+<text x="85.0" y="273.0" font-size="13" text-anchor="middle" fill="#222222" font-family="Menlo, Consolas, monospace">interventions</text>
+<text x="85.0" y="328.0" font-size="11" text-anchor="middle" fill="#555555">forced I = +</text>
+</g>
+<g id="buf" class="node tag-data ia" data-kind="plain">
+<title>buffer 𝒟</title>
+<rect x="190.0" y="160.0" width="130.0" height="110.0" rx="7" fill="#ffffff" stroke="#444444" stroke-width="1.4"/>
+<text x="255.0" y="203.2" font-size="12" text-anchor="middle" fill="#222222" font-weight="bold">buffer 𝒟</text>
+<text x="255.0" y="218.7" font-size="10.5" text-anchor="middle" fill="#555555">cumulative</text>
+<text x="255.0" y="234.7" font-size="10.5" text-anchor="middle" fill="#555555">over iterations k</text>
+</g>
+<g id="reward" class="node tag-value ia" data-kind="plain">
+<title>rt = −1, 0 at success</title>
+<rect x="370.0" y="110.0" width="200.0" height="70.0" rx="7" fill="#ffffff" stroke="#444444" stroke-width="1.4"/>
+<text x="470.0" y="133.2" font-size="12" text-anchor="middle" fill="#222222" font-weight="bold">r<tspan baseline-shift="sub" font-size="70%">t</tspan> = −1, 0 at success</text>
+<text x="470.0" y="148.7" font-size="10.5" text-anchor="middle" fill="#555555">−C<tspan baseline-shift="sub" font-size="70%">fail</tspan> at failure</text>
+<text x="470.0" y="164.7" font-size="10.5" text-anchor="middle" fill="#555555">R<tspan baseline-shift="sub" font-size="70%">t</tspan> → (−1, 0) per task</text>
+</g>
+<g id="vbb" class="node tag-value ia" data-kind="frozen">
+<title>value backbone · Same interface as the policy backbone, smaller model; mean-pooled prefix.</title>
+<rect x="374.0" y="216.0" width="170.0" height="80.0" rx="7" fill="#dcebf7" stroke="#3f74a8" stroke-width="1" opacity="0.39999999999999997"/>
+<rect x="378.0" y="212.0" width="170.0" height="80.0" rx="7" fill="#dcebf7" stroke="#3f74a8" stroke-width="1" opacity="0.19999999999999996"/>
+<rect x="370.0" y="220.0" width="170.0" height="80.0" rx="7" fill="#dcebf7" stroke="#3f74a8" stroke-width="1.4"/>
+<rect x="488.0" y="226.0" width="46" height="68.0" rx="5" fill="#fde3c8" stroke="#d17a22" stroke-width="1.3"/>
+<text x="511.0" y="263.9" font-size="11" text-anchor="middle" fill="#222222">LoRA</text>
+<text x="429.0" y="256.1" font-size="13" text-anchor="middle" fill="#222222" font-weight="bold">value backbone</text>
+<text x="429.0" y="272.5" font-size="11.5" text-anchor="middle" fill="#555555">smaller VLM</text>
+</g>
+<g id="vhead" class="node tag-value ia" data-kind="train">
+<title>pφ(V | o, ℓ)</title>
+<rect x="590.0" y="230.0" width="150.0" height="60.0" rx="7" fill="#fde3c8" stroke="#d17a22" stroke-width="1.4"/>
+<text x="665.0" y="256.2" font-size="12" text-anchor="middle" fill="#222222" font-weight="bold">p<tspan baseline-shift="sub" font-size="70%">φ</tspan>(V | o, ℓ)</text>
+<text x="665.0" y="271.7" font-size="10.5" text-anchor="middle" fill="#555555">201 bins on [−1, 0]</text>
+</g>
+<g id="l_v" class="node tag-value ia" data-kind="loss">
+<title>ℒV = H(two-hot R, p_φ)</title>
+<rect x="590.0" y="120.0" width="150.0" height="50.0" rx="7" fill="#f7d4d4" stroke="#b33a3a" stroke-width="1.4"/>
+<text x="665.0" y="149.2" font-size="12" text-anchor="middle" fill="#222222">ℒ<tspan baseline-shift="sub" font-size="70%">V</tspan> = H(two-hot R, p_φ)</text>
+</g>
+<g id="adv" class="node tag-value ia" data-kind="plain">
+<title>A = ΣN r + V(ot+N) − V(ot)</title>
+<rect x="790.0" y="220.0" width="200.0" height="80.0" rx="7" fill="#ffffff" stroke="#444444" stroke-width="1.4"/>
+<text x="890.0" y="248.2" font-size="12" text-anchor="middle" fill="#222222" font-weight="bold">A = Σ<tspan baseline-shift="sub" font-size="70%">N</tspan> r + V(o<tspan baseline-shift="sub" font-size="70%">t+N</tspan>) − V(o<tspan baseline-shift="sub" font-size="70%">t</tspan>)</text>
+<text x="890.0" y="263.7" font-size="10.5" text-anchor="middle" fill="#555555">N = 50 post-train</text>
+<text x="890.0" y="279.7" font-size="10.5" text-anchor="middle" fill="#555555">Monte Carlo pre-train</text>
+</g>
+<g id="thr" class="node  ia" data-kind="plain">
+<title>εℓ: top 30 / 40 / 10 %</title>
+<rect x="790.0" y="340.0" width="200.0" height="54.0" rx="7" fill="#ffffff" stroke="#444444" stroke-width="1.4"/>
+<text x="890.0" y="363.2" font-size="12" text-anchor="middle" fill="#222222" font-weight="bold">ε<tspan baseline-shift="sub" font-size="70%">ℓ</tspan>: top 30 / 40 / 10 %</text>
+<text x="890.0" y="378.7" font-size="10.5" text-anchor="middle" fill="#555555">per task</text>
+</g>
+<g id="ind" class="node  ia" data-kind="hard">
+<title>It · I = [A &gt; ε_ℓ], interventions forced +, 30% dropped to ∅.</title>
+<rect x="1040.0" y="240.0" width="30.0" height="44.0" fill="#fbe9b7" stroke="#b8901c" stroke-width="1.1"/>
+<text x="1055.0" y="233.0" font-size="13" text-anchor="middle" fill="#222222" font-family="Menlo, Consolas, monospace">I<tspan baseline-shift="sub" font-size="70%">t</tspan></text>
+<text x="1055.0" y="298.0" font-size="11" text-anchor="middle" fill="#555555">+ / − / ∅</text>
+</g>
+<g id="pol" class="node tag-policy ia" data-kind="train">
+<title>SurgicalVLA-K · Re-initialised from the pre-trained anchor π_pre each iteration.</title>
+<rect x="1110.0" y="210.0" width="170.0" height="100.0" rx="7" fill="#fde3c8" stroke="#d17a22" stroke-width="1.4"/>
+<text x="1195.0" y="247.6" font-size="13" text-anchor="middle" fill="#222222" font-weight="bold">SurgicalVLA-K</text>
+<text x="1195.0" y="264.0" font-size="11.5" text-anchor="middle" fill="#555555">π<tspan baseline-shift="sub" font-size="70%">θ</tspan>(a | I, o, ℓ)</text>
+<text x="1195.0" y="281.0" font-size="11.5" text-anchor="middle" fill="#555555">Fig. 1</text>
+</g>
+<g id="l_pi" class="node tag-policy ia" data-kind="loss">
+<title>ℒπ = ℒflow + ℒFAST + heads</title>
+<rect x="1110.0" y="360.0" width="230.0" height="60.0" rx="7" fill="#f7d4d4" stroke="#b33a3a" stroke-width="1.4"/>
+<text x="1225.0" y="386.2" font-size="12" text-anchor="middle" fill="#222222" font-weight="bold">ℒ<tspan baseline-shift="sub" font-size="70%">π</tspan> = ℒ<tspan baseline-shift="sub" font-size="70%">flow</tspan> + ℒ<tspan baseline-shift="sub" font-size="70%">FAST</tspan> + heads</text>
+<text x="1225.0" y="401.7" font-size="10.5" text-anchor="middle" fill="#555555">on all data, I-conditioned</text>
+</g>
+<g id="cfg" class="node  ia" data-kind="plain">
+<title>inference: β = 1 (I = +)</title>
+<rect x="1110.0" y="460.0" width="230.0" height="54.0" rx="7" fill="#ffffff" stroke="#444444" stroke-width="1.4" stroke-dasharray="5 4"/>
+<text x="1225.0" y="483.2" font-size="12" text-anchor="middle" fill="#222222" font-weight="bold">inference: β = 1 (I = +)</text>
+<text x="1225.0" y="498.7" font-size="10.5" text-anchor="middle" fill="#555555">CFG β ∈ [1.5, 2.5] ablation</text>
+</g>
+<rect x="20" y="576" width="14" height="12" fill="#dcebf7" stroke="#3f74a8"/>
+<text x="40.0" y="586.0" font-size="11" text-anchor="start" fill="#555555">frozen</text>
+<rect x="93.0" y="576" width="14" height="12" fill="#fde3c8" stroke="#d17a22"/>
+<text x="113.0" y="586.0" font-size="11" text-anchor="start" fill="#555555">trainable</text>
+<rect x="185.5" y="576" width="14" height="12" fill="#eeeeee" stroke="#777777"/>
+<text x="205.5" y="586.0" font-size="11" text-anchor="start" fill="#555555">tensor</text>
+<rect x="258.5" y="576" width="14" height="12" fill="#e6d9f2" stroke="#7a52a0"/>
+<text x="278.5" y="586.0" font-size="11" text-anchor="start" fill="#555555">side input</text>
+<rect x="357.5" y="576" width="14" height="12" fill="#fbe9b7" stroke="#b8901c"/>
+<text x="377.5" y="586.0" font-size="11" text-anchor="start" fill="#555555">hard negative</text>
+<rect x="476.0" y="576" width="14" height="12" fill="#f7d4d4" stroke="#b33a3a"/>
+<text x="496.0" y="586.0" font-size="11" text-anchor="start" fill="#555555">loss</text>
+<text x="690.0" y="564.0" font-size="12" text-anchor="middle" fill="#555555" font-style="italic">Each iteration re-trains V and π from the pre-trained anchors on the cumulative buffer; interventions are always I = +.</text>
+</svg>

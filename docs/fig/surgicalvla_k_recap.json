@@ -1,0 +1,404 @@
+{
+ "name": "surgicalvla_k_recap",
+ "title": "Fig. 2. Learning from experience: distributional critic and advantage-conditioned policy (RECAP-style)",
+ "width": 1380,
+ "height": 600,
+ "legend": [
+  "frozen",
+  "train",
+  "tensor",
+  "side",
+  "hard",
+  "loss"
+ ],
+ "caption": "Each iteration re-trains V and π from the pre-trained anchors on the cumulative buffer; interventions are always I = +.",
+ "tags": [
+  {
+   "tag": "value",
+   "label": "critic"
+  },
+  {
+   "tag": "policy",
+   "label": "policy"
+  },
+  {
+   "tag": "data",
+   "label": "data"
+  }
+ ],
+ "steps": [
+  {
+   "nodes": [
+    "demo",
+    "auto",
+    "interv",
+    "buf"
+   ],
+   "text": "Demonstrations, autonomous rollouts (success and failure) and human interventions go into one buffer."
+  },
+  {
+   "nodes": [
+    "buf",
+    "reward",
+    "vbb",
+    "vhead",
+    "l_v"
+   ],
+   "text": "Sparse time-to-completion rewards give normalised returns in (−1, 0); a 201-bin critic is trained with cross-entropy on two-hot returns."
+  },
+  {
+   "nodes": [
+    "vhead",
+    "adv",
+    "thr",
+    "ind"
+   ],
+   "text": "N-step advantages (one chunk, N=50) are thresholded per task at the top 30% (pre-training) / 40% (fine-tuning) to give I."
+  },
+  {
+   "nodes": [
+    "ind",
+    "pol",
+    "l_pi"
+   ],
+   "text": "The policy is trained on all data with I as an input, dropped 30% of the time, so one network holds π(a|o) and π(a|I,o)."
+  }
+ ],
+ "nodes": [
+  {
+   "id": "demo",
+   "type": "tensor",
+   "kind": "side",
+   "x": 30,
+   "y": 120,
+   "w": 110,
+   "h": 34,
+   "label": "demos 𝒟_{ℓ}",
+   "dim": "I = +",
+   "tags": [
+    "data"
+   ]
+  },
+  {
+   "id": "auto",
+   "type": "tensor",
+   "x": 30,
+   "y": 200,
+   "w": 110,
+   "h": 34,
+   "label": "rollouts",
+   "dim": "success / fail",
+   "tags": [
+    "data"
+   ],
+   "info": "Simulator rollouts (SurgVLA-Bench, ScrubBench) and real Piper runs."
+  },
+  {
+   "id": "interv",
+   "type": "tensor",
+   "kind": "hard",
+   "x": 30,
+   "y": 280,
+   "w": 110,
+   "h": 34,
+   "label": "interventions",
+   "dim": "forced I = +",
+   "tags": [
+    "data"
+   ],
+   "info": "HG-DAgger corrections from Piper teleop / WardZero webcam teleop."
+  },
+  {
+   "id": "buf",
+   "type": "block",
+   "kind": "plain",
+   "x": 190,
+   "y": 160,
+   "w": 130,
+   "h": 110,
+   "label": [
+    "buffer 𝒟",
+    "cumulative",
+    "over iterations k"
+   ],
+   "size": 12,
+   "tags": [
+    "data"
+   ]
+  },
+  {
+   "id": "reward",
+   "type": "block",
+   "kind": "plain",
+   "x": 370,
+   "y": 110,
+   "w": 200,
+   "h": 70,
+   "label": [
+    "r_{t} = −1, 0 at success",
+    "−C_{fail} at failure",
+    "R_{t} → (−1, 0) per task"
+   ],
+   "size": 12,
+   "tags": [
+    "value"
+   ]
+  },
+  {
+   "id": "vbb",
+   "type": "block",
+   "kind": "frozen",
+   "x": 370,
+   "y": 220,
+   "w": 170,
+   "h": 80,
+   "stack": true,
+   "label": [
+    "value backbone",
+    "smaller VLM"
+   ],
+   "strip": {
+    "kind": "train",
+    "label": [
+     "LoRA"
+    ]
+   },
+   "tags": [
+    "value"
+   ],
+   "info": "Same interface as the policy backbone, smaller model; mean-pooled prefix."
+  },
+  {
+   "id": "vhead",
+   "type": "block",
+   "kind": "train",
+   "x": 590,
+   "y": 230,
+   "w": 150,
+   "h": 60,
+   "label": [
+    "p_{φ}(V | o, ℓ)",
+    "201 bins on [−1, 0]"
+   ],
+   "size": 12,
+   "tags": [
+    "value"
+   ]
+  },
+  {
+   "id": "l_v",
+   "type": "block",
+   "kind": "loss",
+   "x": 590,
+   "y": 120,
+   "w": 150,
+   "h": 50,
+   "label": [
+    "ℒ_{V} = H(two-hot R, p_φ)"
+   ],
+   "size": 12,
+   "tags": [
+    "value"
+   ]
+  },
+  {
+   "id": "adv",
+   "type": "block",
+   "kind": "plain",
+   "x": 790,
+   "y": 220,
+   "w": 200,
+   "h": 80,
+   "label": [
+    "A = Σ_{N} r + V(o_{t+N}) − V(o_{t})",
+    "N = 50 post-train",
+    "Monte Carlo pre-train"
+   ],
+   "size": 12,
+   "tags": [
+    "value"
+   ]
+  },
+  {
+   "id": "thr",
+   "type": "block",
+   "kind": "plain",
+   "x": 790,
+   "y": 340,
+   "w": 200,
+   "h": 54,
+   "label": [
+    "ε_{ℓ}: top 30 / 40 / 10 %",
+    "per task"
+   ],
+   "size": 12
+  },
+  {
+   "id": "ind",
+   "type": "tensor",
+   "kind": "hard",
+   "x": 1040,
+   "y": 240,
+   "w": 30,
+   "h": 44,
+   "label": "I_{t}",
+   "dim": "+ / − / ∅",
+   "info": "I = [A > ε_ℓ], interventions forced +, 30% dropped to ∅."
+  },
+  {
+   "id": "pol",
+   "type": "block",
+   "kind": "train",
+   "x": 1110,
+   "y": 210,
+   "w": 170,
+   "h": 100,
+   "label": [
+    "SurgicalVLA-K",
+    "π_{θ}(a | I, o, ℓ)",
+    "Fig. 1"
+   ],
+   "tags": [
+    "policy"
+   ],
+   "info": "Re-initialised from the pre-trained anchor π_pre each iteration."
+  },
+  {
+   "id": "l_pi",
+   "type": "block",
+   "kind": "loss",
+   "x": 1110,
+   "y": 360,
+   "w": 230,
+   "h": 60,
+   "label": [
+    "ℒ_{π} = ℒ_{flow} + ℒ_{FAST} + heads",
+    "on all data, I-conditioned"
+   ],
+   "size": 12,
+   "tags": [
+    "policy"
+   ]
+  },
+  {
+   "id": "cfg",
+   "type": "block",
+   "kind": "plain",
+   "dashed": true,
+   "x": 1110,
+   "y": 460,
+   "w": 230,
+   "h": 54,
+   "label": [
+    "inference: β = 1 (I = +)",
+    "CFG β ∈ [1.5, 2.5] ablation"
+   ],
+   "size": 12
+  }
+ ],
+ "edges": [
+  {
+   "from": "demo.r",
+   "to": "buf.l+20"
+  },
+  {
+   "from": "auto.r",
+   "to": "buf.l+55"
+  },
+  {
+   "from": "interv.r",
+   "to": "buf.l+90"
+  },
+  {
+   "from": "buf.r",
+   "to": "reward.l"
+  },
+  {
+   "from": "buf.r",
+   "to": "vbb.l"
+  },
+  {
+   "from": "vbb.r",
+   "to": "vhead.l"
+  },
+  {
+   "from": "reward.r",
+   "to": "l_v.l"
+  },
+  {
+   "from": "vhead.t",
+   "to": "l_v.b"
+  },
+  {
+   "from": "vhead.r",
+   "to": "adv.l",
+   "label": "V(o)"
+  },
+  {
+   "from": "thr.r",
+   "to": "ind.b",
+   "via": [
+    [
+     "ind.cx",
+     "thr.cy"
+    ]
+   ]
+  },
+  {
+   "from": "adv.r",
+   "to": "ind.l"
+  },
+  {
+   "from": "ind.r",
+   "to": "pol.l"
+  },
+  {
+   "from": "pol.b",
+   "to": "l_pi.t"
+  },
+  {
+   "from": "interv.b",
+   "to": "ind.b",
+   "style": "dashed",
+   "label": "force +",
+   "via": [
+    [
+     "interv.cx",
+     "540"
+    ],
+    [
+     "1020",
+     "540"
+    ],
+    [
+     "1020",
+     "ind.b+20"
+    ],
+    [
+     "ind.cx",
+     "ind.b+20"
+    ]
+   ]
+  },
+  {
+   "from": "pol.t",
+   "to": "auto.l",
+   "style": "dashed",
+   "label": "deploy → new rollouts (iteration k+1)",
+   "via": [
+    [
+     "pol.cx",
+     "62"
+    ],
+    [
+     "14",
+     "62"
+    ],
+    [
+     "14",
+     "auto.cy"
+    ]
+   ]
+  }
+ ]
+}

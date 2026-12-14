@@ -1,0 +1,278 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fig. 1. SurgicalVLA-K: knowledge-insulated flow policy with a kinematic prior source</title>
+<style>
+:root{--bg:#fafafa;--card:#fff;--ink:#222;--sub:#666;--line:#ddd;--acc:#d17a22}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--bg:#111;--card:#1b1b1b;--ink:#e8e8e8;--sub:#aaa;--line:#333;--acc:#f0a050}}
+:root[data-theme="dark"]{--bg:#111;--card:#1b1b1b;--ink:#e8e8e8;--sub:#aaa;--line:#333;--acc:#f0a050}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 Helvetica,Arial,sans-serif}
+main{max-width:1280px;margin:0 auto;padding:16px}
+h1{font-size:18px;margin:4px 0 10px}
+.bar{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:10px}
+button{font:inherit;font-size:12px;padding:4px 10px;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:6px;cursor:pointer}
+button.on{border-color:var(--acc);color:var(--acc)}
+.fig{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px;overflow:auto}
+.fig svg{display:block;max-width:100%;height:auto}
+.node.ia{cursor:pointer}
+.node.ia:hover > rect,.node.ia:hover > circle{filter:brightness(0.93);stroke-width:2.2}
+.dim{opacity:.18;transition:opacity .15s}
+.hl > rect,.hl > circle{stroke-width:2.6 !important}
+path.edge.hl{stroke-width:2.6 !important;stroke:var(--acc) !important}
+#tip{position:fixed;pointer-events:none;max-width:340px;background:var(--card);color:var(--ink);border:1px solid var(--line);
+ border-radius:8px;padding:8px 10px;font-size:12.5px;box-shadow:0 4px 18px rgba(0,0,0,.15);display:none;z-index:9}
+#tip b{display:block;margin-bottom:2px}#tip code{font-family:Menlo,Consolas,monospace;font-size:12px;color:var(--acc)}
+#tip .k{color:var(--sub);font-size:11px}
+#step{min-height:22px;color:var(--sub);margin:8px 2px 0}
+.cap{color:var(--sub);font-size:13px;margin:8px 2px}
+</style></head><body><main>
+<h1>Fig. 1. SurgicalVLA-K: knowledge-insulated flow policy with a kinematic prior source</h1>
+<div class="bar" id="bar"></div>
+<div class="fig" id="fig"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1560 700" width="1560" height="700" font-family="Helvetica, Arial, sans-serif">
+<defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#222222"/></marker></defs>
+<rect width="1560" height="700" fill="#ffffff"/>
+<text x="780.0" y="28.0" font-size="16" text-anchor="middle" fill="#222222" font-weight="bold">Fig. 1. SurgicalVLA-K: knowledge-insulated flow policy with a kinematic prior source</text>
+<path id="e0" class="edge " d="M100.0,120.0 L120.0,120.0 L120.0,122.0 L140.0,122.0" fill="none" stroke="#222222" stroke-width="1.4" marker-end="url(#ar)"/>
+<path id="e1" class="edge " d="M290.0,122.0 L310.0,122.0 L310.0,135.0 L330.0,135.0" fill="none" stroke="#222222" stroke-width="1.4" marker-end="url(#ar)"/>
+<path id="e2" class="edge " d="M100.0,197.0 L215.0,197.0 L215.0,175.0 L330.0,175.0" fill="none" stroke="#222222" stroke-width="1.4" marker-end="url(#ar)"/>
+<path id="e3" class="edge " d="M100.0,265.0 L215.0,265.0 L215.0,210.0 L330.0,210.0" fill="none" stroke="#222222" stroke-width="1.4" marker-end="url(#ar)"/>
+<path id="e4" class="edge " d="M125.0,400.0 L125.0,300.0 L415.0,300.0 L415.0,230.0" fill="none" stroke="#555555" stroke-width="1.4" stroke-dasharray="5 4" marker-end="url(#ar)"/>
+<path id="e5" class="edge " d="M500.0,175.0 L535.0,175.0" fill="none" stroke="#222222" stroke-width="1.4" marker-end="url(#ar)"/>
+<path id="e6" class="edge " d="M561.0,175.0 L600.5,175.0 L600.5,102.0 L640.0,102.0" fill="none" stroke="#d17a22" stroke-width="1.4" marker-end="url(#ar)"/>
+<text x="606.5" y="142.5" font-size="11" text-anchor="start" fill="#555555">grad</text>
+<path id="e7" class="edge " d="M810.0,102.0 L840.0,102.0" fill="none" stroke="#222222" stroke-width="1.4" marker-end="url(#ar)"/>
+<path id="e8" class="edge " d="M561.0,175.0 L592.0,175.0 L592.0,230.0 L623.0,230.0" fill="none" stroke="#222222" stroke-width="1.4" marker-end="url(#ar)"/>
+<path id="e9" class="edge " d="M657.0,230.0 L690.0,230.0" fill="none" stroke="#222222" stroke-width="1.4" marker-end="url(#ar)"/>
+<path id="e10" class="edge " d="M880.0,230.0 L910.0,230.0" fill="none" stroke="#222222" stroke-width="1.4" marker-end="url(#ar)"/>
+<path id="e11" class="edge " d="M640.0,243.0 L640.0,346.0 L955.0,346.0 L955.0,360.0" fill="none" stroke="#222222" stroke-width="1.4" marker-end="url(#ar)"/>
+<path id="e12" class="edge " d="M705.0,270.0 L705.0,400.0" fill="none" stroke="#222222" stroke-width="1.4" marker-end="url(#ar)"/>
+<text x="711.0" y="339.0" font-size="11" text-anchor="start" fill="#555555">T̂, σ̂</text>
+<path id="e13" class="edge " d="M600.0,435.0 L622.5,435.0 L622.5,437.0 L645.0,437.0" fill="none" stroke="#222222" stroke-width="1.4" marker-end="url(#ar)"/>
+<path id="e14" class="edge " d="M765.0,437.0 L782.5,437.0 L782.5,465.0 L800.0,465.0" fill="none" stroke="#222222" stroke-width="1.4" marker-end="url(#ar)"/>
+<path id="e15" class="edge " d="M826.0,465.0 L843.0,465.0 L843.0,440.0 L860.0,440.0" fill="none" stroke="#222222" stroke-width="1.4" marker-end="url(#ar)"/>
+<path id="e16" class="edge " d="M826.0,386.0 L843.0,386.0 L843.0,385.0 L860.0,385.0" fill="none" stroke="#222222" stroke-width="1.4" marker-end="url(#ar)"/>
+<path id="e17" class="edge " d="M1050.0,420.0 L1090.0,420.0" fill="none" stroke="#222222" stroke-width="1.4" marker-end="url(#ar)"/>
+<path id="e18" class="edge " d="M955.0,480.0 L955.0,505.0 L985.0,505.0 L985.0,530.0" fill="none" stroke="#222222" stroke-width="1.4" marker-end="url(#ar)"/>
+<path id="e19" class="edge " d="M1116.0,420.0 L1143.0,420.0 L1143.0,357.0 L1170.0,357.0" fill="none" stroke="#222222" stroke-width="1.4" marker-end="url(#ar)"/>
+<path id="e20" class="edge " d="M1116.0,420.0 L1143.0,420.0 L1143.0,455.0 L1170.0,455.0" fill="none" stroke="#222222" stroke-width="1.4" marker-end="url(#ar)"/>
+<path id="e21" class="edge " d="M1320.0,455.0 L1345.0,455.0 L1345.0,425.0 L1370.0,425.0" fill="none" stroke="#222222" stroke-width="1.4" marker-end="url(#ar)"/>
+<path id="e22" class="edge " d="M1320.0,357.0 L1445.0,357.0 L1445.0,395.0" fill="none" stroke="#222222" stroke-width="1.4" marker-end="url(#ar)"/>
+<g id="g_vlm" class="node " data-kind="plain">
+<rect x="120.0" y="60.0" width="470.0" height="300.0" rx="10" fill="none" stroke="#555555" stroke-width="1" stroke-dasharray="5 4"/>
+<text x="132.0" y="80.0" font-size="13" text-anchor="start" fill="#222222" font-weight="bold">VLM (prefix, computed once per chunk)</text>
+</g>
+<g id="g_exp" class="node " data-kind="plain">
+<rect x="785.0" y="300.0" width="445.0" height="330.0" rx="10" fill="none" stroke="#555555" stroke-width="1" stroke-dasharray="5 4"/>
+<text x="797.0" y="320.0" font-size="13" text-anchor="start" fill="#222222" font-weight="bold">Action expert (flow matching)</text>
+</g>
+<g id="img" class="node tag-vlm ia" data-kind="tensor">
+<title>I1..V · [B, V, 3, 512, 512] · Head / wrist / scene RGB views.</title>
+<rect x="30.0" y="100.0" width="70.0" height="40.0" fill="#eeeeee" stroke="#777777" stroke-width="1.1"/>
+<text x="65.0" y="93.0" font-size="13" text-anchor="middle" fill="#222222" font-family="Menlo, Consolas, monospace">I<tspan baseline-shift="sub" font-size="70%">1..V</tspan></text>
+<text x="65.0" y="154.0" font-size="11" text-anchor="middle" fill="#555555">V×3×512²</text>
+</g>
+<g id="lang" class="node tag-vlm ia" data-kind="tensor">
+<title>ℓ · [B, L] · Task prompt, e.g. &#x27;hand me the needle driver&#x27;.</title>
+<rect x="30.0" y="180.0" width="70.0" height="34.0" fill="#eeeeee" stroke="#777777" stroke-width="1.1"/>
+<text x="65.0" y="173.0" font-size="13" text-anchor="middle" fill="#222222" font-family="Menlo, Consolas, monospace">ℓ</text>
+<text x="65.0" y="228.0" font-size="11" text-anchor="middle" fill="#555555">L tokens</text>
+</g>
+<g id="state" class="node tag-vlm ia" data-kind="tensor">
+<title>qt · [B, S]</title>
+<rect x="30.0" y="250.0" width="70.0" height="30.0" fill="#eeeeee" stroke="#777777" stroke-width="1.1"/>
+<text x="65.0" y="243.0" font-size="13" text-anchor="middle" fill="#222222" font-family="Menlo, Consolas, monospace">q<tspan baseline-shift="sub" font-size="70%">t</tspan></text>
+<text x="65.0" y="294.0" font-size="11" text-anchor="middle" fill="#555555">proprio</text>
+</g>
+<g id="cls" class="node tag-vlm ia" data-kind="side">
+<title>classical tokens · Label-free classical-vision tokens from SurgicalSAM masks and geometry (sota_plan §3.3). Planned; zero-initialised adapters.</title>
+<rect x="30.0" y="400.0" width="190.0" height="74.0" rx="7" fill="#e6d9f2" stroke="#7a52a0" stroke-width="1.4" stroke-dasharray="5 4"/>
+<text x="125.0" y="425.9" font-size="11" text-anchor="middle" fill="#222222" font-weight="bold">classical tokens</text>
+<text x="125.0" y="440.3" font-size="9.5" text-anchor="middle" fill="#555555">mask axis · tip · eef px</text>
+<text x="125.0" y="455.3" font-size="9.5" text-anchor="middle" fill="#555555">triangulation · hand KF</text>
+</g>
+<g id="vis" class="node tag-vlm ia" data-kind="frozen">
+<title>SigLIP + connector · [B·V, 3, 512²] → [B, 64V, 960] · SmolVLM2 vision tower and connector; 64 tokens per view.</title>
+<rect x="140.0" y="90.0" width="150.0" height="64.0" rx="7" fill="#dcebf7" stroke="#3f74a8" stroke-width="1.4"/>
+<text x="215.0" y="118.0" font-size="13" text-anchor="middle" fill="#222222" font-weight="bold">SigLIP + connector</text>
+<text x="215.0" y="134.5" font-size="11.5" text-anchor="middle" fill="#555555">pixel-shuffle</text>
+</g>
+<g id="vlm" class="node tag-vlm ia" data-kind="frozen">
+<title>SmolLM2 layers · [B, N, 960] · Image, text and state tokens through the first 16 decoder layers. LoRA r32 is the planned recipe (a_lora32s); current smoke runs keep the VLM frozen.</title>
+<rect x="334.0" y="116.0" width="170.0" height="110.0" rx="7" fill="#dcebf7" stroke="#3f74a8" stroke-width="1" opacity="0.39999999999999997"/>
+<rect x="338.0" y="112.0" width="170.0" height="110.0" rx="7" fill="#dcebf7" stroke="#3f74a8" stroke-width="1" opacity="0.19999999999999996"/>
+<rect x="330.0" y="120.0" width="170.0" height="110.0" rx="7" fill="#dcebf7" stroke="#3f74a8" stroke-width="1.4"/>
+<rect x="448.0" y="126.0" width="46" height="98.0" rx="5" fill="#fde3c8" stroke="#d17a22" stroke-width="1.3"/>
+<text x="471.0" y="171.3" font-size="11" text-anchor="middle" fill="#222222" font-weight="bold">LoRA</text>
+<text x="471.0" y="185.8" font-size="9.5" text-anchor="middle" fill="#555555">r=32</text>
+<text x="389.0" y="162.6" font-size="13" text-anchor="middle" fill="#222222" font-weight="bold">SmolLM2 layers</text>
+<text x="389.0" y="179.0" font-size="11.5" text-anchor="middle" fill="#555555">d = 960</text>
+<text x="389.0" y="196.0" font-size="11.5" text-anchor="middle" fill="#555555">truncated 32 → 16</text>
+<text x="338.0" y="134.0" font-size="10" text-anchor="start" fill="#3f74a8" font-weight="bold">× 16</text>
+</g>
+<g id="prefix" class="node tag-vlm ia" data-kind="tensor">
+<title>P · [B, N, 960] · Prefix tokens; projected once into per-layer K/V for the expert (cache).</title>
+<rect x="535.0" y="120.0" width="26.0" height="110.0" fill="#eeeeee" stroke="#777777" stroke-width="1.1"/>
+<text x="548.0" y="113.0" font-size="13" text-anchor="middle" fill="#222222" font-family="Menlo, Consolas, monospace">P</text>
+<text x="548.0" y="244.0" font-size="11" text-anchor="middle" fill="#555555">N×960</text>
+</g>
+<g id="fast" class="node tag-vlm tag-loss ia" data-kind="train">
+<title>FAST head · [B, N, 960] → [B, 80, 255] · DCT of the normalised chunk, 8 coefficients × 10 dims, quantised; parallel queries cross-attend the prefix with gradients (KI).</title>
+<rect x="640.0" y="70.0" width="170.0" height="64.0" rx="7" fill="#fde3c8" stroke="#d17a22" stroke-width="1.4"/>
+<text x="725.0" y="98.0" font-size="13" text-anchor="middle" fill="#222222" font-weight="bold">FAST head</text>
+<text x="725.0" y="114.5" font-size="11.5" text-anchor="middle" fill="#555555">80 queries × 255 bins</text>
+</g>
+<g id="l_fast" class="node tag-loss ia" data-kind="loss">
+<title>ℒFAST</title>
+<rect x="840.0" y="80.0" width="110.0" height="44.0" rx="7" fill="#f7d4d4" stroke="#b33a3a" stroke-width="1.4"/>
+<text x="895.0" y="98.0" font-size="13" text-anchor="middle" fill="#222222" font-weight="bold">ℒ<tspan baseline-shift="sub" font-size="70%">FAST</tspan></text>
+<text x="895.0" y="114.5" font-size="11.5" text-anchor="middle" fill="#555555">CE, w=0.1</text>
+</g>
+<g id="sg" class="node  ia" data-kind="op">
+<title>sg · Stop-gradient: heads and expert read a detached prefix.</title>
+<circle cx="640.0" cy="234.0" r="17.0" fill="#ffffff" stroke="#444444" stroke-width="1.4"/>
+<text x="640.0" y="238.7" font-size="15" text-anchor="middle" fill="#222222">sg</text>
+</g>
+<g id="heads" class="node tag-prior ia" data-kind="train">
+<title>Heads · [B, 960] → [B, 12] + [B, 6] · Mean-pooled prefix → sub-goal pose relative to the end-effector with per-axis uncertainty, and execution mode. Targets and modes are self-derived from the trajectory (gripper events).</title>
+<rect x="690.0" y="190.0" width="190.0" height="80.0" rx="7" fill="#fde3c8" stroke="#d17a22" stroke-width="1.4"/>
+<text x="785.0" y="217.6" font-size="13" text-anchor="middle" fill="#222222" font-weight="bold">Heads</text>
+<text x="785.0" y="234.0" font-size="11.5" text-anchor="middle" fill="#555555">T̂ = (Δp, R 6-D), log σ̂</text>
+<text x="785.0" y="251.0" font-size="11.5" text-anchor="middle" fill="#555555">mode ∈ 6 (reach…hold)</text>
+</g>
+<g id="l_heads" class="node tag-loss ia" data-kind="loss">
+<title>ℒT = NLL + geodesic</title>
+<rect x="910.0" y="200.0" width="150.0" height="60.0" rx="7" fill="#f7d4d4" stroke="#b33a3a" stroke-width="1.4"/>
+<text x="985.0" y="226.2" font-size="12" text-anchor="middle" fill="#222222" font-weight="bold">ℒ<tspan baseline-shift="sub" font-size="70%">T</tspan> = NLL + geodesic</text>
+<text x="985.0" y="241.7" font-size="10.5" text-anchor="middle" fill="#555555">ℒ<tspan baseline-shift="sub" font-size="70%">mode</tspan> CE</text>
+</g>
+<g id="eef" class="node  ia" data-kind="side">
+<title>(pt, Rt) · [B, 3] + [B, 3, 3]</title>
+<rect x="520.0" y="420.0" width="80.0" height="30.0" fill="#e6d9f2" stroke="#7a52a0" stroke-width="1.1"/>
+<text x="560.0" y="413.0" font-size="13" text-anchor="middle" fill="#222222" font-family="Menlo, Consolas, monospace">(p<tspan baseline-shift="sub" font-size="70%">t</tspan>, R<tspan baseline-shift="sub" font-size="70%">t</tspan>)</text>
+<text x="560.0" y="464.0" font-size="11" text-anchor="middle" fill="#555555">eef pose</text>
+</g>
+<g id="prior" class="node tag-prior ia" data-kind="target">
+<title>Kinematic prior · → μ ∈ [B, H, 10] · μ = relative chunk of the minimum-jerk path p_t → p̂, R_t → R̂ (exp/log on SO(3)); confidence λ = exp(-mean σ̂ / 0.02); dropped 20% in training.</title>
+<rect x="645.0" y="400.0" width="120.0" height="74.0" rx="7" fill="#d3ebd3" stroke="#4b8b4b" stroke-width="1.4"/>
+<text x="705.0" y="425.2" font-size="12" text-anchor="middle" fill="#222222" font-weight="bold">Kinematic prior</text>
+<text x="705.0" y="440.7" font-size="10.5" text-anchor="middle" fill="#555555">min-jerk SE(3)</text>
+<text x="705.0" y="456.7" font-size="10.5" text-anchor="middle" fill="#555555">p: lerp · R: slerp</text>
+</g>
+<g id="x0" class="node tag-prior tag-expert ia" data-kind="tensor">
+<title>x0 · [B, 50, 10] · x₀ = λμ + (1 − λ(1 − s))ω, ω ~ N(0, I), s = 0.1.</title>
+<rect x="800.0" y="440.0" width="26.0" height="50.0" fill="#eeeeee" stroke="#777777" stroke-width="1.1"/>
+<text x="813.0" y="433.0" font-size="13" text-anchor="middle" fill="#222222" font-family="Menlo, Consolas, monospace">x<tspan baseline-shift="sub" font-size="70%">0</tspan></text>
+<text x="813.0" y="504.0" font-size="11" text-anchor="middle" fill="#555555">H×10</text>
+</g>
+<g id="ind" class="node tag-expert ia" data-kind="hard">
+<title>It · [B] · Advantage indicator token (RECAP); dropped to ∅ 30% in training; fixed + at inference, or CFG with β.</title>
+<rect x="800.0" y="372.0" width="26.0" height="28.0" fill="#fbe9b7" stroke="#b8901c" stroke-width="1.1"/>
+<text x="813.0" y="365.0" font-size="13" text-anchor="middle" fill="#222222" font-family="Menlo, Consolas, monospace">I<tspan baseline-shift="sub" font-size="70%">t</tspan></text>
+<text x="813.0" y="414.0" font-size="11" text-anchor="middle" fill="#555555">+ / − / ∅</text>
+</g>
+<g id="expert" class="node tag-expert ia" data-kind="train">
+<title>Expert block · [B, 2+50, 512] · Condition tokens [indicator, target] then 50 action tokens; cross-attention uses cached K/V of the prefix, so 10 denoising steps reuse one VLM pass.</title>
+<rect x="864.0" y="356.0" width="190.0" height="120.0" rx="7" fill="#fde3c8" stroke="#d17a22" stroke-width="1" opacity="0.39999999999999997"/>
+<rect x="868.0" y="352.0" width="190.0" height="120.0" rx="7" fill="#fde3c8" stroke="#d17a22" stroke-width="1" opacity="0.19999999999999996"/>
+<rect x="860.0" y="360.0" width="190.0" height="120.0" rx="7" fill="#fde3c8" stroke="#d17a22" stroke-width="1.4"/>
+<text x="955.0" y="400.2" font-size="12" text-anchor="middle" fill="#222222" font-weight="bold">Expert block</text>
+<text x="955.0" y="415.7" font-size="10.5" text-anchor="middle" fill="#555555">self-attn · cross-attn(sg P)</text>
+<text x="955.0" y="431.7" font-size="10.5" text-anchor="middle" fill="#555555">MLP · d = 512, 8 heads</text>
+<text x="955.0" y="447.7" font-size="10.5" text-anchor="middle" fill="#555555">+ time emb η</text>
+<text x="1044.0" y="374.0" font-size="10" text-anchor="end" fill="#d17a22" font-weight="bold">× 6</text>
+</g>
+<g id="chunk" class="node tag-expert ia" data-kind="train">
+<title>ât:t+H · [B, 50, 10] · Per step Δp (3), ΔR 6-D (6), gripper closure (1); de-normalised.</title>
+<rect x="1090.0" y="380.0" width="26.0" height="80.0" fill="#fde3c8" stroke="#d17a22" stroke-width="1.1"/>
+<text x="1103.0" y="373.0" font-size="13" text-anchor="middle" fill="#222222" font-family="Menlo, Consolas, monospace">â<tspan baseline-shift="sub" font-size="70%">t:t+H</tspan></text>
+<text x="1103.0" y="474.0" font-size="11" text-anchor="middle" fill="#555555">50×(3+6+1)</text>
+</g>
+<g id="l_flow" class="node tag-loss ia" data-kind="loss">
+<title>ℒflow = e−η/2 ‖v_θ(x_η) − (a − x_0)‖²</title>
+<rect x="860.0" y="530.0" width="250.0" height="60.0" rx="7" fill="#f7d4d4" stroke="#b33a3a" stroke-width="1.4"/>
+<text x="985.0" y="556.2" font-size="12" text-anchor="middle" fill="#222222" font-weight="bold">ℒ<tspan baseline-shift="sub" font-size="70%">flow</tspan> = e<tspan baseline-shift="super" font-size="70%">−η/2</tspan> ‖v_θ(x_η) − (a − x<tspan baseline-shift="sub" font-size="70%">0</tspan>)‖²</text>
+<text x="985.0" y="571.7" font-size="10.5" text-anchor="middle" fill="#555555">x_η = ηa + (1−η)x<tspan baseline-shift="sub" font-size="70%">0</tspan></text>
+</g>
+<g id="grip" class="node tag-exec ia" data-kind="plain">
+<title>Gripper trigger · Schmitt trigger with minimum dwell; release gated.</title>
+<rect x="1170.0" y="330.0" width="150.0" height="54.0" rx="7" fill="#ffffff" stroke="#444444" stroke-width="1.4"/>
+<text x="1245.0" y="353.2" font-size="12" text-anchor="middle" fill="#222222" font-weight="bold">Gripper trigger</text>
+<text x="1245.0" y="368.7" font-size="10.5" text-anchor="middle" fill="#555555">0.4 / 0.6, dwell</text>
+</g>
+<g id="safety" class="node tag-exec ia" data-kind="plain">
+<title>Safety filter · Per-step clamp, workspace box, CBF keep-out spheres, orientation cone projection, RCM distance check.</title>
+<rect x="1170.0" y="410.0" width="150.0" height="90.0" rx="7" fill="#ffffff" stroke="#444444" stroke-width="1.4"/>
+<text x="1245.0" y="443.2" font-size="12" text-anchor="middle" fill="#222222" font-weight="bold">Safety filter</text>
+<text x="1245.0" y="458.7" font-size="10.5" text-anchor="middle" fill="#555555">step · box · CBF</text>
+<text x="1245.0" y="474.7" font-size="10.5" text-anchor="middle" fill="#555555">cone · RCM · release</text>
+</g>
+<g id="robot" class="node tag-exec ia" data-kind="side">
+<title>robot · Executed horizon depends on the debounced mode (reach 20 … grasp 5).</title>
+<rect x="1370.0" y="395.0" width="150.0" height="60.0" rx="7" fill="#e6d9f2" stroke="#7a52a0" stroke-width="1.4"/>
+<text x="1445.0" y="421.2" font-size="12" text-anchor="middle" fill="#222222" font-weight="bold">robot</text>
+<text x="1445.0" y="436.7" font-size="10.5" text-anchor="middle" fill="#555555">exec 5–20 steps by mode</text>
+</g>
+<text x="900.0" y="340.0" font-size="11" text-anchor="middle" fill="#555555">cached K/V of sg(P), reused for all 10 steps</text>
+<rect x="20" y="676" width="14" height="12" fill="#dcebf7" stroke="#3f74a8"/>
+<text x="40.0" y="686.0" font-size="11" text-anchor="start" fill="#555555">frozen</text>
+<rect x="93.0" y="676" width="14" height="12" fill="#fde3c8" stroke="#d17a22"/>
+<text x="113.0" y="686.0" font-size="11" text-anchor="start" fill="#555555">trainable</text>
+<rect x="185.5" y="676" width="14" height="12" fill="#eeeeee" stroke="#777777"/>
+<text x="205.5" y="686.0" font-size="11" text-anchor="start" fill="#555555">tensor</text>
+<rect x="258.5" y="676" width="14" height="12" fill="#e6d9f2" stroke="#7a52a0"/>
+<text x="278.5" y="686.0" font-size="11" text-anchor="start" fill="#555555">side input</text>
+<rect x="357.5" y="676" width="14" height="12" fill="#d3ebd3" stroke="#4b8b4b"/>
+<text x="377.5" y="686.0" font-size="11" text-anchor="start" fill="#555555">target / positive</text>
+<rect x="502.0" y="676" width="14" height="12" fill="#f7d4d4" stroke="#b33a3a"/>
+<text x="522.0" y="686.0" font-size="11" text-anchor="start" fill="#555555">loss</text>
+<text x="780.0" y="664.0" font-size="12" text-anchor="middle" fill="#555555" font-style="italic">Dashed blocks are specified in docs/sota_plan.md §3 but not yet in src/surgicalvla/kvla. sg = stop-gradient; flow gradients never reach the VLM.</text>
+</svg>
+</div>
+<div id="step"></div>
+<p class="cap">Hover a block for shapes and details · click to trace its data flow · click empty space to reset.</p>
+</main><div id="tip"></div>
+<script>
+const META={"img": {"title": "I1..V", "shape": "[B, V, 3, 512, 512]", "info": "Head / wrist / scene RGB views.", "params": "", "kind": "tensor"}, "lang": {"title": "ℓ", "shape": "[B, L]", "info": "Task prompt, e.g. 'hand me the needle driver'.", "params": "", "kind": "tensor"}, "state": {"title": "qt", "shape": "[B, S]", "info": "", "params": "", "kind": "tensor"}, "cls": {"title": "classical tokens", "shape": "", "info": "Label-free classical-vision tokens from SurgicalSAM masks and geometry (sota_plan §3.3). Planned; zero-initialised adapters.", "params": "", "kind": "side"}, "vis": {"title": "SigLIP + connector", "shape": "[B·V, 3, 512²] → [B, 64V, 960]", "info": "SmolVLM2 vision tower and connector; 64 tokens per view.", "params": "≈93M frozen", "kind": "frozen"}, "vlm": {"title": "SmolLM2 layers", "shape": "[B, N, 960]", "info": "Image, text and state tokens through the first 16 decoder layers. LoRA r32 is the planned recipe (a_lora32s); current smoke runs keep the VLM frozen.", "params": "≈350M", "kind": "frozen"}, "prefix": {"title": "P", "shape": "[B, N, 960]", "info": "Prefix tokens; projected once into per-layer K/V for the expert (cache).", "params": "", "kind": "tensor"}, "fast": {"title": "FAST head", "shape": "[B, N, 960] → [B, 80, 255]", "info": "DCT of the normalised chunk, 8 coefficients × 10 dims, quantised; parallel queries cross-attend the prefix with gradients (KI).", "params": "", "kind": "train"}, "l_fast": {"title": "ℒFAST", "shape": "", "info": "", "params": "", "kind": "loss"}, "sg": {"title": "sg", "shape": "", "info": "Stop-gradient: heads and expert read a detached prefix.", "params": "", "kind": "op"}, "heads": {"title": "Heads", "shape": "[B, 960] → [B, 12] + [B, 6]", "info": "Mean-pooled prefix → sub-goal pose relative to the end-effector with per-axis uncertainty, and execution mode. Targets and modes are self-derived from the trajectory (gripper events).", "params": "", "kind": "train"}, "l_heads": {"title": "ℒT = NLL + geodesic", "shape": "", "info": "", "params": "", "kind": "loss"}, "eef": {"title": "(pt, Rt)", "shape": "[B, 3] + [B, 3, 3]", "info": "", "params": "", "kind": "side"}, "prior": {"title": "Kinematic prior", "shape": "→ μ ∈ [B, H, 10]", "info": "μ = relative chunk of the minimum-jerk path p_t → p̂, R_t → R̂ (exp/log on SO(3)); confidence λ = exp(-mean σ̂ / 0.02); dropped 20% in training.", "params": "", "kind": "target"}, "x0": {"title": "x0", "shape": "[B, 50, 10]", "info": "x₀ = λμ + (1 − λ(1 − s))ω, ω ~ N(0, I), s = 0.1.", "params": "", "kind": "tensor"}, "ind": {"title": "It", "shape": "[B]", "info": "Advantage indicator token (RECAP); dropped to ∅ 30% in training; fixed + at inference, or CFG with β.", "params": "", "kind": "hard"}, "expert": {"title": "Expert block", "shape": "[B, 2+50, 512]", "info": "Condition tokens [indicator, target] then 50 action tokens; cross-attention uses cached K/V of the prefix, so 10 denoising steps reuse one VLM pass.", "params": "≈32M", "kind": "train"}, "chunk": {"title": "ât:t+H", "shape": "[B, 50, 10]", "info": "Per step Δp (3), ΔR 6-D (6), gripper closure (1); de-normalised.", "params": "", "kind": "train"}, "l_flow": {"title": "ℒflow = e−η/2 ‖v_θ(x_η) − (a − x_0)‖²", "shape": "", "info": "", "params": "", "kind": "loss"}, "grip": {"title": "Gripper trigger", "shape": "", "info": "Schmitt trigger with minimum dwell; release gated.", "params": "", "kind": "plain"}, "safety": {"title": "Safety filter", "shape": "", "info": "Per-step clamp, workspace box, CBF keep-out spheres, orientation cone projection, RCM distance check.", "params": "", "kind": "plain"}, "robot": {"title": "robot", "shape": "", "info": "Executed horizon depends on the debounced mode (reach 20 … grasp 5).", "params": "", "kind": "side"}}, EDGES=[{"id": "e0", "from": "img", "to": "vis"}, {"id": "e1", "from": "vis", "to": "vlm"}, {"id": "e2", "from": "lang", "to": "vlm"}, {"id": "e3", "from": "state", "to": "vlm"}, {"id": "e4", "from": "cls", "to": "vlm"}, {"id": "e5", "from": "vlm", "to": "prefix"}, {"id": "e6", "from": "prefix", "to": "fast"}, {"id": "e7", "from": "fast", "to": "l_fast"}, {"id": "e8", "from": "prefix", "to": "sg"}, {"id": "e9", "from": "sg", "to": "heads"}, {"id": "e10", "from": "heads", "to": "l_heads"}, {"id": "e11", "from": "sg", "to": "expert"}, {"id": "e12", "from": "heads", "to": "prior"}, {"id": "e13", "from": "eef", "to": "prior"}, {"id": "e14", "from": "prior", "to": "x0"}, {"id": "e15", "from": "x0", "to": "expert"}, {"id": "e16", "from": "ind", "to": "expert"}, {"id": "e17", "from": "expert", "to": "chunk"}, {"id": "e18", "from": "expert", "to": "l_flow"}, {"id": "e19", "from": "chunk", "to": "grip"}, {"id": "e20", "from": "chunk", "to": "safety"}, {"id": "e21", "from": "safety", "to": "robot"}, {"id": "e22", "from": "grip", "to": "robot"}], TAGS=[{"tag": "vlm", "label": "VLM prefix", "info": "SmolVLM2-500M truncated to 16 layers; trained only by discrete losses (FAST, and the heads when enabled)."}, {"tag": "expert", "label": "action expert", "info": "Own weights, flow matching, reads sg(prefix) through cached cross-attention K/V."}, {"tag": "prior", "label": "kinematic prior", "info": "Minimum-jerk SE(3) path to the predicted target, used as the flow source."}, {"tag": "exec", "label": "execution", "info": "Classical output stage: gripper hysteresis and the safety filter."}, {"tag": "loss", "label": "objective"}], STEPS=[{"nodes": ["img", "lang", "state", "vis", "vlm", "prefix"], "text": "Images, the prompt and the proprio state are encoded once per chunk by the truncated VLM into the prefix."}, {"nodes": ["prefix", "fast", "l_fast"], "text": "Discrete DCT action tokens are predicted from the prefix; this is the loss that trains the VLM (knowledge insulation)."}, {"nodes": ["prefix", "sg", "heads", "l_heads"], "text": "Heads on sg(prefix) predict the next sub-goal pose T̂ with uncertainty σ̂ and the execution mode."}, {"nodes": ["heads", "prior", "x0", "eef"], "text": "The kinematic prior builds a minimum-jerk SE(3) path from the current pose to T̂; the flow starts from N(λμ, (1-λ(1-s))²I), λ from σ̂."}, {"nodes": ["x0", "expert", "ind", "chunk", "l_flow"], "text": "The action expert integrates the velocity field over 10 Euler steps, conditioned on the advantage indicator; CFG over the indicator when β>1."}, {"nodes": ["chunk", "grip", "safety", "robot"], "text": "The chunk is composed in SE(3), the gripper passes a Schmitt trigger with dwell, and the safety filter bounds every step before execution."}];
+const svg=document.querySelector('#fig svg'), tip=document.getElementById('tip'), bar=document.getElementById('bar');
+const $=id=>svg.getElementById?svg.getElementById(id):document.getElementById(id);
+svg.querySelectorAll('title').forEach(t=>t.remove());
+function esc(s){return String(s).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]))}
+function fmt(s){return esc(s).replace(/`([^`]+)`/g,'<code>$1</code>').replace(/_\{([^}]+)\}/g,'<sub>$1</sub>').replace(/\^\{([^}]+)\}/g,'<sup>$1</sup>')}
+svg.querySelectorAll('.node.ia').forEach(g=>{
+  const m=META[g.id]; if(!m) return;
+  g.addEventListener('mousemove',ev=>{
+    tip.innerHTML='<b>'+fmt(m.title)+'</b>'+(m.shape?'<div><code>'+fmt(m.shape)+'</code></div>':'')+
+      (m.info?'<div>'+fmt(m.info)+'</div>':'')+(m.params?'<div class="k">params: '+fmt(m.params)+'</div>':'')+
+      '<div class="k">'+m.kind+'</div>';
+    tip.style.display='block';
+    const x=Math.min(ev.clientX+14,innerWidth-360), y=Math.min(ev.clientY+14,innerHeight-tip.offsetHeight-10);
+    tip.style.left=x+'px'; tip.style.top=y+'px';});
+  g.addEventListener('mouseleave',()=>tip.style.display='none');
+  g.addEventListener('click',ev=>{ev.stopPropagation();trace(g.id)});
+});
+function reset(){svg.querySelectorAll('.dim,.hl').forEach(e=>e.classList.remove('dim','hl'));document.getElementById('step').textContent=''}
+function highlight(nodes,edges){
+  svg.querySelectorAll('.node,.edge').forEach(e=>e.classList.add('dim'));
+  nodes.forEach(n=>{const e=$(n); if(e){e.classList.remove('dim');e.classList.add('hl')}});
+  edges.forEach(n=>{const e=$(n); if(e){e.classList.remove('dim');e.classList.add('hl')}});}
+function trace(id){
+  const nodes=new Set([id]),edges=new Set();
+  for(const dir of ['from','to']){const other=dir==='from'?'to':'from';let front=[id];
+    while(front.length){const nx=[];for(const n of front)for(const e of EDGES)if(e[dir]===n&&!edges.has(e.id)){edges.add(e.id);
+      if(!nodes.has(e[other])){nodes.add(e[other]);nx.push(e[other])}}front=nx}}
+  highlight(nodes,edges);}
+document.getElementById('fig').addEventListener('click',reset);
+function btn(label,fn){const b=document.createElement('button');b.textContent=label;b.onclick=()=>fn(b);bar.appendChild(b);return b}
+TAGS.forEach(t=>btn(t.label||t.tag,b=>{const on=!b.classList.contains('on');bar.querySelectorAll('button.tag').forEach(x=>x.classList.remove('on'));
+  reset(); if(on){b.classList.add('on');const ns=[...svg.querySelectorAll('.node.tag-'+t.tag)].map(e=>e.id),
+  es=[...svg.querySelectorAll('.edge.tag-'+t.tag)].map(e=>e.id);highlight(ns,es);document.getElementById('step').textContent=t.info||''}}).classList.add('tag'));
+if(STEPS.length){let k=-1;const show=()=>{reset();if(k<0)return;const s=STEPS[k];highlight(s.nodes||[],
+  EDGES.filter(e=>(s.nodes||[]).includes(e.from)&&(s.nodes||[]).includes(e.to)).map(e=>e.id).concat(s.edges||[]));
+  document.getElementById('step').innerHTML='<b>'+(k+1)+'/'+STEPS.length+'</b> '+fmt(s.text||'')};
+  btn('◀ step',()=>{k=Math.max(-1,k-1);show()});btn('step ▶',()=>{k=Math.min(STEPS.length-1,k+1);show()});}
+btn('SVG ⤓',()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([svg.outerHTML],{type:'image/svg+xml'}));
+  a.download='surgicalvla_k.svg';a.click()});
+btn('PNG ⤓',()=>{const vb=svg.viewBox.baseVal,c=document.createElement('canvas');c.width=vb.width*2;c.height=vb.height*2;
+  const img=new Image();img.onload=()=>{c.getContext('2d').drawImage(img,0,0,c.width,c.height);c.toBlob(b=>{const a=document.createElement('a');
+  a.href=URL.createObjectURL(b);a.download='surgicalvla_k.png';a.click()})};
+  img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg.outerHTML)});
+</script></body></html>

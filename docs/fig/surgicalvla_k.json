@@ -1,0 +1,640 @@
+{
+ "name": "surgicalvla_k",
+ "title": "Fig. 1. SurgicalVLA-K: knowledge-insulated flow policy with a kinematic prior source",
+ "width": 1560,
+ "height": 700,
+ "legend": [
+  "frozen",
+  "train",
+  "tensor",
+  "side",
+  "target",
+  "loss"
+ ],
+ "caption": "Dashed blocks are specified in docs/sota_plan.md §3 but not yet in src/surgicalvla/kvla. sg = stop-gradient; flow gradients never reach the VLM.",
+ "tags": [
+  {
+   "tag": "vlm",
+   "label": "VLM prefix",
+   "info": "SmolVLM2-500M truncated to 16 layers; trained only by discrete losses (FAST, and the heads when enabled)."
+  },
+  {
+   "tag": "expert",
+   "label": "action expert",
+   "info": "Own weights, flow matching, reads sg(prefix) through cached cross-attention K/V."
+  },
+  {
+   "tag": "prior",
+   "label": "kinematic prior",
+   "info": "Minimum-jerk SE(3) path to the predicted target, used as the flow source."
+  },
+  {
+   "tag": "exec",
+   "label": "execution",
+   "info": "Classical output stage: gripper hysteresis and the safety filter."
+  },
+  {
+   "tag": "loss",
+   "label": "objective"
+  }
+ ],
+ "steps": [
+  {
+   "nodes": [
+    "img",
+    "lang",
+    "state",
+    "vis",
+    "vlm",
+    "prefix"
+   ],
+   "text": "Images, the prompt and the proprio state are encoded once per chunk by the truncated VLM into the prefix."
+  },
+  {
+   "nodes": [
+    "prefix",
+    "fast",
+    "l_fast"
+   ],
+   "text": "Discrete DCT action tokens are predicted from the prefix; this is the loss that trains the VLM (knowledge insulation)."
+  },
+  {
+   "nodes": [
+    "prefix",
+    "sg",
+    "heads",
+    "l_heads"
+   ],
+   "text": "Heads on sg(prefix) predict the next sub-goal pose T̂ with uncertainty σ̂ and the execution mode."
+  },
+  {
+   "nodes": [
+    "heads",
+    "prior",
+    "x0",
+    "eef"
+   ],
+   "text": "The kinematic prior builds a minimum-jerk SE(3) path from the current pose to T̂; the flow starts from N(λμ, (1-λ(1-s))²I), λ from σ̂."
+  },
+  {
+   "nodes": [
+    "x0",
+    "expert",
+    "ind",
+    "chunk",
+    "l_flow"
+   ],
+   "text": "The action expert integrates the velocity field over 10 Euler steps, conditioned on the advantage indicator; CFG over the indicator when β>1."
+  },
+  {
+   "nodes": [
+    "chunk",
+    "grip",
+    "safety",
+    "robot"
+   ],
+   "text": "The chunk is composed in SE(3), the gripper passes a Schmitt trigger with dwell, and the safety filter bounds every step before execution."
+  }
+ ],
+ "nodes": [
+  {
+   "id": "g_vlm",
+   "type": "group",
+   "x": 120,
+   "y": 60,
+   "w": 470,
+   "h": 300,
+   "label": "VLM (prefix, computed once per chunk)"
+  },
+  {
+   "id": "g_exp",
+   "type": "group",
+   "x": 785,
+   "y": 300,
+   "w": 445,
+   "h": 330,
+   "label": "Action expert (flow matching)"
+  },
+  {
+   "id": "img",
+   "type": "tensor",
+   "x": 30,
+   "y": 100,
+   "w": 70,
+   "h": 40,
+   "label": "I_{1..V}",
+   "dim": "V×3×512²",
+   "shape": "[B, V, 3, 512, 512]",
+   "info": "Head / wrist / scene RGB views.",
+   "tags": [
+    "vlm"
+   ]
+  },
+  {
+   "id": "lang",
+   "type": "tensor",
+   "x": 30,
+   "y": 180,
+   "w": 70,
+   "h": 34,
+   "label": "ℓ",
+   "dim": "L tokens",
+   "shape": "[B, L]",
+   "info": "Task prompt, e.g. 'hand me the needle driver'.",
+   "tags": [
+    "vlm"
+   ]
+  },
+  {
+   "id": "state",
+   "type": "tensor",
+   "x": 30,
+   "y": 250,
+   "w": 70,
+   "h": 30,
+   "label": "q_{t}",
+   "dim": "proprio",
+   "shape": "[B, S]",
+   "tags": [
+    "vlm"
+   ]
+  },
+  {
+   "id": "cls",
+   "type": "block",
+   "kind": "side",
+   "dashed": true,
+   "x": 30,
+   "y": 400,
+   "w": 190,
+   "h": 74,
+   "label": [
+    "classical tokens",
+    "mask axis · tip · eef px",
+    "triangulation · hand KF"
+   ],
+   "size": 11,
+   "info": "Label-free classical-vision tokens from SurgicalSAM masks and geometry (sota_plan §3.3). Planned; zero-initialised adapters.",
+   "tags": [
+    "vlm"
+   ]
+  },
+  {
+   "id": "vis",
+   "type": "block",
+   "kind": "frozen",
+   "x": 140,
+   "y": 90,
+   "w": 150,
+   "h": 64,
+   "label": [
+    "SigLIP + connector",
+    "pixel-shuffle"
+   ],
+   "shape": "[B·V, 3, 512²] → [B, 64V, 960]",
+   "info": "SmolVLM2 vision tower and connector; 64 tokens per view.",
+   "params": "≈93M frozen",
+   "tags": [
+    "vlm"
+   ]
+  },
+  {
+   "id": "vlm",
+   "type": "block",
+   "kind": "frozen",
+   "x": 330,
+   "y": 120,
+   "w": 170,
+   "h": 110,
+   "stack": true,
+   "badge": "× 16",
+   "label": [
+    "SmolLM2 layers",
+    "d = 960",
+    "truncated 32 → 16"
+   ],
+   "strip": {
+    "kind": "train",
+    "label": [
+     "LoRA",
+     "r=32"
+    ]
+   },
+   "shape": "[B, N, 960]",
+   "info": "Image, text and state tokens through the first 16 decoder layers. LoRA r32 is the planned recipe (a_lora32s); current smoke runs keep the VLM frozen.",
+   "params": "≈350M",
+   "tags": [
+    "vlm"
+   ]
+  },
+  {
+   "id": "prefix",
+   "type": "tensor",
+   "x": 535,
+   "y": 120,
+   "w": 26,
+   "h": 110,
+   "label": "P",
+   "dim": "N×960",
+   "shape": "[B, N, 960]",
+   "info": "Prefix tokens; projected once into per-layer K/V for the expert (cache).",
+   "tags": [
+    "vlm"
+   ]
+  },
+  {
+   "id": "fast",
+   "type": "block",
+   "kind": "train",
+   "x": 640,
+   "y": 70,
+   "w": 170,
+   "h": 64,
+   "label": [
+    "FAST head",
+    "80 queries × 255 bins"
+   ],
+   "shape": "[B, N, 960] → [B, 80, 255]",
+   "info": "DCT of the normalised chunk, 8 coefficients × 10 dims, quantised; parallel queries cross-attend the prefix with gradients (KI).",
+   "tags": [
+    "vlm",
+    "loss"
+   ]
+  },
+  {
+   "id": "l_fast",
+   "type": "block",
+   "kind": "loss",
+   "x": "fast.r+30",
+   "y": 80,
+   "w": 110,
+   "h": 44,
+   "label": [
+    "ℒ_{FAST}",
+    "CE, w=0.1"
+   ],
+   "tags": [
+    "loss"
+   ]
+  },
+  {
+   "id": "sg",
+   "type": "op",
+   "x": 640,
+   "y": 230,
+   "w": 34,
+   "label": [
+    "sg"
+   ],
+   "info": "Stop-gradient: heads and expert read a detached prefix.",
+   "center": true
+  },
+  {
+   "id": "heads",
+   "type": "block",
+   "kind": "train",
+   "x": 690,
+   "y": 190,
+   "w": 190,
+   "h": 80,
+   "label": [
+    "Heads",
+    "T̂ = (Δp, R 6-D), log σ̂",
+    "mode ∈ 6 (reach…hold)"
+   ],
+   "shape": "[B, 960] → [B, 12] + [B, 6]",
+   "info": "Mean-pooled prefix → sub-goal pose relative to the end-effector with per-axis uncertainty, and execution mode. Targets and modes are self-derived from the trajectory (gripper events).",
+   "tags": [
+    "prior"
+   ]
+  },
+  {
+   "id": "l_heads",
+   "type": "block",
+   "kind": "loss",
+   "x": "heads.r+30",
+   "y": 200,
+   "w": 150,
+   "h": 60,
+   "label": [
+    "ℒ_{T} = NLL + geodesic",
+    "ℒ_{mode} CE"
+   ],
+   "size": 12,
+   "tags": [
+    "loss"
+   ]
+  },
+  {
+   "id": "eef",
+   "type": "tensor",
+   "kind": "side",
+   "x": 520,
+   "y": 420,
+   "w": 80,
+   "h": 30,
+   "label": "(p_{t}, R_{t})",
+   "dim": "eef pose",
+   "shape": "[B, 3] + [B, 3, 3]"
+  },
+  {
+   "id": "prior",
+   "type": "block",
+   "kind": "target",
+   "x": 645,
+   "y": 400,
+   "w": 120,
+   "h": 74,
+   "label": [
+    "Kinematic prior",
+    "min-jerk SE(3)",
+    "p: lerp · R: slerp"
+   ],
+   "size": 12,
+   "shape": "→ μ ∈ [B, H, 10]",
+   "info": "μ = relative chunk of the minimum-jerk path p_t → p̂, R_t → R̂ (exp/log on SO(3)); confidence λ = exp(-mean σ̂ / 0.02); dropped 20% in training.",
+   "tags": [
+    "prior"
+   ]
+  },
+  {
+   "id": "x0",
+   "type": "tensor",
+   "x": 800,
+   "y": 440,
+   "w": 26,
+   "h": 50,
+   "label": "x_{0}",
+   "dim": "H×10",
+   "shape": "[B, 50, 10]",
+   "info": "x₀ = λμ + (1 − λ(1 − s))ω, ω ~ N(0, I), s = 0.1.",
+   "tags": [
+    "prior",
+    "expert"
+   ]
+  },
+  {
+   "id": "ind",
+   "type": "tensor",
+   "kind": "hard",
+   "x": 800,
+   "y": 372,
+   "w": 26,
+   "h": 28,
+   "label": "I_{t}",
+   "dim": "+ / − / ∅",
+   "shape": "[B]",
+   "info": "Advantage indicator token (RECAP); dropped to ∅ 30% in training; fixed + at inference, or CFG with β.",
+   "tags": [
+    "expert"
+   ]
+  },
+  {
+   "id": "expert",
+   "type": "block",
+   "kind": "train",
+   "x": 860,
+   "y": 360,
+   "w": 190,
+   "h": 120,
+   "stack": true,
+   "badge": "× 6",
+   "label": [
+    "Expert block",
+    "self-attn · cross-attn(sg P)",
+    "MLP · d = 512, 8 heads",
+    "+ time emb η"
+   ],
+   "size": 12,
+   "shape": "[B, 2+50, 512]",
+   "info": "Condition tokens [indicator, target] then 50 action tokens; cross-attention uses cached K/V of the prefix, so 10 denoising steps reuse one VLM pass.",
+   "params": "≈32M",
+   "tags": [
+    "expert"
+   ]
+  },
+  {
+   "id": "chunk",
+   "type": "tensor",
+   "kind": "train",
+   "x": 1090,
+   "y": 380,
+   "w": 26,
+   "h": 80,
+   "label": "â_{t:t+H}",
+   "dim": "50×(3+6+1)",
+   "shape": "[B, 50, 10]",
+   "info": "Per step Δp (3), ΔR 6-D (6), gripper closure (1); de-normalised.",
+   "tags": [
+    "expert"
+   ]
+  },
+  {
+   "id": "l_flow",
+   "type": "block",
+   "kind": "loss",
+   "x": 860,
+   "y": 530,
+   "w": 250,
+   "h": 60,
+   "label": [
+    "ℒ_{flow} = e^{−η/2} ‖v_θ(x_η) − (a − x_0)‖²",
+    "x_η = ηa + (1−η)x_0"
+   ],
+   "size": 12,
+   "tags": [
+    "loss"
+   ]
+  },
+  {
+   "id": "grip",
+   "type": "block",
+   "kind": "plain",
+   "x": 1170,
+   "y": 330,
+   "w": 150,
+   "h": 54,
+   "label": [
+    "Gripper trigger",
+    "0.4 / 0.6, dwell"
+   ],
+   "size": 12,
+   "info": "Schmitt trigger with minimum dwell; release gated.",
+   "tags": [
+    "exec"
+   ]
+  },
+  {
+   "id": "safety",
+   "type": "block",
+   "kind": "plain",
+   "x": 1170,
+   "y": 410,
+   "w": 150,
+   "h": 90,
+   "label": [
+    "Safety filter",
+    "step · box · CBF",
+    "cone · RCM · release"
+   ],
+   "size": 12,
+   "info": "Per-step clamp, workspace box, CBF keep-out spheres, orientation cone projection, RCM distance check.",
+   "tags": [
+    "exec"
+   ]
+  },
+  {
+   "id": "robot",
+   "type": "block",
+   "kind": "side",
+   "x": 1370,
+   "y": 395,
+   "w": 150,
+   "h": 60,
+   "label": [
+    "robot",
+    "exec 5–20 steps by mode"
+   ],
+   "size": 12,
+   "info": "Executed horizon depends on the debounced mode (reach 20 … grasp 5).",
+   "tags": [
+    "exec"
+   ]
+  }
+ ],
+ "edges": [
+  {
+   "from": "img.r",
+   "to": "vis.l"
+  },
+  {
+   "from": "vis.r",
+   "to": "vlm.l-40"
+  },
+  {
+   "from": "lang.r",
+   "to": "vlm.l+0"
+  },
+  {
+   "from": "state.r",
+   "to": "vlm.l+35"
+  },
+  {
+   "from": "cls.t",
+   "to": "vlm.b",
+   "style": "dashed",
+   "via": [
+    [
+     "cls.cx",
+     "vlm.b+70"
+    ],
+    [
+     "vlm.cx",
+     "vlm.b+70"
+    ]
+   ]
+  },
+  {
+   "from": "vlm.r",
+   "to": "prefix.l"
+  },
+  {
+   "from": "prefix.r",
+   "to": "fast.l",
+   "label": "grad",
+   "kind": "train"
+  },
+  {
+   "from": "fast.r",
+   "to": "l_fast.l"
+  },
+  {
+   "from": "prefix.r",
+   "to": "sg.l"
+  },
+  {
+   "from": "sg.r",
+   "to": "heads.l"
+  },
+  {
+   "from": "heads.r",
+   "to": "l_heads.l"
+  },
+  {
+   "from": "sg.b",
+   "to": "expert.t",
+   "via": [
+    [
+     "sg.cx",
+     "expert.t-14"
+    ],
+    [
+     "expert.cx",
+     "expert.t-14"
+    ]
+   ]
+  },
+  {
+   "from": "heads.b-80",
+   "to": "prior.t",
+   "label": "T̂, σ̂",
+   "route": "straight"
+  },
+  {
+   "from": "eef.r",
+   "to": "prior.l"
+  },
+  {
+   "from": "prior.r",
+   "to": "x0.l"
+  },
+  {
+   "from": "x0.r",
+   "to": "expert.l+20"
+  },
+  {
+   "from": "ind.r",
+   "to": "expert.l-35"
+  },
+  {
+   "from": "expert.r",
+   "to": "chunk.l"
+  },
+  {
+   "from": "expert.b",
+   "to": "l_flow.t"
+  },
+  {
+   "from": "chunk.r",
+   "to": "grip.l"
+  },
+  {
+   "from": "chunk.r",
+   "to": "safety.l"
+  },
+  {
+   "from": "safety.r",
+   "to": "robot.l"
+  },
+  {
+   "from": "grip.r",
+   "to": "robot.t",
+   "via": [
+    [
+     "robot.cx",
+     "grip.cy"
+    ]
+   ]
+  }
+ ],
+ "notes": [
+  {
+   "x": 900,
+   "y": 340,
+   "text": "cached K/V of sg(P), reused for all 10 steps",
+   "size": 11,
+   "anchor": "middle",
+   "muted": true
+  }
+ ]
+}

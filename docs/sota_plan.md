@@ -129,6 +129,12 @@ uses them. SurgicalVLA-K feeds the target back into the flow as the *source of t
 
 ### 3.0 Final architecture (v4, 2026-12-14): our own VLA, not a SmolVLA variant
 
+![Fig. 1](fig/surgicalvla_k.svg)
+
+![Fig. 2](fig/surgicalvla_k_recap.svg)
+
+Interactive versions (shapes, parameters, step-through): `docs/fig/surgicalvla_k.html`, `docs/fig/surgicalvla_k_recap.html`; specs in the matching `.json`, rendered with the dl-paper-diagrams plugin.
+
 User decision: the VLA need not inherit any fixed model. SurgicalVLA-K is our own design that takes
 the best-evidenced principles from π0/π0.5/π0.6 (flow expert, knowledge insulation, FAST auxiliary
 tokens, sub-task prediction, RECAP advantage conditioning), SmolVLA (small VLM, layer truncation,

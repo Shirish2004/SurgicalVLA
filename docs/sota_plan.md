@@ -17,10 +17,12 @@ What changed from v2 (same day):
    as the handover evidence.
 4. **Classical control, kinematics and classical vision enter the model as in-model priors**
    (Part I §3), following the lesson of SkilledVLA without its external skill library.
-5. LIBERO, LIBERO-Plus and VLABench are regression checks only.
+5. LIBERO, LIBERO-Plus and VLABench are dropped (2026-12-14), not even run as regression checks.
+   The project evaluates on surgical benchmarks only (Part II).
 
-Companions: `docs/sat_bench_plan.md` (own benchmark), `dev.md` (measured history), `NEXT.md`
-(gates), `evolution/ledger.md` (every arm and its kill reason), `docs/vla_gap_report.md`.
+Companions: `docs/sat_bench_plan.md` (own benchmark), `docs/kvla_training.md` (training method),
+`docs/evaluation.md` (SurgVLA-Bench protocol), `NEXT.md` (gates), `dev.md` (measured history),
+`evolution/ledger.md` (archived LIBERO phase: every arm and its kill reason).
 
 ---
 
@@ -67,7 +69,10 @@ Companions: `docs/sat_bench_plan.md` (own benchmark), `dev.md` (measured history
 
 ## 1. What the evidence says (repo + literature)
 
-### 1.1 Measured in this repo (LIBERO-Spatial, regression only)
+### 1.1 Measured in this repo (archived LIBERO-Spatial phase)
+
+These runs predate the surgical scope. They are kept because they fixed the recipe and the execution
+horizon the surgical model uses; no LIBERO run is planned.
 
 | Model | Train | h10 | h50 | Protocol |
 |---|---|---|---|---|
@@ -510,11 +515,10 @@ images. Time-box the install to 2 days.
 Isaac Sim; needle handover single BC 0%, staged BC 40% (10 trials); primarily state-based. Run only if
 Isaac fits the GPU after SAT-Bench Gate B0 (shared spike).
 
-### 5.6 Regression checks (no headline)
+### 5.6 Dropped benchmarks
 
-LIBERO (all four suites, h10), LIBERO-Plus (per axis), VLABench smoke. They answer "did the change
-break general manipulation?" only. Published LIBERO averages are ~97–99.6 and our harness does not
-reproduce the released SmolVLA number at h50; never compare across harnesses.
+LIBERO, LIBERO-Plus and VLABench were dropped on 2026-12-14. They are not run, as headline or as
+regression checks; the archived results stay in `evolution/` and §1.1.
 
 ### 5.7 Context only (real robot or different protocol)
 
@@ -537,7 +541,7 @@ GR00T-H (25% end-to-end suturing), SutureBot ACT/π0. Cite; never tabulate again
 | SAT-Bench (ours) | scripted + teleop demos | per `sat_bench_plan.md` | ours | after Part II gates |
 | WardZero `lerobot_scrub` | scripted G1 scrub-nurse handover in MuJoCo (head RGB, 29-D state, 32-D action) | 60 eps, 8,626 frames | Apache-2.0 (WardZero) | SAT-Bench pipeline tests; pilot handover fine-tune |
 
-Rules: licence and schema written into `docs/baselines.md` before a dataset enters training; stream
+Rules: licence and schema written into `docs/evaluation.md` (§ Datasets) before a dataset enters training; stream
 from the Hub; no cross-embodiment mixing without an adapter; checksum every training shard.
 
 ## 7. Caveats and the fix for each
@@ -580,7 +584,8 @@ from the Hub; no cross-embodiment mixing without an adapter; checksum every trai
 
 ## 9. Phases, budget and gates (model first)
 
-Measured costs: 500M LoRA 2.9 s/step; inference 68 ms mean / 430 ms p95 at LIBERO input size.
+Measured costs: SmolVLA 500M LoRA 2.9 s/step and inference 68 ms mean / 430 ms p95 (earlier LIBERO
+inputs); SurgicalVLA-K on SurgVLA level 2-1 about 2.7 s/step (batch 8 × 4) at 12 GB.
 
 | Phase | Content | GPU-days | Gate |
 |---|---|---|---|
@@ -637,21 +642,23 @@ once at 100 trials; a head that changes no test-time behaviour is a diagnostic.
 
 ## 13. Next ten actions
 
+Done on 2026-12-14: SurgicalVLA-K (§3.0) with KPFM, knowledge insulation, the action-token head,
+target and mode heads, classical tokens, the safety filter and RECAP (`src/surgicalvla/kvla/`); the
+SurRoL server and the released 7-D→5-D adapter; the per-checkpoint rollout watcher with offline
+videos; first precision-SFT run on level 2-1.
+
 1. Send the SurgVLA permission email; start SurRoL regeneration of T1-1 in parallel.
-2. Install SurRoL + SurgVLA eval env (staged at `/media/protomate/Seagate/shirish/surgical_bench/`);
-   run the oracle on T1-1, then all eight tasks.
-3. Audit the dataset (Appendix B); replay through the adapter.
-4. `scripts/eval_surgvla.py` with the tested adapter; 50-trial loop; per-task JSON.
+2. Oracle gate G-M0 on all eight tasks through `scripts/surrol_server.py` (the scripted
+   `get_oracle_action` of each task).
+3. Audit the dataset (Appendix B); replay recorded episodes through the adapter.
+4. 50-trial evaluation per task (`scripts/kvla_rollout_watch.py` with 25 seeds × 2, or a dedicated
+   eval entry point); per-task JSON.
 5. Reproduce SmolVLA per level (6k LoRA r32, seed 0); write `gate_m0.md`.
-6. Implement `modules/se3.py`, `modules/target_head.py` (with σ̂), `modules/kinematic_prior.py`
-   (min-jerk + SLERP + Σ), `flow_source` switch; tests.
-7. Port SurgicalSAM's prompt encoder (`third_party/surgicalsam/`, MIT) + `perception/surgicalsam.py`
-   behind `perception.segmenter: sam3 | surgicalsam`; zero-shot IoU on rendered SurRoL frames;
-   self-derived grasp/contact-event masks for gauze, needle and targets.
-   Then implement `perception/classical.py` (moments, polarity, specular mask, eef point) + validity bits;
-   tests on rendered SurRoL frames.
-8. Implement `modules/relations.py`, scorer, mode head + schedule; `modules/safety_filter.py`.
-9. Run M1 recipe arms; then K1–K6.
+6. Finish the level 2-1 LoRA run and the matched full-VLM run; pick the VLM mode.
+7. Levels 1 and 3 with the chosen mode; seeds 1 and 2.
+8. Value model and indicators from rollouts (RECAP stage 1), then the advantage-conditioned policy.
+9. Port SurgicalSAM's prompt encoder (`third_party/surgicalsam/`, MIT) for self-derived masks;
+   zero-shot IoU on rendered SurRoL frames.
 10. Clone HandoverSim and R2HandoverSim harnesses; copy their result tables verbatim into
     `configs/reporting/published.yaml` with *verify* cleared.
 

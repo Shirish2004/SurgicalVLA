@@ -1,5 +1,7 @@
 # Evolution ledger
 
+> **Archived (2026-12-14).** This records the LIBERO phase, which ended when the project moved to surgical benchmarks only. Its carry-overs (LoRA r32 recipe, 10 executed steps, fp32 master weights) are summarised in `docs/sota_plan.md` §1.1. New work is logged in `state/progress.md`.
+
 ## iter00 — baseline and profiling (2026-12-03)
 - Baseline: `full_25k` seed0 step 25000, 76.8% LIBERO-Spatial (local simulator, 256 px, horizon 50, seeds 1000/2000).
 - Profiling: all 232 failures are timeouts; perception is not the bottleneck (detection 0.999 on failures); failures cluster on 4 start locations (gap map G2). Perception 243 ms and policy 258 ms per chunk per environment.

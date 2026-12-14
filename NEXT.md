@@ -1,11 +1,18 @@
-# NEXT.md — Direction after dev.md (surgical pivot, 2026-12-14)
+# NEXT.md — Direction (surgical scope, 2026-12-14)
 
 **The primary target is surgical, not generalist, and the model comes first.** `docs/sota_plan.md`
 (v3) defines the model (SurgicalVLA-K, kinematic-prior flow matching), the simulator benchmarks
 (SurgVLA-Bench, HandoverSim, R2HandoverSim, then SurgicAI/ORBIT) with the published scores to beat,
 and the phase gates M0–M7. `docs/sat_bench_plan.md` (v0.2) is the own benchmark, built after Gate M4.
-Where this file names LIBERO/LIBERO-Plus/VLABench, read them as regression checks only. Start with
-`sota_plan.md` §9 (Phase M0) and §13.
+LIBERO, LIBERO-Plus and VLABench were dropped on 2026-12-14 and are not run, not even as regression
+checks. Start with `sota_plan.md` §9 (Phase M0) and §13.
+
+**Status 2026-12-14.** SurgicalVLA-K is built (`src/surgicalvla/kvla/`). SurRoL runs headless (EGL)
+from `scripts/surrol_server.py` in the `libero` pixi environment, and the released 7-D→5-D adapter is
+`src/surgicalvla/evaluation/surgvla.py`. First runs: level 2-1 LoRA (training), then a matched
+full-VLM run on level 2-1, then levels 1 and 3. Every 500-step checkpoint is rolled out on one
+trained task (T2-1, T1-1, T3-1) with videos stored under the run's `rollouts/`. Still open in
+Phase 0: the oracle gate (a), the dataset audit (b) and the SmolVLA reproduction (d).
 
 Applies on top of CLAUDE.md and PAPER.md. Reporting rules in PAPER.md still hold. Every item below is
 a hypothesis with a kill rule, not a promised gain; effect sizes quoted are the author's priors, not
@@ -13,9 +20,9 @@ results.
 
 ## 0. Corrections to the working picture
 
-1. **Generalist benchmarks cannot carry the paper.** LIBERO is near-saturated (reported top averages
-   ~97–99.6; pi0 94.2) and the best 0.5B result here is 85–87 on one suite. LIBERO is a regression
-   check. The paper's claim is surgical.
+1. **The paper's claim is surgical.** The generalist benchmarks are dropped: LIBERO is
+   near-saturated (reported top averages ~97–99.6) and the best 0.5B result here was 85–87 on one
+   suite. What carries over from that phase is in `sota_plan.md` §1.1.
 2. **SurgVLA-Bench is the primary benchmark.** SurRoL/PyBullet, 8 laparoscopic tasks in 3 levels,
    800+ demos, four published VLA baselines. Published: best single-model average **24.5**; best
    per-level **38.0 / 27.3 / 29.0**; hard cells T1-2 needle **8**, T2-2 needle + distractors **10**,
@@ -28,7 +35,8 @@ results.
    one route is closed.
 5. **50 trials is noisy.** At p ≈ 0.5, 50 trials give roughly ±14 points at 95%. Promote only on a
    paired difference of ~12 points or a consistent sign across 3 seeds.
-6. **Training-seed variance still binds.** Identical recipes differ by 3–6 points on LIBERO. Use 3
+6. **Training-seed variance still binds.** Identical recipes differed by 3–6 points in the earlier
+   LIBERO phase. Use 3
    seeds for a default change, 2 for an arm, and report the spread.
 
 ## 1. Phase 0 — validity (run first, about 4 GPU-days)
@@ -109,7 +117,9 @@ as a grounding claim if the language probe moved; otherwise frame it as clutter 
 - **Per-level models are the default.** Training all tasks jointly is an engineering result, not a
   published comparison.
 - Keep FP32 master weights and EMA on in every run.
-- No full unfreeze; LoRA only. 800 demos is small.
+- LoRA r32 on vision and text is the default (800 demos is small). Full VLM fine-tuning runs only as
+  a matched comparison against it (same data, steps, seed).
+- Execute 10 steps per plan on every dataset (the screened winner over 50 in the LIBERO phase).
 - Every run logs recipe hash, seed, steps, level, simulator commit, wrist-stream setting, adapter
   version, latency.
 
@@ -121,9 +131,6 @@ as a grounding claim if the language probe moved; otherwise frame it as clutter 
 | **SurgicAI** | secondary; explicit handoff, published BC 0.83 / hierarchical 0.60 | time-boxed install; BC baseline first |
 | ORBIT-Surgical | stretch; explicit needle handover, staged BC 40% | only if Isaac Sim fits and the primary is done |
 | SutureBot / Open-H | offline precision / pretraining only | offline metrics; no hardware claims |
-| LIBERO four suites | regression check; near-saturated | one matched run only if a shared component changes |
-| LIBERO-Plus | regression/robustness | optional after the surgical table exists |
-| VLABench | regression; harness stub | smoke test only |
 
 For the primary: reproduce a published row under the published protocol first. If it cannot be
 reproduced, report "our protocol only" and no SOTA language.
@@ -149,9 +156,6 @@ reproduced, report "our protocol only" and no SOTA language.
 | G-S3 | Finalist beats 38.0 / 27.3 / 29.0 per level, or 24.5 average | Tier C/D | claim Tier B only |
 | G-S4 | SurgicAI handoff > 0.83 and > 0.60 matched | secondary claim | future work |
 
-Generalist gates (only if a regression check is run): matched matrix; recipe +3 over control; tasks
-0/1/8 +8; re-grasp down ⅓; reproduce a published baseline before comparing.
-
 Claim tiers are in `sota_plan.md` §11. No tier without the matching matrix. The surgical wording is
 stricter because 50 trials is noisier.
 
@@ -174,8 +178,7 @@ stricter because 50 trials is noisier.
 5. Phase 2: relations/scorer (T2), skill/scheduling (T3), SE(3)+gripper (T1/T3), TCFM (A4 vs A3).
 6. Phase 3: finalist 30k × 3 seeds, 50 trials/task, `per_level` and `all_tasks`, cross-level L1→L2.
 7. Optional Phase 4: SurgicAI handoff; SutureBot/Open-H offline metrics.
-8. Generalist regression check only if a shared component changes: one matched LIBERO-Spatial run.
-9. Confirmation runs and the paper table.
+8. Confirmation runs and the paper table.
 
 ## 11. Decisions that stay with the author
 

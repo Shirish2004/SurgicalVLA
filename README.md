@@ -1,139 +1,78 @@
 # SurgicalVLA
 
-A Vision-Language-Action model for precision manipulation (target: surgical
-instrument handover), built on [LeRobot](https://github.com/huggingface/lerobot)'s
-SmolVLA and trained in two stages: supervised flow matching, then online RL with
-GRPO over the flow's SDE (ReinFlow-GRPO). Evaluated on **LIBERO** (+ LIBERO-Plus),
-and **VLABench**, with one model per benchmark. The surgical plan is `docs/sota_plan.md`.
+A Vision-Language-Action model for precise surgical manipulation (instrument handover, gauze and
+needle handling, clipping, placement), evaluated in simulation on surgical benchmarks.
 
-> **Status (2026-11-24).** The final architecture (object tokens, auxiliary vision supervision,
-> explicit-to-latent reasoning, MoE action expert) is built, is the default of every SFT config,
-> and passes an end-to-end check on real weights. **No ablation or benchmark result exists yet**,
-> and the evaluation harness is not yet validated against a published number, so nothing here
-> is a claim.
-> LIBERO evaluation follows a fixed protocol (LeRobot's canonical simulator image, 50-step
-> execution horizon; the SmolVLA baseline scores ~66 % on LIBERO-Spatial under it, against ~90 %
-> published, see [`docs/baselines.md`](docs/baselines.md)). All new components are
-> **experimental** until their ablation passes ([`docs/limitations.md`](docs/limitations.md)).
+> **Scope (2026-12-14).** The project works on surgical benchmarks only. LIBERO, LIBERO-Plus and
+> VLABench were dropped; the earlier LIBERO phase is kept as an archive (`evolution/`,
+> `reports/evolution/`) because its findings shaped the current model. The legacy LIBERO code
+> (`configs/benchmarks/`, `scripts/benchmark.py`, the SmolVLA-MoE model in `src/surgicalvla/modules/`)
+> is still in the tree but is not maintained.
+>
+> **Status.** SurgicalVLA-K is built and in its first training runs on SurgVLA-Bench. No benchmark
+> number exists yet, so nothing here is a claim.
 
-## Architecture
+## Model: SurgicalVLA-K
 
-![Fig. 1. SurgicalVLA](docs/fig/surgicalvla_arch.svg)
+![Fig. 1. SurgicalVLA-K](docs/fig/surgicalvla_k.svg)
 
-Interactive figure: [`docs/fig/surgicalvla_arch.html`](docs/fig/surgicalvla_arch.html). Details and measured costs: [`docs/architecture.md`](docs/architecture.md).
+Our own VLA, built from the design principles of π0/π0.5/π0.6 and SmolVLA (`src/surgicalvla/kvla/`):
 
-| Component | Switch (final default) | Supervision / source |
+| Part | What it does |
+|---|---|
+| SmolVLM2-500M backbone, 16 layers | vision-language prefix; LoRA r32 on vision and text, or full fine-tuning |
+| Knowledge-insulated action expert | 6 blocks, cross-attention to the detached prefix; the VLM learns only from a discrete action-token loss |
+| Kinematic-prior flow matching (KPFM) | the flow starts from a minimum-jerk SE(3) path toward a target the model predicts, weighted by its own uncertainty |
+| Label-free heads | target pose with uncertainty, motion mode, both derived from the demonstrations themselves |
+| Classical tokens and safety filter | image moments and specular masks as tokens; step clamp, workspace box, keep-out sphere, orientation cone, RCM check on the output |
+| RECAP learning from experience | distributional value model, advantage-conditioned policy, classifier-free guidance |
+
+Architecture and figures: [`docs/architecture.md`](docs/architecture.md). Training method:
+[`docs/kvla_training.md`](docs/kvla_training.md). Full plan: [`docs/sota_plan.md`](docs/sota_plan.md).
+
+## Benchmarks
+
+| Benchmark | Role | Status |
 |---|---|---|
-| SmolVLA backbone + flow-matching action expert | — | demonstrations; reproduces `smolvla_base` at init (rel. error < 2e-3) |
-| Object tokens (past-only) | `object_input: objects` | frozen SAM 3 + DINOv2 + Depth Anything on the current frame; cached for training, live at inference |
-| Action-expert MoE | `moe_variant: upcycled` (also `matched`, `dense` = SmolVLA) | flow matching + load balancing |
-| Auxiliary vision heads (training only) | `aux_vision: true` | label-free pseudo-labels (SAM 3 video, DINOv2, TAPNext++, Depth Anything V2), confidence-weighted |
-| Latent chain of thought | `latent_cot: true` | future visual latent from an EMA target encoder |
-| Explicit chain of thought, explicit-to-latent curriculum | `use_cot`, `aux.cot_traces`, `cot_curriculum_steps` | traces written from pseudo-labels (bootstrapped); latent-only at inference after the curriculum |
-| Phase head | with the cache | pseudo phase segments from gripper events and speed minima |
-| ReinFlow-GRPO RL, joint SFT+RL | `configs/benchmarks/<b>/rl.yaml`, `training.mode` | task success on LIBERO, VLABench |
-
-All features and auxiliary targets come from frozen models run offline on raw demonstrations;
-simulator ground truth is used only to validate them and for the oracle ablation. Every
-component keeps its switch for the ablations (`configs/ablations/arms.yaml`).
+| SurgVLA-Bench (SurRoL, 8 tasks in 3 levels) | primary | simulator installed; training on levels 2-1, 1, 3 |
+| HandoverSim, R2HandoverSim | handover | planned |
+| SurgicAI, ORBIT-Surgical | secondary | conditional |
+| ScrubBench (own, Isaac Sim 6.2) | own benchmark | plan: [`docs/sat_bench_plan.md`](docs/sat_bench_plan.md) |
 
 ## Install (pixi)
 
 ```bash
-pixi install -e dev        # training + tests (Python 3.13, torch, LeRobot, editable)
-pixi install -e sim-eval   # + LIBERO and the client for Docker-served simulators
-pixi run -e dev test       # test suite
+pixi install -e dev       # training and evaluation (Python 3.13, LeRobot, PyTorch)
+pixi install -e libero    # simulator side (Python 3.10): SurRoL / PyBullet for SurgVLA-Bench
 ```
 
-`lerobot/` is a vendored, unmodified LeRobot checkout (upstream `8ec1a474d`, git-ignored).
-VLABench and LIBERO-Plus run in LeRobot's canonical Docker images
-(`lerobot-env-server --docker=true`); the launcher builds/starts/stops them. Docker with
-the NVIDIA runtime is required for those.
+The SurgVLA checkout and the LeRobot export of its dataset are expected at
+`/media/protomate/Seagate/shirish/surgical_bench/` (override the checkout with `SURGVLA_ROOT`).
 
-## Quickstart
+## Train and evaluate
 
 ```bash
-# 1. feature cache (object inputs + pseudo-label targets + traces) for the suites you train on
-pixi run -e dev cache --suite libero_spatial            # 57 s/episode; resumable
+# self-derived labels (targets, modes, returns) for one level
+pixi run -e dev python scripts/kvla_labels.py --schema surgvla \
+  --root /media/protomate/Seagate/shirish/surgical_bench/hf_surgvla/lerobot/level_21 \
+  --horizon 10 --out data_kvla/surgvla_level_21.pt
 
-# 2. one benchmark: SFT (final architecture by default), then RL from that SFT model
-pixi run -e dev train sft --benchmark libero             # libero | libero_plus | vlabench
-pixi run -e dev train rl  --benchmark libero
+# train the policy (precision SFT stage)
+pixi run -e dev python scripts/train_kvla.py --config configs/kvla/surgvla_level_21.yaml --stage policy
 
-# 3. evaluate any checkpoint (Hub id at a pinned revision, or a local training dir)
-pixi run -e dev eval --benchmark libero --checkpoint lerobot/smolvla_libero \
-    --revision a24f1f380461b665158d52acd140152c79e8b36d
+# roll out every 500-step checkpoint in SurRoL and store videos offline
+pixi run -e dev python scripts/kvla_rollout_watch.py --run outputs/kvla/surgvla_level_21/seed0/policy \
+  --level level_21 --tasks T2-1
 
-# ablations: shared protocol, 3 seeds, train + evaluate (configs/ablations/arms.yaml)
-pixi run -e dev ablate --suite libero_spatial --dry-run
-pixi run -e dev compare results/ablations/libero_spatial/smolvla results/ablations/libero_spatial/full
-
-# results.json -> vector figures, LaTeX tables, docs/baselines.md tables
-pixi run -e dev figures
-
-# full-architecture smoke test on real weights (params, VRAM, step time, latency per module)
-pixi run -e dev smoke
-# everything: SFT -> RL on every benchmark, then evaluate each model on its benchmark
-python3 scripts/benchmark.py pipeline --dry-run
+# the whole surgical queue, detached
+setsid nohup scripts/run_kvla_queue.sh &
 ```
 
-Per-benchmark configs live in `configs/benchmarks/<benchmark>/{sft,rl}.yaml` and write to
-`outputs/<benchmark>/{sft,rl}`. See [`docs/training.md`](docs/training.md),
-[`docs/evaluation.md`](docs/evaluation.md) and [`docs/configs.md`](docs/configs.md). Trained models
-are pushed (private) to `Shirish24/surgical-vla-<model-name>` and collected in the Hub collection
-`surgical-vla`.
+Evaluation protocol: [`docs/evaluation.md`](docs/evaluation.md). Configs: [`docs/configs.md`](docs/configs.md).
+Known limitations: [`docs/limitations.md`](docs/limitations.md).
 
-## Results
+## Constraints
 
-Each benchmark has its own model; numbers will be reported per benchmark with the
-protocols in [`docs/baselines.md`](docs/baselines.md) (multiple seeds, cluster-bootstrap
-CIs). Nothing is reported before the ablation pilots finish.
-
-| Benchmark | SmolVLA (reference) | SurgicalVLA SFT | SurgicalVLA SFT + RL |
-|---|---|---|---|
-| LIBERO (4 suites) | protocol fixed; full run pending | — | — |
-| LIBERO-Plus | — | — | — |
-| VLABench (primitive / composite) | — | — | — |
-
-## Documentation
-
-- [`docs/audit.md`](docs/audit.md): Phase-0 audit, bugs found and fixed (each with a regression test)
-- [`docs/baselines.md`](docs/baselines.md): baseline and ablation inventory, protocols, harness status, generated result tables
-- [`docs/architecture.md`](docs/architecture.md): components, switches, MoE variants with measured cost
-- [`docs/full_run.md`](docs/full_run.md): full run on one A100: data layout, parallel feature caching of every episode, push to the Hub, parallel SFT
-- [`docs/training.md`](docs/training.md): SFT, RL and SFT + RL step by step, per benchmark; when to start RL and the RL experiments; logging, resume, Hub upload
-- [`docs/evaluation.md`](docs/evaluation.md): evaluating SFT, RL and SFT + RL models on every benchmark; protocol, statistics, checklist
-- [`docs/configs.md`](docs/configs.md): every config key, what it is for and when to change it
-- [`docs/pseudolabels.md`](docs/pseudolabels.md) / [`docs/pseudolabel_quality.md`](docs/pseudolabel_quality.md): label-free targets, cost, validation against simulator ground truth
-- [`docs/related_work.md`](docs/related_work.md): related work and component licenses (all components release-safe)
-- [`docs/limitations.md`](docs/limitations.md): experimental components and open issues
-- [`docs/results_analysis.md`](docs/results_analysis.md): predicted (pre-registered) vs observed effect of each component
-- [`ARCH.md`](ARCH.md): target architecture sketch (includes experimental parts)
-
-## Repository layout
-
-```
-src/surgicalvla/
-  modules/   configuration_smolvla_moe.py, modeling_smolvla_moe.py   (the SurgicalVLA model)
-             moe_layers.py, object_encoder.py                       (MoE FFN, ReinFlow head, object tokens)
-             policy.py, moe.py, skills.py                           (legacy skill-routed stack)
-             aux_heads.py, latent_cot.py                            (auxiliary vision heads, latent CoT)
-  pseudolabels/  vision.py, tracks.py, phases.py, nounphrase.py, cot.py, sidecar.py, reader.py
-  third_party/   tapnet (TAPNext++ PyTorch inference, Apache-2.0)
-  rl/        benchmarks.py (benchmark contracts), lerobot_sim.py (rollout client),
-             reinflow_grpo.py (GRPO math), joint.py (joint SFT+RL), rollout.py
-  training/  trainer.py (SFT)
-scripts/     benchmark.py (launcher: train / eval / pipeline / pilot / labels), train.py (SFT),
-             train_reinflow_grpo.py (RL), make_pseudolabels.py, make_cot_traces.py,
-             validate_pseudolabels.py, smoke_full_arch.py, eval_libero_baseline.py, lerobot_eval.py
-configs/     benchmarks/<benchmark>/{sft,rl}.yaml
-tests/       unit + regression tests (simulator tests run in pixi -e sim-eval)
-```
-
-## Citation
-
-Paper in preparation; citation to follow.
-
-## Licence
-
-MIT.
+GPU use stays below 90% through `surgicalvla.governor` in every loop; each volume keeps at least
+10% free; auxiliary supervision is label-free; released components must allow commercial use. The
+SurgVLA dataset has no licence yet: see [`docs/surgvla_permission_request.md`](docs/surgvla_permission_request.md).

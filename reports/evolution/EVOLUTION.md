@@ -1,5 +1,7 @@
 # Evolution of SurgicalVLA
 
+> **Archived (2026-12-14).** This records the LIBERO phase, which ended when the project moved to surgical benchmarks only. Its carry-overs (LoRA r32 recipe, 10 executed steps, fp32 master weights) are summarised in `docs/sota_plan.md` §1.1. New work is logged in `state/progress.md`.
+
 Each entry follows gap → hypothesis → change → evidence → outcome. Numbers come from `evolution/ledger.jsonl`.
 
 ## Iteration 0: baseline

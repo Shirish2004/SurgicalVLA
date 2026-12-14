@@ -1,138 +1,88 @@
-# Evaluation guide
+# Evaluation guide (surgical scope)
 
-How to evaluate an SFT model, an RL model and an SFT+RL model on each benchmark, what the
-protocol is, and how to compare models fairly. Training is in [`docs/training.md`](training.md);
-the protocol decisions and the baseline numbers are in [`docs/baselines.md`](baselines.md).
+How SurgicalVLA-K is evaluated, what is compared with what, and which numbers may be quoted. The
+model is in [`architecture.md`](architecture.md), training in [`kvla_training.md`](kvla_training.md),
+and the full plan with the gates in [`sota_plan.md`](sota_plan.md). LIBERO, LIBERO-Plus and VLABench
+were dropped on 2026-12-14 and are not evaluated.
 
-## 1. One command for every model
+## 1. SurgVLA-Bench (primary)
 
-```bash
-python scripts/benchmark.py eval --benchmark <libero|libero_plus|vlabench> --checkpoint <model> [--name <name>]
-```
+SurRoL/PyBullet, a PSM arm seen by the ECM camera, 8 tasks in 3 levels (arXiv 2606.29247, MICCAI
+2026; code `github.com/VCL-HNU/SurgVLA`).
 
-`--checkpoint` accepts:
-- a Hub id (`Shirish24/surgical-vla-libero-sft-upcycled-s0`, `lerobot/smolvla_libero`), with
-  `--revision` to pin a version;
-- a local training output (`outputs/libero/sft`, `results/libero_train`), which resolves to its
-  newest saved policy;
-- an exact checkpoint directory (`outputs/libero/rl/final`).
-
-Results go to `results/<benchmark>/<name>/`. `--dry-run` prints the commands, and arguments
-after `--` go to `lerobot-eval`.
-
-The evaluated policy loads its **own** config and normaliser from the checkpoint. That is why
-every checkpoint saves `policy_preprocessor*` and `policy_postprocessor*`. Rollouts use the
-deterministic ODE sampler (no RL noise) and the checkpoint's `n_action_steps` (50 for every
-method, the protocol horizon).
-
-## 2. The three cases
-
-| Case | Model to evaluate | Command (LIBERO) | Compare against |
+| Level | Tasks | Steps per episode | Training data |
 |---|---|---|---|
-| **SFT** | final SFT checkpoint | `eval --benchmark libero --checkpoint outputs/libero/sft --name sft` | SmolVLA baseline trained with the same data (`--policy smolvla`) and `lerobot/smolvla_libero` |
-| **RL** (`sequential`) | `outputs/libero/rl/final` | `eval --benchmark libero --checkpoint outputs/libero/rl/final --name rl_sequential` | the SFT model it started from |
-| **SFT + RL** (`joint` / `interleaved`) | `final/` of that run, trained with `-- training.mode=joint run.out_dir=outputs/libero/rl_joint` | `eval --benchmark libero --checkpoint outputs/libero/rl_joint/final --name rl_joint` | the same SFT model, and the `sequential` run at matched compute |
+| L1 | T1-1 gauze pick, T1-2 needle pick, T1-3 electrocoagulation | 100 | `level_1`, 300 episodes |
+| L2 | T2-1 gauze pick with distractors, T2-2 needle pick with distractors, T2-3 vessel clipping | 100 | `level_21`, 300 episodes |
+| L3 | T3-1 pick and place, T3-2 hemostasis | 150 | `level_3`, 200 episodes |
 
-Rules for all three:
-- **Last checkpoint only.** Evaluate the last checkpoint of the fixed budget (`step_<steps>`
-  for SFT, `final/` for RL). Validation curves during training never choose a checkpoint.
-- **Evaluate the SFT model first.** Its number is the reference for the RL gain and for
-  forgetting.
-- **Report every suite for RL models**, including suites that RL did not train on.
-  `forgetting = SFT − RL` on those suites.
-- **Seeds:** 3 training seeds per arm when comparing methods (pilot), each evaluated with the
-  full protocol. Report all of them.
+`level_22` holds contrastive instructions for the language probe; it is not a training level.
 
-## 3. Per-benchmark protocol
+### 1.1 How a rollout runs
 
-| Benchmark | Episodes | Seeds | Simulator | Output |
-|---|---|---|---|---|
-| **LIBERO** | 4 suites (spatial, object, goal, 10) × 10 tasks × all 50 benchmark init states | 1000, 2000, 3000 | LeRobot's canonical Docker image (default); `--local` uses the `sim-eval` env, which is not the protocol | `results/libero/<name>/<suite>/seed*/eval_info.json`, `summary.json` |
-| **LIBERO-Plus** | every registered variant of the 4 perturbed suites (10,030), 1 episode each | 1000 | LIBERO-Plus Docker image | as LIBERO |
-| **VLABench** | 21 primitive + 22 composite tasks × 10 episodes | 1000, 2000, 3000 | LeRobot's VLABench image | `results/vlabench/<name>/{primitive,composite}/seed*/` |
+- `scripts/surrol_server.py` runs in the pixi `libero` environment (Python 3.10, gym 0.25,
+  PyBullet). It loads the environment classes of the released eval scripts
+  (`surrol/tasks/task*_test_smolvla_eval.py`) without importing their model code, renders headless
+  with the EGL plugin, and serves reset/step/oracle over a loopback socket.
+- The policy side (`src/surgicalvla/kvla/surrol.py`) feeds the 224×224 ECM image as both camera
+  inputs, as the released script and the dataset do (main and wrist images are identical in the data).
+- Each plan predicts a 10-step state chunk; all 10 steps execute before the next plan. Each step
+  sends the difference between the next target state and the measured state through the released
+  7-D → 5-D adapter (`src/surgicalvla/evaluation/surgvla.py`): position delta / 0.01 / scaling,
+  rescaled when its largest component exceeds 1; yaw delta clipped to ±0.4; gripper `g − 0.3`
+  binarised to ±0.5.
+- Success is the task's own `is_success` from the released environment classes.
 
-Benchmark-specific notes:
-- **LIBERO:**
-  - Suite horizons are 280, 280, 300 and 520 steps, with 10 settle steps and 180°-rotated
-    images. `scripts/eval_libero_baseline.py` drives `lerobot-eval` per suite and seed and
-    then aggregates.
-  - Our protocol baseline for `smolvla_libero` is ~66 % on Spatial with the 50-step horizon;
-    the published figure is ~90 %, and the gap is explained in `docs/baselines.md` §3. The
-    full 4-suite run is on hold until that is settled.
-  - Subsets for quick checks, never for reported numbers:
-    `--suites libero_spatial --seeds 1000 -- --eval.n_episodes=10`.
-- **LIBERO-Plus:** tests robustness to perturbations (camera, lighting, layout, language,
-  noise). Evaluate the same models as LIBERO and report per perturbation family.
-- **VLABench:** primitive and composite suites are reported separately and together.
+### 1.2 During training
 
-Evaluation cost: the full LIBERO protocol is 6,000 episodes and VLABench
-1,290. None has been timed end to end yet; time one suite × one seed before planning a full
-run.
+`scripts/kvla_rollout_watch.py` rolls out every 500-step checkpoint on one trained task (T2-1, T1-1
+or T3-1) with 2 seeds and stores, under `<run>/policy/rollouts/`:
 
-## 4. Statistics and reporting
+- `step_N/<task>_seed<k>_<success|fail>.mp4` (annotated with step, gripper command and success);
+- `step_N/summary.json` and `success.csv`.
 
-`scripts/eval_libero_baseline.py aggregate` (run automatically) writes `summary.json` per model:
+These are progress checks only. They never select a model and are never quoted as results.
 
-- mean ± std over seeds;
-- a **95 % cluster-bootstrap CI** that resamples (task, init state) clusters with all their
-  seeds. Episodes that share an init state are correlated, so a pooled Wilson interval is too
-  narrow; that interval is also reported, for comparison with `lerobot-eval`.
+### 1.3 Full evaluation
 
-When comparing two models (e.g. SFT vs RL):
-- **Paired comparison:** use the paired difference on the same (task, init state, seed)
-  episodes, with a bootstrap CI over clusters, rather than two independent CIs.
-- **Per-task table:** report per-task success next to the suite mean. RL gains are usually
-  concentrated in a few tasks.
-- **Sample efficiency (RL):** plot `rl/val_success_rate` against environment steps
-  (iterations × group size × episode length) from W&B or `metrics.csv`. Validation layouts are
-  not evaluation layouts, so the plot shows progress, and the final protocol number stays the
-  result.
+- 50 trials per task, the published protocol; 100 trials for any cell below 5%.
+- Common initial states (trial seeds recorded in the run manifest) across every arm.
+- Tracks: `per_level` (one model per level, comparable to the published table) and `all_tasks`
+  (ours only). Every table names its track.
+- 3 training seeds for a default change, 2 for an arm.
+- Statistics: Wilson 95% interval per cell, paired McNemar and paired bootstrap for differences. A tie
+  within 2 SE is a tie.
+- Report always: track, steps, seeds, simulator commit, adapter version, wrist setting, flow steps,
+  executed steps, latency mean/p95, safety-filter interventions, and "reported" vs "reproduced".
 
-Results table template (one per benchmark):
+### 1.4 Published numbers (reported, not reproduced here)
 
-| Model | Hub id | Spatial | Object | Goal | Long | Avg | 95 % CI |
-|---|---|---|---|---|---|---|---|
-| SmolVLA (ours, same data) | `Shirish24/surgical-vla-libero-smolvla-baseline-s1000` | | | | | | |
-| SurgicalVLA SFT | `Shirish24/surgical-vla-libero-sft-...` | | | | | | |
-| + RL (sequential) | `...-rl-sequential-...` | | | | | | |
-| + RL (joint) | `...-rl-joint-...` | | | | | | |
+| Model | T1-1 | T1-2 | T1-3 | T2-1 | T2-2 | T2-3 | T3-1 | T3-2 | Avg |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| OpenVLA | 36 | 2 | 76 | 8 | 2 | 72 | 0 | 0 | **24.5** |
+| π0 | 76 | 0 | 0 | 0 | 4 | 6 | 56 | 2 | 18.0 |
+| π0.5 | 78 | 8 | 0 | 36 | 10 | 14 | 12 | 0 | 19.75 |
+| SmolVLA | 0 | 8 | 0 | 0 | 0 | 10 | 0 | 0 | 2.25 |
 
-## 5. Per-episode records, paired comparisons, probes
+To beat: 24.5 average; 38.0 (L1), 27.3 (L2), 29.0 (L3) per level. Before any comparison, the
+oracle must pass (≥90% on every task) and the SmolVLA row must be reproduced (`sota_plan.md` §9, Gate M0).
 
-- **Per-episode records.** `episodes.jsonl` (written by the aggregation) has one row per
-  episode: suite, seed, task, **init state** (episode `i` of a task runs init state `i`),
-  success, length (`episode_lengths.json`, recorded by `scripts/lerobot_eval.py`) and outcome.
-- **Paired comparison.** `pixi run -e dev compare <A> <B>` matches episodes on (suite, seed,
-  task, init state) and reports the difference B − A with a cluster-bootstrap CI and
-  McNemar's exact p. Use this for every claim that a component helps.
-- **Object-token usage.** Evaluate the same checkpoint with
-  `-- --policy.object_token_ablation=zero` and `=shuffle`; the drop in success measures how much
-  the policy relies on the object tokens.
-- **Live perception.** Policies with `object_input` compute their object tokens from the
-  current camera frame inside `lerobot-eval` (`attach_live_perception`). This is the same code
-  as the training cache, and it adds 236 ms per action chunk.
-- **Videos.** LeRobot renders the first episodes of each task to `<out>/<suite>/seed*/videos/`.
-  `eval_info.json` lists each video with its episode's success.
+## 2. Handover benchmarks (planned)
 
-## 6. Offline checks (no simulator)
+HandoverSim (human → robot) and R2HandoverSim (robot → human) with their published splits and an
+explicit observation track (`rgb`, `rgbd`, `pcd`). Harnesses are not installed yet; see `sota_plan.md` §5.2–5.3.
 
-These are useful during development, but they are not benchmark results:
+## 3. ScrubBench (own, planned)
 
-- **SFT validation** (`val/*`, `val_ema/*` in W&B): action MAE on held-out demonstrations,
-  split by horizon (`mae_h0_10`, `mae_h10_25`, `mae_h25_50`), gripper MAE, and jitter (predicted
-  vs demonstrated chunk smoothness). Falling MAE with flat success usually points to a
-  closed-loop problem: horizon, gripper or normalisation.
-- **RL validation** (`rl/val_success/<suite>`): fixed seeds on fresh layouts, for monitoring
-  only.
-- **Pseudo-label quality** against simulator ground truth: `docs/pseudolabel_quality.md`.
+Isaac Sim 6.2 scrub-nurse benchmark, Piper first, whole-body control: [`sat_bench_plan.md`](sat_bench_plan.md).
+External benchmarks come first; baselines get equal budgets.
 
-## 7. Checklist before quoting a number
+## Datasets
 
-- [ ] The last checkpoint of a budget fixed in advance, not chosen by success.
-- [ ] Protocol settings: canonical image, all init states, 3 seeds, `n_action_steps` 50
-      (check the checkpoint's `config.json`).
-- [ ] Same data and the same budget as the baseline it is compared with.
-- [ ] `summary.json` with CIs; all seeds reported.
-- [ ] RL models: forgetting reported on the suites not trained by RL.
-- [ ] Component claims: paired comparison on identical starting states, with CI and p.
-- [ ] Deviations (multi-task policy) stated.
+A dataset enters training only after its licence and schema are recorded here.
+
+| Dataset | Licence | Schema | Status |
+|---|---|---|---|
+| SurgVLA-Bench (`Kanden1112/surg-vla-dataset`, LeRobot export) | none declared: research use only, no released weights until permission ([`surgvla_permission_request.md`](surgvla_permission_request.md)) | 224×224 main + wrist (identical), 7-D state (position, Euler xyz, jaw), 7-D action = next state − state, fps 1 | in use (levels 1, 2-1, 3) |
+| SurRoL task code (regeneration fallback) | MIT | same as above | not started |
+| WardZero `lerobot_scrub` | Apache-2.0 | head RGB, 29-D state, 32-D action | ScrubBench pipeline tests |

@@ -8,10 +8,12 @@ Do not stop until the Goal (section 1) is met or a Hard Constraint makes progres
 
 ## 1. Goal
 
-- Primary: LIBERO-Spatial success above 95 percent (confirmed full eval), starting from the ~77 percent SFT-only SurgicalVLA seed0 baseline. Per-suite models, no cross-suite training.
-- Extended (user, 2026-12-04): beat published SOTA on every LIBERO suite (Spatial, Object, Goal, Long), LIBERO-Plus (per perturbation axis and level) and VLABench, and cover the open VLA research gaps (docs/vla_gap_report.md). Report with scripts/publication_report.py.
+- Scope (user, 2026-12-14): surgical benchmarks only. LIBERO, LIBERO-Plus and VLABench are dropped and are not run, not even as regression checks. The LIBERO phase is archived in `evolution/` and `reports/evolution/`.
+- Model: SurgicalVLA-K, our own VLA (`src/surgicalvla/kvla/`, `docs/architecture.md`). Plan and gates: `docs/sota_plan.md`; training: `docs/kvla_training.md`; evaluation: `docs/evaluation.md`.
+- Primary: beat the published SurgVLA-Bench scores under the published protocol: 24.5 average, and 38.0 / 27.3 / 29.0 per level (L1 / L2 / L3), confirmed with 50 trials per task and 3 seeds, after the oracle gate and the SmolVLA reproduction pass.
+- Then: HandoverSim and R2HandoverSim (handover, observation track stated); our own ScrubBench (`docs/sat_bench_plan.md`).
 - Must stay label-free: no object, pose, or CoT labels. Auxiliary supervision must be self-derived.
-- Must keep precision tasks (surgical instrument handover) and OOD object handling in scope. Never trade them away silently for the LIBERO number.
+- Precision (needle, clipping, hemostasis placement) and instrument handover are the point of the model. Never trade them for an average.
 - Every claim of improvement needs a confirmed eval, at least 3 seeds where compute allows, and is logged to W&B.
 
 ## 2. Hard constraints
@@ -54,7 +56,7 @@ Do not stop until the Goal (section 1) is met or a Hard Constraint makes progres
 
 ## 3. SmolVLA features: defaults, not gates (SmolVLA, [R1])
 
-Performance on the Goal comes first. Any component below may be modified, replaced, or dropped, including the backbone VLM and LLM, if a confirmed eval shows a gain. The user removed every restriction on changing the VLM or LLM (2026-12-04); the only conditions left are a commercial-use licence for released components and a matched comparison against the current backbone. These features are the starting design and the reference for ablation, not constraints:
+SurgicalVLA-K departs from SmolVLA (own expert, knowledge insulation, KPFM) but keeps features 1, 3, 4 and 5. Performance on the Goal comes first. Any component below may be modified, replaced, or dropped, including the backbone VLM and LLM, if a confirmed eval shows a gain. The user removed every restriction on changing the VLM or LLM (2026-12-04); the only conditions left are a commercial-use licence for released components and a matched comparison against the current backbone. These features are the starting design and the reference for ablation, not constraints:
 
 1. Compact VLM with layer skipping (action pathway reads a truncated stack).
 2. Reduced visual tokens (no tiling, pixel-shuffle style compression).
@@ -79,7 +81,7 @@ Measure, with the governor active:
 - **Representation**: linear probes [R38] on frozen features for gripper state, target orientation, sub-goal phase, instrument identity. Where probes fail, the representation lacks that information.
 - **Attention/grounding**: does action-expert cross-attention land on the task-relevant visual tokens? (XAI section 5.)
 - **Optimisation**: per-layer gradient norm, Fisher, gradient conflict across loss terms (CoT, grounding, depth, flow-matching).
-- **Behavioural**: failure taxonomy from rollouts on LIBERO-Spatial and handover tasks (mis-grasp, wrong target, late release, drift, hesitation, OOD collapse). Cluster failures; count each.
+- **Behavioural**: failure taxonomy from SurgVLA-Bench and handover rollouts (mis-grasp, wrong target, late release, drift, hesitation, OOD collapse). Cluster failures; count each. Use the per-checkpoint rollout videos (`<run>/policy/rollouts/`).
 
 ### Phase B — Gap map
 For each bottleneck, write one row in `evolution/gap_map.md`:
@@ -136,7 +138,7 @@ XAI explains and supports; it does not prove causality alone. Pair each qualitat
 ## 6. Done criteria
 
 Stop only when all hold, otherwise continue the loop:
-- Confirmed LIBERO-Spatial success above 95 percent with 3 seeds, or the strongest honest result with an evidence-backed statement of why the goal is unreachable under the constraints.
+- Confirmed SurgVLA-Bench results above the published per-level bests (38.0 / 27.3 / 29.0) or the 24.5 average with 3 seeds, or the strongest honest result with an evidence-backed statement of why the goal is unreachable under the constraints.
 - Reference-feature tests still run; GPU ceiling never exceeded in logs; storage within budget; manifest and GC state clean.
 - `EVOLUTION.md`, ledger, gap map, and figures complete and reproducible from `state/` and the W&B project.
 

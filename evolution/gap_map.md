@@ -1,5 +1,7 @@
 # Gap map
 
+> **Archived (2026-12-14).** This records the LIBERO phase, which ended when the project moved to surgical benchmarks only. Its carry-overs (LoRA r32 recipe, 10 executed steps, fp32 master weights) are summarised in `docs/sota_plan.md` §1.1. New work is logged in `state/progress.md`.
+
 Baseline: SurgicalVLA `full_25k` seed0 step 25000 (object tokens, auxiliary heads, explicit-to-latent CoT, routed expert; no planner, no orientation). 76.8% on LIBERO-Spatial, local simulator, 256 px, horizon 50, seeds 1000/2000 (1,000 episodes).
 
 | # | Bottleneck (evidence) | Literature gap (cited) | What SurgicalVLA tries | How it fails (evidence) | Remedy candidates |

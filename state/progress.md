@@ -127,3 +127,11 @@ Deadline: 2026-12-04 evening. User away; act without asking; rewrite paper/main.
   SurgVLA level_21 policy SFT 12k steps seed0 → LIBERO-Spatial 30k steps seed0. W&B
   building-text/surgicalvla-k run i51gyw1s. 11.5 GB GPU, ~2.6 s/step (32 samples).
   SurgVLA eval env (SurRoL) still not installed: plan action 2.
+
+## 2026-12-14 (evening): surgical-only scope
+- User decision: LIBERO, LIBERO-Plus and VLABench dropped; surgical benchmarks only. Execution horizon 10 on every dataset.
+- Training fixes: target-head σ floor 0.005 + β-NLL (gradient norm had reached 150–260), action-token loss weight 1.0, best checkpoint kept. Level 2-1 LoRA run resumed from step 1000 (W&B x0c2lvlu).
+- SurRoL installed in the libero pixi env; `scripts/surrol_server.py` (EGL headless); missing Vein/Spleen meshes copied under the names the URDFs expect. Oracle direction check matches the model's first step.
+- Rollout watcher (`scripts/kvla_rollout_watch.py`): every 500 steps, one trained task, 2 seeds, MP4 + success.csv under `<run>/policy/rollouts/`.
+- Queue: L2-1 LoRA → L2-1 full VLM (matched) → L1 → L3, each with a watcher.
+- Docs rewritten for the scope (README, NEXT, CLAUDE.md §1/§4/§6, architecture, evaluation, configs, limitations, sota_plan, kvla_training); 10 LIBERO-era docs removed; evolution records marked archived.

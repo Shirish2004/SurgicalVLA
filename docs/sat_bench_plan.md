@@ -1,4 +1,4 @@
-# SAT-Bench — Surgical Assistance Task benchmark and environment: plan v0.3
+# ScrubBench (formerly SAT-Bench) — Surgical Assistance Task benchmark and environment: plan v0.3
 
 Working name. "SAT" already names the Spatial Aptitude Training dataset for VLMs, and "SATA" in SurgWorld
 is close; alternatives: *ScrubBench*, *ORAssist-Bench*, *SterileBench*. Status: **plan only (2026-12-14).
@@ -454,6 +454,7 @@ final tables only.
 
 | Phase | Content | Duration (est.) | Gate |
 |---|---|---|---|
+| — | Piper asset import (`piper_isaac_sim` USD → MJCF), stance at the instrument table, reach check | 1 week | Piper reaches every rack slot |
 | pre | SurgicalVLA-K passes Gate M4 (`sota_plan.md` §9); until then only B0 in GPU idle time | — | G-M4 |
 | B0 | throughput spike (§3.1); pin Isaac version (§13); run WardZero offline harness and `smoke` trials | 1–2 weeks | MuJoCo ≥ control rate; Isaac fits next to the policy |
 | B1 | `satbench` core, MuJoCo backend over WardZero, H-01/H-03/H-09, privileged + picture-only oracles, receiver v0.1 (no cheats to the policy), conformance tests | 4–5 weeks | conformance passes on 3 tasks |
@@ -487,29 +488,30 @@ or CoRL (*verify deadlines*).
 
 ---
 
-## 14. Decisions that stay with the author
+## 14. Decisions (taken by the author, 2026-12-14)
 
-1. Name (SAT collides): ScrubBench, ORAssist-Bench, SterileBench or another?
-2. Isaac version for the Isaac track: 6.0.1 (matches WardZero and i4h v0.9; recommended) or move
-   everything to 6.2 (matches mantf-g1-hospital, needs WardZero and i4h patches)?
-3. Upstream strategy: contribute the task suite to WardZero / i4h, or keep SAT-Bench as a separate repo that
-   pins them as submodules? Credit and authorship with the WardZero author.
-4. Reference embodiment for v0.1: G1 (recommended; everything exists) or Piper first (your hardware)?
-5. Lower body for G1 mobile tasks: embodiment controller (GEAR-SONIC / WardZero) with the VLA commanding
-   `cmd_vel` + upper body (recommended), or whole-body VLA?
-6. Use the released i4h GR00T policies as published baselines as shipped, or only after re-training on
-   our splits (or both, labelled)?
-7. LLM-driven Studio personas: excluded from scoring (recommended), or allowed in a separate social track?
-
----
+1. **Name: ScrubBench** (replaces the SAT-Bench working name; this file keeps its path).
+2. **Isaac Sim 6.2** for the Isaac track (matches the installed 6.2.0-rc.14 and mantf-g1-hospital);
+   WardZero and i4h-workflows (6.0 / 6.0.1 targets) are patched as mantf's `run_sim_62.py` does; every
+   patch is recorded and tested.
+3. **Separate repository** (`ScrubBench`) with WardZero, i4h-workflows and mantf-g1-hospital as git
+   submodules; changes go upstream as pull requests where they are general.
+4. **First robot: AgileX Piper** (fixed arm in the WardZero theatre at the instrument-table stance),
+   then the G1. The v0.1 task list stays, run on the Piper first; the G1 tasks follow in v0.2.
+5. **Whole-body VLA** for the G1 track: the VLA outputs all actuated joints (legs, waist, arms, hands);
+   GEAR-SONIC / WardZero controllers are baselines, not part of our policy.
+6. **GR00T baselines reported both ways:** released i4h checkpoints as shipped, and re-trained on our
+   splits, in separate labelled rows.
+7. LLM-driven Studio personas stay out of scoring.
 
 ## 15. First ten actions
 
 1. Gate B0: run WardZero's offline MuJoCo harness (`scripts/offline_trials.py`) and measure steps/s with
    the head camera; run the theatre-only Isaac stage headless with lite assets; record memory and latency
    with a policy loaded.
-2. Pin the Isaac track to 6.0.1 through i4h-workflows' environment; confirm WardZero's
-   `hospital_g1.usd` opens there; record versions.
+2. Pin the Isaac track to 6.2 (installed); port mantf's `run_sim_62.py` patch for WardZero and i4h;
+   confirm `hospital_g1.usd` opens; record versions. Create the `ScrubBench` repo with the three
+   submodules; import the Piper.
 3. Reproduce WardZero's scrub-nurse trials (`ros_trials_objects_final.json`: scalpel 9/10, forceps 10/10)
    offline as the privileged-oracle sanity check.
 4. Write the H-01 task spec and predicates against `catalog.json` frames and the `surgeon_hand` site;

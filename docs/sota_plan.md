@@ -127,6 +127,57 @@ uses them. SurgicalVLA-K feeds the target back into the flow as the *source of t
 
 ## 3. SurgicalVLA-K architecture
 
+### 3.0 Final architecture (v4, 2026-12-14): our own VLA, not a SmolVLA variant
+
+User decision: the VLA need not inherit any fixed model. SurgicalVLA-K is our own design that takes
+the best-evidenced principles from π0/π0.5/π0.6 (flow expert, knowledge insulation, FAST auxiliary
+tokens, sub-task prediction, RECAP advantage conditioning), SmolVLA (small VLM, layer truncation,
+KV-cached prefix), OpenVLA-OFT (chunked continuous actions), SkilledVLA (target head, debounced modes)
+and classical robotics (SE(3), minimum-jerk priors, safety filters). The SmolVLM2 backbone is a
+default behind an interface, swappable for any commercial-licence VLM with a matched comparison.
+
+```
+                ┌──────────────────────── VLM backbone (LoRA r32, truncated) ───────────────────────┐
+ images ───────►│ SigLIP ─► pixel-shuffle ─► tokens                                                  │
+ classical ────►│ object / relation / principal-axis / specular / eef / hand tokens (zero-init)     │
+ language ─────►│ prompt  ─► [sub-task text ℓ̂ (AR CE)] ─► [Advantage: pos | neg | ∅] ─► FAST tokens (AR CE) │
+ proprio ──────►│ state token                                                                         │
+                └──────────┬──────────────────────────────────────────────────────────────────────────┘
+                           │ stop-gradient (knowledge insulation): expert reads sg(prefix KV)
+            heads (sg) ────┼─► mode (6) · target T̂ (9-D + log σ) · progress · scorer
+                           │
+                ┌──────────▼───────────── action expert (own weights, flow matching) ─────────────┐
+                │ x₀ ~ N(μ_minjerk(eef → T̂), Σ(σ̂))   (KPFM)   or N(0, I) (prior dropout)            │
+                │ cross-attn to sg(prefix) + indicator token + target token → velocity field        │
+                │ chunk H=50 at the robot rate: Δp (3) + Δr 6-D (6) per arm, grip/hand closure       │
+                │ inference: CFG over indicator (β=1 default, ≤2.5), 2–10 Euler steps, KV cache      │
+                └──────────┬──────────────────────────────────────────────────────────────────────┘
+                           ▼
+        Schmitt gripper + dwell ─► safety filter (limits, cone, RCM, CBF keep-out, release gate)
+                           ▼
+        executed horizon from mode (5–20) ─► [optional residual RL policy for micro-corrections]
+
+ value model (separate, smaller backbone): p_φ(V | o, ℓ) over 201 bins of normalised steps-to-success
+```
+
+Training objective (factored likelihood; the continuous term is the flow-matching surrogate):
+
+```
+L = CE(ℓ̂ | o, ℓ)                                    sub-task text (label-free: mode name + target class)
+  + CE(FAST(a) | I, o, ℓ̂)                           discrete auxiliary actions; trains the VLM (KI)
+  + w(η) · ‖ v_θ(x_η, η, I, sg(prefix)) − (a − x₀) ‖²   flow / KPFM; gradients stop at the prefix
+  + heads (target NLL + geodesic, mode CE, progress BCE, scorer CE), all on sg(prefix)
+```
+with x_η = η a + (1−η) x₀, η ~ Beta-shifted toward noise, w(η) = e^{−η/2}, indicator I dropped
+30% of the time (I = ∅).
+
+**Learning from experience (RECAP-style, §3.11)** follows the π0.6* recipe: distributional value
+function on time-to-completion reward, binarised advantage indicator with per-task threshold ε_ℓ,
+CFG at inference, interventions forced to I = True, each iteration re-fine-tuned from the pre-trained
+anchor. Simulation (SurgVLA-Bench, WardZero/i4h) replaces the robot fleet; teleoperated interventions
+come from the Piper rig and WardZero's webcam teleop.
+
+
 ### 3.1 Overview
 
 ```
@@ -320,6 +371,27 @@ smolvla_moe:
   action_head: "flow"            # flow | l1
   wrist_stream: "main"           # main (published SurgVLA protocol) | real
 ```
+
+### 3.11 Learning from experience: three-stage pipeline
+
+| Stage | Data | Objective | Output |
+|---|---|---|---|
+| 1. Offline-RL pre-training | all demos + all recorded rollouts (successes and failures) across tasks | value model (201-bin CE on normalised returns, per-task max length); policy with indicator I = [A > ε_ℓ], ε_ℓ at the 30th percentile per task, 30% indicator dropout | π_pre, V_pre |
+| 2. Precision SFT warm start | curated demos of the target task, I = True | same loss, LoRA, KPFM on | π⁰_ℓ |
+| 3. Iterated rollouts + interventions | autonomous rollouts (sim; real Piper when available) + HG-DAgger interventions, I forced True on corrections | re-train V and π **from the anchors V_pre, π_pre** on the cumulative buffer; N-step advantages (N = one chunk, 50 steps) in post-training, Monte-Carlo in pre-training | π^k_ℓ |
+
+Reward: r_t = −1 per step, 0 at a successful end, −C_fail at a failed end; returns normalised to
+(−1, 0) per task. Threshold, not CFG weight, controls aggressiveness: β = 1 by default, β ∈ [1.5, 2.5]
+only as an ablation; ε_ℓ at the top 30% (pre-training), 40% (fine-tuning), 10% (filtering slow runs).
+
+Extensions, each an arm: **residual RL** (frozen VLA after stage 2; a small state-based policy outputs
+bounded Δ-corrections at the control rate for insertion-type tasks such as T-07 and needle tasks);
+**consistency distillation** of the flow head to 1–2 steps (ConRFT-style) if latency limits
+reactivity; **ReinFlow-GRPO** (existing code) as the on-policy comparison.
+
+Why this fits precision: the 201-bin critic keeps the value cliff at sub-millimetre misalignment
+sharp; the indicator uses failed rollouts instead of discarding them; KPFM and SE(3) keep the
+continuous head near an analytic path; the safety filter bounds what CFG can push.
 
 ### 3.10 Closed (do not rebuild)
 

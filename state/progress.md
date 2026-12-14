@@ -100,3 +100,9 @@ Deadline: 2026-12-04 evening. User away; act without asking; rewrite paper/main.
   R2HandoverSim metric anchoring, MANO non-commercial caveat, new tasks H-08..10, M-07..10, T-07..10,
   X-04, ranking table, name-collision note (SAT).
 - No training or evaluation run.
+- User (2026-12-14): use SurgicalSAM (AAAI 2024, MIT code, unlicensed checkpoints, EndoVis classes,
+  frozen SAM ViT-H + prototype class-prompt encoder) instead of SAM3. Folded into sota_plan §3.3,
+  arm K11, caveat S19, action 7. New object prototypes from self-derived grasp/contact-event masks.
+- Cleanup done (commits a37d8d7, f85089b). Pre-existing test failures, not from the cleanup:
+  5 in test_smolvla_moe/test_v2_model (modeling_smolvla_moe.py:982 NoneType.shape) and
+  test_resume::test_launcher_resume_flag (expects --resume with no checkpoint).

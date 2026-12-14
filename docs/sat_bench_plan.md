@@ -24,6 +24,9 @@ Companion: `docs/sota_plan.md` (v3) holds the model (SurgicalVLA-K) and the exte
 5. **MANO and DexYCB are non-commercial (verify).** The released benchmark uses its own hand proxy;
    MANO-based tasks stay an optional research-only add-on.
 6. **More tasks** (§5.2, marked *new*), ranked by publishability in §5.3.
+8. Instrument assets should match SurgicalSAM's EndoVis classes where possible (needle driver,
+   forceps, scissors, clip applier), so the model's segmenter transfers; add per-asset class ids to
+   the asset manifest.
 7. Baselines include SurgicalVLA-K with its own flags off and on, so the benchmark tests the model's
    claims (target prediction, relation grounding, safety filter) rather than only success.
 

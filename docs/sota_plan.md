@@ -163,7 +163,27 @@ becomes "prior-anchored L1" (the residual formulation still holds).
 
 ### 3.3 Perception: learned tokens plus classical vision (label-free)
 
-**Learned (existing, extended):** K = 6 object candidates + end effector from frozen SAM3 masks and
+**Segmenter: SurgicalSAM, not SAM3 (user decision, 2026-12-14).** SurgicalSAM (Yue et al., AAAI
+2024, arXiv 2308.08746, `github.com/wenxi-yue/SurgicalSAM`) keeps the SAM ViT-H image encoder frozen
+and trains only a lightweight *prototype-based class prompt encoder* with contrastive prototype
+learning, so a class id (not a point or box) prompts a mask. It was trained on EndoVis2017/2018 with
+seven da Vinci instrument classes (bipolar forceps, prograsp forceps, large needle driver, monopolar
+curved scissors, ultrasound probe, suction, clip applier; 2017 adds vessel sealer and grasping
+retractor). How it enters SurgicalVLA-K:
+
+| Issue | Consequence | Plan |
+|---|---|---|
+| Classes are real EndoVis instruments | the SurRoL PSM tool and SAT-Bench tray instruments map onto them; gauze, needle, bleeding spot, vessel mark, kidney/spleen do **not** | add new class prototypes for the benchmark objects (below); keep the EndoVis prototypes for instruments |
+| Training a prototype needs masks | the project is label-free | **self-derived masks:** (a) grasp-event motion masks — after the first gripper close, pixels that move rigidly with the end effector belong to the grasped object (frame differencing + SAM mask refinement from the motion centroid as a point prompt); (b) contact-event masks for targets (spot/vessel) from the region the tool tip touches at the keyframe. Simulator segmentation is used only to *validate* mask IoU |
+| Domain gap (rendered SurRoL vs endoscopic video) | zero-shot instrument masks may be poor | measure zero-shot IoU on 200 rendered frames against simulator masks (validation only); if < 0.5, fine-tune the prompt encoder on self-derived masks only, encoder stays frozen |
+| ViT-H encoder cost (~0.6 B params) | per-step use breaks latency | run the encoder once per executed chunk (every 5–20 steps), reuse masks with optical-flow warping in between; measure p95; test SAM-family smaller encoders only with re-trained prototypes |
+| Released checkpoints declare no licence; EndoVis data has challenge terms (verify) | cannot ship their weights under the commercial-use rule (CLAUDE.md §3) | code is MIT: vendor the prompt encoder into `src/surgicalvla/third_party/surgicalsam/` with its LICENSE; use released weights for research screens only; train our own prototypes on licence-clear data for anything released |
+| Repo pins Python 3.8 / PyTorch 1.11 | conflicts with the pixi env | port the module (small), not the environment; numerical parity test against the released inference on 20 frames |
+| Class-promptable only | an unknown object has no prototype | the scorer (§3.3) chooses among prompted classes; out-of-vocabulary objects fall back to grid tokens with a validity bit |
+
+The swap is a departure from the reference perception and needs the matched ablation (arm K11).
+
+**Learned (existing, extended):** K = 6 object candidates + end effector from frozen SurgicalSAM masks and
 mask-pooled DINOv2 features; pairwise relation block (Δposition in the eef frame, distance,
 direction, relative depth and size, coarse above/below/left/right signs) through a zero-initialised
 MLP; canonical ordering + slot-shuffle augmentation so slot identity carries no information
@@ -176,9 +196,9 @@ MLP; canonical ordering + slot-shuffle augmentation so slot identity carries no 
 | Principal axis per mask | second-order image moments (PCA of mask pixels) → axis angle, elongation, centroid | needle and instrument orientation; the published needle failure is a rotation failure |
 | Tip/handle polarity | skeleton endpoints + width profile along the principal axis | handle-first presentation in handover; blade direction for safety |
 | Specular mask | HSV saturation/value thresholds, dilated; masked out of mask pooling | metal instruments and wet tissue saturate SigLIP/DINOv2 features |
-| End-effector image point | forward kinematics + camera intrinsics/extrinsics when the simulator exposes them; otherwise the SAM3 gripper mask centroid | gives the expert an explicit "where am I in the image" anchor |
+| End-effector image point | forward kinematics + camera intrinsics/extrinsics when the simulator exposes them; otherwise the SurgicalSAM instrument-mask tip (EndoVis instrument prototypes) | gives the expert an explicit "where am I in the image" anchor |
 | Stereo/two-view depth | triangulation of matched mask centroids between main and wrist views when calibrated; monocular depth otherwise | SurgVLA has no depth at eval |
-| Hand state (handover) | MediaPipe-style hand landmarks or the SAM3 hand mask + palm normal from mask moments; constant-velocity Kalman filter | predicts where the receiving hand will be at contact time |
+| Hand state (handover) | MediaPipe-style hand landmarks or a hand mask (SurgicalSAM has no hand class; use a dedicated hand segmenter) + palm normal from mask moments; constant-velocity Kalman filter | predicts where the receiving hand will be at contact time |
 
 Each token goes through its own zero-initialised projection (the model starts identical to the
 control). The classical extractors are fixed functions of the image, so they are "inside the model"
@@ -280,6 +300,8 @@ smolvla_moe:
   obj_candidates: 6
   obj_order_invariant: true
   classical_tokens: [principal_axis, polarity, specular_mask, eef_point]
+  segmenter: "surgicalsam"       # surgicalsam | sam3 (reference ablation, K11)
+  segment_every: "chunk"         # chunk | step
   hand_tokens: false            # handover benchmarks
   target_scorer: true
   target_head: true
@@ -335,6 +357,7 @@ Arms (12k steps, 2 seeds, 50 trials/task as published; top two → 30k × 3 seed
 | K8 | + safety filter (CBF, release gate) | handover violations; success | success drop > 2 SE |
 | K9 | L1 head instead of flow | all | < +3 → keep flow |
 | K10 | ReinFlow-GRPO on the finalist | SurgVLA, HandoverSim | < +3 |
+| K11 | segmenter SurgicalSAM vs SAM3 (reference), same tokens | mask IoU (validation), T1-2/T2-1/T2-2 | SurgicalSAM kept unless < SAM3 by > 2 SE; report latency |
 
 Single-factor arms only. K3 is measured against K2, not K0.
 
@@ -460,6 +483,7 @@ from the Hub; no cross-embodiment mixing without an adapter; checksum every trai
 | S16 | MANO/DexYCB non-commercial | research evaluation only; SAT-Bench uses its own hand proxy |
 | S17 | KPFM can lock onto a wrong target | uncertainty-scaled Σ, prior dropout, scorer confidence gate, target-jump hold |
 | S18 | classical tokens can fail silently (bad masks) | each token carries a validity bit; zeroing probe; report mask failure rate |
+| S19 | SurgicalSAM is trained on real EndoVis instruments; checkpoints unlicensed; ViT-H is slow | self-derived prototypes for new classes; own weights for release; chunk-rate segmentation (§3.3) |
 
 ## 8. Protocol and statistics
 
@@ -528,7 +552,9 @@ once at 100 trials; a head that changes no test-time behaviour is a diagnostic.
 3. Headline track on SurgVLA: `per_level` (comparable) or `all_tasks`.
 4. Backbone escalation to 2.2B if 0.5B misses Gate M4 on Level 1.
 5. HandoverSim observation track: RGB-D VLA only, or also a point-cloud variant for direct comparison.
-6. Release policy for weights trained on non-commercial data (DexYCB/MANO, SurgVLA).
+6. Release policy for weights trained on non-commercial data (DexYCB/MANO, SurgVLA, EndoVis).
+7. SurgicalSAM prototypes for new objects: self-derived masks only (this plan), or allow SAM3 as an
+   offline teacher for those masks if self-derived IoU is too low?
 
 ## 13. Next ten actions
 
@@ -540,7 +566,10 @@ once at 100 trials; a head that changes no test-time behaviour is a diagnostic.
 5. Reproduce SmolVLA per level (6k LoRA r32, seed 0); write `gate_m0.md`.
 6. Implement `modules/se3.py`, `modules/target_head.py` (with σ̂), `modules/kinematic_prior.py`
    (min-jerk + SLERP + Σ), `flow_source` switch; tests.
-7. Implement `perception/classical.py` (moments, polarity, specular mask, eef point) + validity bits;
+7. Port SurgicalSAM's prompt encoder (`third_party/surgicalsam/`, MIT) + `perception/surgicalsam.py`
+   behind `perception.segmenter: sam3 | surgicalsam`; zero-shot IoU on rendered SurRoL frames;
+   self-derived grasp/contact-event masks for gauze, needle and targets.
+   Then implement `perception/classical.py` (moments, polarity, specular mask, eef point) + validity bits;
    tests on rendered SurRoL frames.
 8. Implement `modules/relations.py`, scorer, mode head + schedule; `modules/safety_filter.py`.
 9. Run M1 recipe arms; then K1–K6.
@@ -559,6 +588,7 @@ once at 100 trials; a head that changes no test-time behaviour is a diagnostic.
 | `src/surgicalvla/modules/relations.py` | new: pairwise relations, ordering, shuffle |
 | `src/surgicalvla/modules/mode_head.py` | new: six modes, debounce, horizon table (reuse `skills.py` where possible) |
 | `src/surgicalvla/modules/safety_filter.py` | new: limits, cone (`boundary.py`), RCM, CBF, release gate |
+| `src/surgicalvla/perception/surgicalsam.py`, `third_party/surgicalsam/` | new: SurgicalSAM class-prompt segmenter, self-derived prototypes, chunk-rate caching |
 | `src/surgicalvla/perception/classical.py` | new: moments, polarity, specular mask, eef image point, hand Kalman |
 | `src/surgicalvla/modules/modeling_smolvla_moe.py` | flow source switch, heads, sampler schedule |
 | `src/surgicalvla/modules/configuration_smolvla_moe.py` | flags §3.9 |
@@ -587,5 +617,6 @@ SkilledVLA (arXiv 2611.41634); Sapkota et al. VLA review (arXiv 2505.04769); Sur
 2606.29247); HandoverSim (arXiv 2205.09747); GenH2R (arXiv 2401.00929, project page); MobileH2R
 (arXiv 2501.04595); R2HandoverSim (arXiv 2606.21011, project page); DexH2R (arXiv 2506.23152);
 SurgicAI (arXiv 2406.13865); ORBIT-Surgical (arXiv 2404.16027); Open-H-Embodiment / GR00T-H (arXiv
-2604.21017); Surgical WAM (arXiv 2608.11204); HospitalBench (arXiv 2611.19274). Add each to
+2604.21017); Surgical WAM (arXiv 2608.11204); HospitalBench (arXiv 2611.19274); SurgicalSAM (arXiv 2308.08746,
+repository README and LICENSE). Add each to
 `references/verified.json` after checking title and authors.

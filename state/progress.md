@@ -44,3 +44,43 @@ Deadline: 2026-12-04 evening. User away; act without asking; rewrite paper/main.
 - Running: iter09 backbone arms from scratch (b500_16, b500_32, b2200_12), then iter10 (FiLM, LoRA).
 - H016: frame capture + rollout exporter built; cache build and mixed loader pending (one to two GPU-days).
 - Storage: / at 0.8% free and Volume at 7.3% free, both from data outside the project; user asked which folders may go.
+
+## 2026-12-14 — SOTA plan written (generalist; superseded by the surgical pivot below)
+- docs/sota_plan.md: verdict, caveats C1-C13 with fixes, closed components, target architecture v4
+  (relation-invariant object tokens, grasp-derived target scorer, stop-grad skill head with boundary
+  replanning + adaptive horizon, target-conditioned flow matching, SE(3) action chunks, gripper
+  hysteresis, state dropout), ablation matrix A0-A8, per-benchmark plans (LIBERO, LIBERO-Plus,
+  VLABench, surgical handover), dataset table, 4-phase run order with GPU-day budget and gates.
+- Current measured picture in the plan: a_lora32s 87.3/84.3 (6k LoRA, 2 seeds), smolvla_30k 86.9
+  (h10, 3 seeds), r25c 86.3 (screen), r25l 85.3 (screen), b2200_12m 80.7/86.7. No SOTA claim is
+  defensible: harness does not reproduce the reported SmolVLA average (64.5 h50 local vs ~87.3).
+- No new training or evaluation was run for this document.
+
+## 2026-12-14 — pivot to surgical benchmarks (plan rewritten)
+- `docs/sota_plan.md` rewritten around surgical benchmarks. Primary: **SurgVLA-Bench**
+  (SurRoL/PyBullet, 8 tasks, 800+ demos, arXiv 2606.29247, MICCAI 2026). Secondary: **SurgicAI**
+  (AMBF/ROS, explicit handoff). Stretch: ORBIT-Surgical. SutureBot/Open-H offline only.
+- Published scores to beat (reported, not reproduced): best single-model average **24.5**
+  (OpenVLA); best per-level **38.0 / 27.3 / 29.0**; hard cells T1-2 needle **8**, T2-2 needle with
+  distractors **10**, T3-2 hemostasis **2**. SmolVLA row 0/8/0/0/0/10/0/0 = **2.25**; single-task
+  T1-1 82% per the authors.
+- Architecture retargeted: relation tokens + target scorer (T2), skill head + boundary replan +
+  adaptive horizon (T3), target head + TCFM (T1-2/T2-3/T3-2), SE(3) + gripper head (T1-1/T1-2).
+  Ablation matrix A0–A8 retargeted to surgical levels/tasks.
+- Two tracks: `per_level` (matches published protocol; headline) and `all_tasks` (single model;
+  compare only to our own baseline).
+- Blocker: SurgVLA code and dataset declare **no licence**. Email authors for written permission;
+  prepare MIT SurRoL regeneration fallback. Do not release weights until closed.
+- No published SurgVLA row reproduced yet; harness not installed. Next: Phase 0 in
+  `sota_plan.md` §10 — oracle ≥90% on all 8 tasks, dataset audit, 7-D→5-D adapter, SmolVLA per-level
+  reproduction, then `gate_s0.md`.
+- Harness staged at `/media/protomate/Seagate/shirish/surgical_bench/SurgVLA` (+ `SurRoL`), cloned
+  shallow. The repo's README names `Open_requirements.txt`, which is **not in the repo**; dependency
+  set must be inferred from `setup.py` + eval imports. No conda env created yet.
+- Dataset audit (metadata + one shard per split, 80/90/90/75 MB): L1 simple; L2-1 simple L2;
+  L2-2 is the **contrastive/detailed instruction** variant ("pick up the gauze , not the needle");
+  L3 composite. Published L2 model uses `level_2_1` (`pi0_level_2_1` / `pi05_level_2_1` configs).
+  Instruction strings recorded in `sota_plan.md` Appendix C.
+- Exact 7-D→5-D adapter extracted from `surrol/tasks/task1_test_*_eval.py`: `delta_pos = [dx,dy,dz] /
+  0.01 / SCALING`, normalise by max-abs if >1, `dyaw = dc` clipped ±0.4, gripper `grip-0.3` → ±0.5.
+- No new training or evaluation was run for this entry.

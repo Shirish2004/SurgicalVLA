@@ -1,0 +1,1 @@
+optim.steps=1000 optim.warmup=100 run.save_every=1000 value.optim.steps=500 eval.episodes_per_task=10

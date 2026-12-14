@@ -1,0 +1,1 @@
+model.vlm_mode=full model.gradient_checkpointing=true optim.lr_vlm=1.0e-5 data.batch_size=4 optim.grad_accum=8

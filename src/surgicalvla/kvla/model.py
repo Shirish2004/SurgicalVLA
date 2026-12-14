@@ -6,11 +6,12 @@ import torch
 import torch.nn.functional as F
 from torch import Tensor, nn
 
+from surgicalvla.kvla.classical import ClassicalTokens
 from surgicalvla.kvla.expert import ActionExpert, Attention
 from surgicalvla.kvla.fast import DCTActionTokenizer
 from surgicalvla.kvla.flow import NULL, POSITIVE, euler_sample, flow_loss, interpolate, sample_eta
 from surgicalvla.kvla.prior import kinematic_prior, prior_confidence, source_sample
-from surgicalvla.kvla.se3 import geodesic_angle, rot6d_to_matrix
+from surgicalvla.kvla.se3 import geodesic_angle, matrix_to_rot6d, rot6d_to_matrix
 
 
 @dataclass
@@ -32,6 +33,10 @@ class KVLAConfig:
     prior_min_scale: float = 0.1
     target_scale: float = 0.1
     max_step: float | None = None
+    pos_unit: float = 1.0
+    world_frame: bool = False
+    classical_tokens: bool = True
+    classical_masks: int = 4
     grip_index: int = 9
     w_fast: float = 0.1
     w_target: float = 0.1
@@ -58,6 +63,7 @@ class KVLA(nn.Module):
             self.fast_indicator = nn.Embedding(3, w)
             self.fast_attn = Attention(w, 8 if w % 8 == 0 else 1)
             self.fast_out = nn.Sequential(nn.LayerNorm(w), nn.Linear(w, self.tokenizer.vocab_size))
+        self.classical = ClassicalTokens(w, max_masks=c.classical_masks) if c.classical_tokens else None
         self.register_buffer("action_mean", torch.zeros(c.action_dim))
         self.register_buffer("action_std", torch.ones(c.action_dim))
         nn.init.zeros_(self.target_head.weight)
@@ -74,7 +80,11 @@ class KVLA(nn.Module):
         return a * self.action_std + self.action_mean
 
     def encode(self, batch: dict[str, Tensor]) -> tuple[Tensor, Tensor]:
-        return self.backbone(batch["images"], batch["tokens"], batch["token_mask"], batch["state"])
+        extra = None
+        if self.classical is not None:
+            pose = torch.cat([batch["eef_pos"], matrix_to_rot6d(batch["eef_rot"])], -1).float()
+            extra = self.classical(pose, batch["images"].float(), batch.get("masks"))
+        return self.backbone(batch["images"], batch["tokens"], batch["token_mask"], batch["state"], extra)
 
     def heads(self, prefix: Tensor, mask: Tensor) -> dict[str, Tensor]:
         x = prefix if self.config.heads_train_backbone else prefix.detach()
@@ -94,7 +104,8 @@ class KVLA(nn.Module):
         p_goal = p0 + heads["target_dpos"].detach()
         r_goal = r0 @ rot6d_to_matrix(heads["target_rot6d"].detach())
         grip = batch.get("gripper")
-        mean = kinematic_prior(p0, r0, p_goal, r_goal, c.horizon, grip, batch.get("reach_steps"), c.max_step)
+        mean = kinematic_prior(p0, r0, p_goal, r_goal, c.horizon, grip, batch.get("reach_steps"), c.max_step,
+                               c.pos_unit, c.world_frame)
         if mean.shape[-1] < c.action_dim:
             mean = F.pad(mean, (0, c.action_dim - mean.shape[-1]))
         mean = self.normalise(mean[..., : c.action_dim])
@@ -128,7 +139,7 @@ class KVLA(nn.Module):
         hd = self.heads(prefix, mask)
         action_n = self.normalise(batch["action"].float())
         ind = self.indicator_for(batch, b, device)
-        use_prior = torch.rand(b, device=device) >= c.prior_dropout
+        use_prior = torch.rand(b, device=device) >= (c.prior_dropout if self.training else 0.0)
         source = self.source(batch, hd, torch.randn_like(action_n), use_prior)
         eta = sample_eta(b, device)
         x = interpolate(action_n, source, eta)

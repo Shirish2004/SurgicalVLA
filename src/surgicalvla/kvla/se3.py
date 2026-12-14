@@ -52,21 +52,30 @@ def geodesic_angle(r1: Tensor, r2: Tensor) -> Tensor:
     return torch.acos(((m.diagonal(dim1=-2, dim2=-1).sum(-1) - 1) / 2).clamp(-1 + 1e-7, 1 - 1e-7))
 
 
-def compose_chunk(p0: Tensor, r0: Tensor, dp: Tensor, dr6d: Tensor) -> tuple[Tensor, Tensor]:
+def compose_chunk(p0: Tensor, r0: Tensor, dp: Tensor, dr6d: Tensor, world: bool = False) -> tuple[Tensor, Tensor]:
     p = p0[:, None] + dp.cumsum(1)
     dr = rot6d_to_matrix(dr6d)
     rs, cur = [], r0
     for k in range(dr.shape[1]):
-        cur = cur @ dr[:, k]
+        cur = dr[:, k] @ cur if world else cur @ dr[:, k]
         rs.append(cur)
     return p, torch.stack(rs, 1)
 
 
-def relative_chunk(p0: Tensor, r0: Tensor, p: Tensor, r: Tensor) -> tuple[Tensor, Tensor]:
+def relative_chunk(p0: Tensor, r0: Tensor, p: Tensor, r: Tensor, world: bool = False) -> tuple[Tensor, Tensor]:
     prev_p = torch.cat([p0[:, None], p[:, :-1]], 1)
     prev_r = torch.cat([r0[:, None], r[:, :-1]], 1)
-    return p - prev_p, matrix_to_rot6d(prev_r.transpose(-1, -2) @ r)
+    rel = r @ prev_r.transpose(-1, -2) if world else prev_r.transpose(-1, -2) @ r
+    return p - prev_p, matrix_to_rot6d(rel)
 
 
-__all__ = ["IDENTITY_6D", "compose_chunk", "geodesic_angle", "hat", "matrix_to_rot6d", "relative_chunk", "rot6d_to_matrix",
+def axis_angle_to_matrix(aa: Tensor) -> Tensor:
+    return so3_exp(aa)
+
+
+def matrix_to_axis_angle(r: Tensor) -> Tensor:
+    return so3_log(r)
+
+
+__all__ = ["IDENTITY_6D", "axis_angle_to_matrix", "matrix_to_axis_angle", "compose_chunk", "geodesic_angle", "hat", "matrix_to_rot6d", "relative_chunk", "rot6d_to_matrix",
            "so3_exp", "so3_log", "vee"]

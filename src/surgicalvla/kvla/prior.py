@@ -34,10 +34,11 @@ def limit_steps(dp: Tensor, max_step: float | None) -> Tensor:
 
 
 def kinematic_prior(p0: Tensor, r0: Tensor, p_goal: Tensor, r_goal: Tensor, horizon: int, grip: Tensor | None = None,
-                    reach_steps: Tensor | None = None, max_step: float | None = None) -> Tensor:
+                    reach_steps: Tensor | None = None, max_step: float | None = None, pos_unit: float = 1.0,
+                    world: bool = False) -> Tensor:
     p, r = kinematic_path(p0, r0, p_goal, r_goal, horizon, reach_steps)
-    dp, dr = relative_chunk(p0, r0, p, r)
-    parts = [limit_steps(dp, max_step), dr]
+    dp, dr = relative_chunk(p0, r0, p, r, world)
+    parts = [limit_steps(dp, max_step) / pos_unit, dr]
     if grip is not None:
         parts.append(grip[:, None, None].expand(-1, horizon, 1).to(dp.dtype))
     return torch.cat(parts, -1)
